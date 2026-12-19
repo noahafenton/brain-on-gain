@@ -1,6 +1,6 @@
 /* Plays a slice of a riff through a lesson's circuit, off the main thread. The page runs several of these side by side,
    each on its own slice (see slices in sound.js), and joins what they send back. */
-importScripts("sound.js", "circuit.js");
+importScripts("sound.js", "kernel-wasm.js", "circuit.js");
 const S = self.Sound, C = self.Circuit, riffs = {};
 let doc;
 const cache = new Map(); // each block's recent results, for a circuit that's split into blocks (see play in circuit.js)

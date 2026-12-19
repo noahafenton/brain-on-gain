@@ -1,5 +1,5 @@
 /* Plays the distorted riff through the tone section, off the main thread. */
-importScripts("sound.js", "circuit.js");
+importScripts("sound.js", "kernel-wasm.js", "circuit.js");
 const S = self.Sound, C = self.Circuit, clip = {}, TARGET = -21.5, REAL = -17.5; // same levels as worker.js
 let doc;
 onmessage = ({ data: m }) => {
