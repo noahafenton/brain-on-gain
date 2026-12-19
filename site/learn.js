@@ -309,11 +309,19 @@ function drawPanel() {
   if (s.free) h += `<p><button id="reset">Back to stock</button></p>`;
   const last = step === steps.length - 1;
   h += `<div class="next">` + (step ? `<button id="back">Back</button>` : "") +
-       (last ? `<a class="go button" href="course.html">Back to the course</a>` : `<button id="next" class="go">Next: ${steps[step + 1].nav}</button>`) + `</div>`;
+       (last ? `<a class="go button" id="onward" href="course.html">Back to the course</a>` : `<button id="next" class="go">Next: ${steps[step + 1].nav}</button>`) + `</div>`;
   $("panel").innerHTML = h;
   readout();
+  onward();
   if (last) P.finished(lesson.id, depth);
 }
+function onward() { // on the last step, straight on to the next lesson once the course has loaded
+  const a = $("onward"), n = self.CourseNav?.after();
+  if (!a || !n || a.dataset.next) return;
+  a.dataset.next = "1"; a.href = n.href; a.textContent = `Next lesson: ${n.title}`;
+  a.insertAdjacentHTML("afterend", ` <a class="button" href="course.html">Course map</a>`);
+}
+self.CourseNav?.ready.then(onward, () => {});
 function drawSteps() {
   $("steps").innerHTML = steps.map((s, i) => `<button id="s-${s.id}" data-step="${i}"${i === step ? ' aria-current="step"' : ""}>${i + 1}. ${s.nav}</button>`).join("");
   for (const d of ["player", "engineer"]) $("depth-" + d)?.setAttribute("aria-pressed", depth === d);

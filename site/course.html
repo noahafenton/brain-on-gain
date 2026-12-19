@@ -33,28 +33,12 @@
 </footer>
 <script src="auth.js"></script>
 <script src="progress.js"></script>
+<script src="coursenav.js"></script>
 <script>
 {
-  const $ = (id) => document.getElementById(id), P = self.Progress;
+  const $ = (id) => document.getElementById(id), P = self.Progress, status = self.CourseNav.status;
   const KIND = { circuit: "Circuit", analysis: "Analysis", project: "Project", repair: "Repair bench", bench: "Bench skills" };
   let plan;
-  // How far you are with one stop: { done, started, ticks } (ticks: the HTML shown beside its button).
-  function status(l, p) {
-    if (l.repair) {
-      const r = p.lessons["repair:" + l.repair] || {}, fixed = Object.keys(r.answered || {}).length;
-      const tick = r.done ? `<span class="tick on">✓ All ${l.faults} fixed</span>` : fixed ? `<span class="tick">${fixed} of ${l.faults} fixed</span>` : "";
-      return { done: !!r.done, started: fixed > 0, ticks: tick };
-    }
-    if (l.practice) {
-      const r = p.lessons["practice:" + l.practice] || {}, did = Object.keys(r.answered || {}).length;
-      const tick = r.done ? `<span class="tick on">✓ All ${l.tasks} measured</span>` : did ? `<span class="tick">${did} of ${l.tasks} measured</span>` : "";
-      return { done: !!r.done, started: did > 0, ticks: tick };
-    }
-    if (!l.lesson) return { done: false, started: false, ticks: "" };
-    const done = p.lessons[l.lesson] || {}, depths = l.engineer_only ? ["engineer"] : ["player", "engineer"];
-    const ticks = depths.map((d) => `<span class="tick${done[d] ? " on" : ""}" title="${d === "player" ? "Player" : "Engineer"} depth ${done[d] ? "done" : "not done yet"}">${done[d] ? "✓" : ""} ${d === "player" ? "Player" : "Engineer"}</span>`).join("");
-    return { done: depths.some((d) => done[d]), started: depths.some((d) => done[d]), ticks };
-  }
   function stop(l, p, depth) {
     const s = status(l, p), side = l.kind === "analysis" && depth === "player";
     const go = l.href ? `<a class="go button" href="${l.href}">${s.done ? "Go again" : s.started ? "Carry on" : "Start"}</a>` : `<span class="soon">Coming soon</span>`;
@@ -76,7 +60,7 @@
     }).join("");
   }
   document.addEventListener("click", (e) => { const d = e.target.closest("[data-depth]")?.dataset.depth; if (d) { P.setDepth(d); draw(); } });
-  fetch("lessons/course.json").then((r) => r.json()).then((c) => { plan = c; draw(); }).catch(() => { $("path").innerHTML = "<p>The course map couldn't load. Reload the page to try again.</p>"; });
+  CourseNav.ready.then((c) => { plan = c; draw(); }).catch(() => { $("path").innerHTML = "<p>The course map couldn't load. Reload the page to try again.</p>"; });
   Account.mount($("account"));
   Account.settings().then((c) => { if (!c) $("kept").textContent = "Your progress is saved in this browser only."; });
   P.sync().then((synced) => { if (synced) { $("kept").textContent = "Your progress is saved with your account."; if (plan) draw(); } })

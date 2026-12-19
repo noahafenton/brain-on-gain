@@ -309,3 +309,67 @@ def test_signing_in_brings_your_progress_with_you(page, site):
     page.wait_for_url(site)
     assert revoked and "token=r1" in revoked[0]
     page.wait_for_selector("#account >> text=Sign in")
+
+
+def test_the_lesson_list_marks_where_you_are_and_takes_you_anywhere(page, site):
+    """The sidebar on a wide screen: open beside the lesson, the lesson you're on marked in its open module, what
+    you've finished ticked, and every lesson a click away. Shut, it stays shut."""
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(site + "learn.html?lesson=guitar-knobs", wait_until="domcontentloaded")
+    page.click("#depth-player")
+    page.click("#s-design")  # finishes lesson 1
+    page.goto(site + "learn.html?lesson=power-amp", wait_until="domcontentloaded")
+    nav = page.locator("#coursenav")
+    page.wait_for_selector("#coursenav [aria-current=page]")
+    assert nav.is_visible() and page.get_attribute(".navtoggle", "aria-expanded") == "true"
+    assert nav.locator("[aria-current=page]").inner_text().startswith("4")
+    assert nav.locator("details[open]").count() == 1 and nav.locator("details[open]").get_attribute("data-module") == "3"
+    assert "Soon" in nav.locator("details[data-module='3'] li.later").first.inner_text()  # not built yet: no link
+    assert page.evaluate("document.body.getBoundingClientRect().left + parseFloat(getComputedStyle(document.body).paddingLeft)") >= 300  # beside, not over
+    nav.locator("details[data-module='1'] summary").click()
+    assert nav.locator("details[data-module='1'] a[href*='guitar-knobs'] .mark.done").count() == 1
+    nav.locator("a[href*='lesson=fuzz']").click()
+    page.wait_for_url("**lesson=fuzz")
+    page.wait_for_selector("#coursenav [aria-current=page]")
+    assert page.locator("#coursenav [aria-current=page]").get_attribute("href").endswith("lesson=fuzz")
+    page.click(".navclose")
+    page.wait_for_selector("#coursenav", state="hidden")  # once it has slid away
+    page.reload(wait_until="domcontentloaded")
+    assert page.get_attribute(".navtoggle", "aria-expanded") == "false" and not nav.is_visible()  # remembered
+    page.click(".navtoggle")
+    page.wait_for_selector("#coursenav", state="visible")
+
+
+def test_the_lesson_list_slides_over_a_phone_and_gets_out_of_the_way(page, site):
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(site + "learn.html?lesson=tone-stack", wait_until="domcontentloaded")
+    nav = page.locator("#coursenav")
+    assert not nav.is_visible()  # shut to start with, whatever a wide screen remembered
+    page.click(".navtoggle")
+    page.wait_for_selector("#coursenav [aria-current=page]")
+    assert nav.is_visible() and page.is_visible(".navshade")
+    page.keyboard.press("Escape")
+    page.wait_for_selector("#coursenav", state="hidden")
+    assert not page.is_visible(".navshade")
+    page.click(".navtoggle")
+    page.click(".navshade", position={"x": 370, "y": 400})
+    page.wait_for_selector("#coursenav", state="hidden")
+
+
+def test_a_lessons_last_step_leads_on_to_the_next_lesson(page, site):
+    page.goto(site + "learn.html?lesson=triode-stage", wait_until="domcontentloaded")
+    page.wait_for_selector("#steps button")
+    page.locator("#steps button").last.click()
+    page.wait_for_selector("#onward[data-next]")
+    assert page.get_attribute("#onward", "href") == "learn.html?lesson=tone-stack"
+    assert page.inner_text("#onward") == "Next lesson: The tone stack"
+    assert page.locator("#panel a.button", has_text="Course map").count() == 1
+
+
+def test_the_editor_keeps_its_room_until_you_open_the_lessons(page, site):
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(site + "editor.html?repair=fuzz", wait_until="domcontentloaded")
+    assert not page.is_visible("#coursenav")
+    page.click(".navtoggle")
+    page.wait_for_selector("#coursenav [aria-current=page]")
+    assert "Fix the fuzz" in page.inner_text("#coursenav [aria-current=page]")
