@@ -1,6 +1,6 @@
 /* Renders one version of the pedal at a time, off the main thread.
    The circuit comes from circuits/tube-screamer/circuit.yaml, solved by circuit.js. */
-importScripts("sound.js", "circuit.js", "pedal.js");
+importScripts("sound.js", "kernel-wasm.js", "circuit.js", "pedal.js");
 const S = self.Sound, C = self.Circuit, P = self.Pedal, dry = {}, TARGET = -21.5, REAL = -17.5; // REAL: fixed gain in dB that keeps true volume differences
 let doc;
 onmessage = ({ data: m }) => {

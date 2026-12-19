@@ -11,6 +11,31 @@
    The tests compare the results with ngspice, so change it with care. */
 (function (root) {
   const GROUND = "gnd", SMALLEST_OHMS = 1, VT = 0.025865, GMIN = 1e-12;
+
+  /* The WebAssembly kernel (kernel/kernel.c): run()'s per-step loop, about two and a half times as fast. Loaded from
+     site/kernel-wasm.js where that's been included; until then, and anywhere it isn't, run() steps in JavaScript and
+     gets the same answers to rounding (tests/test_kernel.py). useKernel(null) turns it off. */
+  let kernel = null;
+  function useKernel(module) {
+    if (!module) return (kernel = null);
+    const instance = new WebAssembly.Instance(module, {});
+    kernel = { exports: instance.exports, memory: instance.exports.memory };
+    return kernel;
+  }
+  function arena(k, bytes) { // room for one run's arrays in the kernel's memory, handed out in order
+    const x = k.exports, PAGE = 65536;
+    x.reset();
+    const need = x.used() + bytes + 16 * 40 - k.memory.buffer.byteLength; // 16 bytes' alignment for each array
+    if (need > 0) k.memory.grow(Math.ceil(need / PAGE));
+    const view = (Type, n) => new Type(k.memory.buffer, x.grab(n * Type.BYTES_PER_ELEMENT), n);
+    return { f64: (n) => view(Float64Array, n), i32: (n) => view(Int32Array, n), u8: (n) => view(Uint8Array, n) };
+  }
+  const wasmBytes = (b64) => (typeof Buffer !== "undefined" ? Buffer.from(b64, "base64") : Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
+  if (typeof module !== "undefined" && typeof require !== "undefined") { // Node (the tests): load it now
+    try { useKernel(new WebAssembly.Module(wasmBytes(require("./kernel-wasm.js")))); } catch { kernel = null; }
+  } else if (root.KERNEL_WASM && typeof WebAssembly !== "undefined") { // pages and workers: compile it in the background
+    WebAssembly.compile(wasmBytes(root.KERNEL_WASM)).then(useKernel, () => {});
+  }
   const LEAK = 1e9; // ohms from each transformer winding to ground: its insulation, and a reference for a floating winding
   const RAIL_DIODE = { is: 1e-12, n: 0.5, rs: 1, cjo: 0 }; // how sharply an op amp's output stops at its limit
 
@@ -18,26 +43,29 @@
      current into cur[k], and how fast the current changes with each voltage into slope[at + i].
      Most parts (a diode, each junction of a transistor) have one controlling voltage; a tube has
      two or three. `one` turns a law of a single voltage x into that form. */
-  const one = (f) => (v, at, cur, slope, k) => f(v[at], cur, slope, k, at);
+  // Each law and limit also carries `code`: its type and numbers, for the WebAssembly kernel (kernel/kernel.c), which
+  // works them out the same way.
+  const coded = (f, code) => Object.assign(f, { code });
+  const one = (f) => coded((v, at, cur, slope, k) => f(v[at], cur, slope, k, at), f.code);
   const diodeLaw = (m) => { // a diode junction
     const a = 1 / (m.n * VT), is = m.is;
-    return (v, cur, slope, k, s) => { const e = Math.exp(Math.min(v * a, 80)); cur[k] = is * (e - 1) + GMIN * v; slope[s] = is * a * e + GMIN; };
+    return coded((v, cur, slope, k, s) => { const e = Math.exp(Math.min(v * a, 80)); cur[k] = is * (e - 1) + GMIN * v; slope[s] = is * a * e + GMIN; }, [1, is, a]);
   };
   /* How far a diode's voltage may move in one Newton step: the junction limiting ngspice uses.
      Past the knee, the current grows so fast that a full step would overflow, so the step is
      taken on a log scale instead. */
   const diodeLimit = (m) => {
     const vt = m.n * VT, knee = vt * Math.log(vt / (Math.SQRT2 * m.is));
-    return (next, was) => {
+    return coded((next, was) => {
       if (next > knee && Math.abs(next - was) > 2 * vt) {
         if (was > 0) { const arg = 1 + (next - was) / vt; return arg > 0 ? was + vt * Math.log(arg) : knee; }
         return vt * Math.log(next / vt);
       }
       return next;
-    };
+    }, [1, vt, knee]);
   };
-  const stepLimit = (next, was) => was + Math.max(-0.5, Math.min(0.5, next - was));
-  const limitTo = (most) => (next, was) => was + Math.max(-most, Math.min(most, next - was)); // a tube's voltages move at most this far per Newton step
+  const limitTo = (most) => coded((next, was) => was + Math.max(-most, Math.min(most, next - was)), [2, most]); // a tube's voltages move at most this far per Newton step
+  const stepLimit = limitTo(0.5);
 
   /* Tubes: Norman Koren's equations, as in his SPICE listings ("Improved vacuum tube models for SPICE
      simulations", Glass Audio, 1996). engine/circuit.py writes the same ones for ngspice.
@@ -46,7 +74,7 @@
   const logistic = (z) => (z >= 0 ? 1 / (1 + Math.exp(-z)) : Math.exp(z) / (1 + Math.exp(z)));
   // A triode's plate current from its grid and plate voltages (both from the cathode):
   //   E1 = (Vpk / kp) ln(1 + exp(kp (1/mu + Vgk / sqrt(kvb + Vpk²))))    Ip = 2 E1^ex / kg1 when E1 > 0
-  const triodeLaw = (t) => (v, at, cur, slope, k) => {
+  const triodeLaw = (t) => coded((v, at, cur, slope, k) => {
     const vg = v[at], vp = v[at + 1], q = Math.sqrt(t.kvb + vp * vp), z = t.kp * (1 / t.mu + vg / q);
     const e1 = (vp / t.kp) * softplus(z);
     if (!(e1 > 0)) { cur[k] = 0; slope[at] = 0; slope[at + 1] = 0; return; }
@@ -54,10 +82,10 @@
     cur[k] = (2 * pw) / t.kg1;
     slope[at] = di * ((vp * sig) / q);                                           // dIp/dVgk
     slope[at + 1] = di * (softplus(z) / t.kp - (sig * vg * vp * vp) / (q * q * q)); // dIp/dVpk
-  };
+  }, [2, t.mu, t.ex, t.kg1, t.kp, t.kvb]);
   // A pentode's plate current from its control grid, screen and plate voltages:
   //   E1 = (Vg2k / kp) ln(1 + exp(kp (1/mu + Vg1k / Vg2k)))    Ip = 2 E1^ex / kg1 × atan(Vpk / kvb)
-  const pentodeLaw = (t) => (v, at, cur, slope, k) => {
+  const pentodeLaw = (t) => coded((v, at, cur, slope, k) => {
     const g1 = v[at], g2 = Math.max(v[at + 1], 1e-9), vp = v[at + 2], z = t.kp * (1 / t.mu + g1 / g2);
     const e1 = (g2 / t.kp) * softplus(z);
     if (!(e1 > 0) || !(v[at + 1] > 0)) { cur[k] = 0; slope[at] = 0; slope[at + 1] = 0; slope[at + 2] = 0; return; }
@@ -66,22 +94,22 @@
     slope[at] = di * sig * a;                                         // dIp/dVg1k
     slope[at + 1] = di * (softplus(z) / t.kp - (sig * g1) / g2) * a;  // dIp/dVg2k
     slope[at + 2] = ((2 * pw) / t.kg1) * (t.kvb / (t.kvb * t.kvb + vp * vp)); // dIp/dVpk
-  };
+  }, [3, t.mu, t.ex, t.kg1, t.kp, t.kvb]);
   // ...and its screen current: Ig2 = (Vg2k / mu + Vg1k)^ex / kg2 when that's positive.
-  const screenLaw = (t) => (v, at, cur, slope, k) => {
+  const screenLaw = (t) => coded((v, at, cur, slope, k) => {
     const u = v[at + 1] / t.mu + v[at];
     if (!(u > 0)) { cur[k] = 0; slope[at] = 0; slope[at + 1] = 0; return; }
     const pw = Math.pow(u, t.ex), d = (t.ex * pw) / (u * t.kg2);
     cur[k] = pw / t.kg2; slope[at] = d; slope[at + 1] = d / t.mu;
-  };
+  }, [4, t.mu, t.ex, t.kg2]);
   // A vacuum diode (each half of a rectifier tube): I = k V^ex from plate to cathode, nothing the other way
-  const vacuumLaw = (t) => (v, cur, slope, k, s) => {
+  const vacuumLaw = (t) => coded((v, cur, slope, k, s) => {
     if (!(v > 0)) { cur[k] = GMIN * v; slope[s] = GMIN; return; }
     const p = Math.pow(v, t.ex); cur[k] = t.k * p + GMIN * v; slope[s] = (t.ex * t.k * p) / v + GMIN;
-  };
+  }, [5, t.k, t.ex]);
   const GRID_DIODE = { is: 1e-9, n: 1, cjo: 0 }; // grid current, once the grid goes positive: through rgi into this
   // The op amp's input stage: gm * v when small (solved as linear), leveling off at imax. This is the leveling-off part.
-  const slewLaw = (gm, imax) => (v, cur, slope, k, s) => { const t = Math.tanh((gm * v) / imax); cur[k] = imax * t - gm * v; slope[s] = -gm * t * t; };
+  const slewLaw = (gm, imax) => coded((v, cur, slope, k, s) => { const t = Math.tanh((gm * v) / imax); cur[k] = imax * t - gm * v; slope[s] = -gm * t * t; }, [6, gm, imax]);
 
   // Break every part into the simplest pieces: resistors, capacitors, voltage sources, linear
   // controlled currents (G), and nonlinear parts (N). A nonlinear part's current depends on the
@@ -508,18 +536,59 @@
       return ok;
     };
     const fineOut = new Float64Array(rows);
-    // The state: every capacitor's voltage and coil's current (L, and B a step before), and the voltages that control the
-    // nonlinear parts (v). They're physical quantities, so a state handed over from a run at another step size carries over.
-    const L = opts.start ? Float64Array.from(opts.start.L) : op.y.slice(R, R + nc), B = L.slice(), hist = new Float64Array(nc);
-    const v = Float64Array.from(opts.start ? opts.start.v : op.v), was = v.slice(), cur = new Float64Array(K), slope = new Float64Array(R), base = new Float64Array(rows);
     const inputId = Object.keys(doc.parts).find((id) => doc.parts[id].kind === "input"), level = (settings && settings[inputId]) ?? 1;
     const scaled = level === 1 ? input : Float64Array.from(input, (x) => x * level); // how hard the input pushes
-    const vin = resample ? resample.up(scaled) : scaled, N = vin.length;
-    const outs = points.map(() => new Float64Array(N));
-    let railed = 0;
-    const work = scratch(net, W), F = new Float64Array(rows * m), P = points.length, rails = Int32Array.from(net.rails);
+    const up = resample ? resample.up(scaled) : scaled, N = up.length, P = points.length, work = scratch(net, W);
+    // The run's arrays: in the WebAssembly kernel's memory when it's loaded, where kernel/kernel.c steps through them
+    // (and the fallback below works on the same arrays), or ordinary arrays when it isn't.
+    const k = kernel, a = k ? arena(k, 8 * (rows * m + 2 * rows + 6 * R + 3 * nc + 2 * K + N * (1 + ns + P) + R * R + 8 * K + 3 * R) + 4 * (K + 1 + 3 * R + net.rails.length) + K) : null;
+    const f64 = (n) => (a ? a.f64(n) : new Float64Array(n)), i32 = (n) => (a ? a.i32(n) : new Int32Array(n));
+    // The state: every capacitor's voltage and coil's current (L, and B a step before), and the voltages that control the
+    // nonlinear parts (v). They're physical quantities, so a state handed over from a run at another step size carries over.
+    const L = f64(nc), B = f64(nc), hist = f64(nc), v = f64(R), was = f64(R), cur = f64(K), slope = f64(R), base = f64(rows);
+    L.set(opts.start ? opts.start.L : op.y.subarray(R, R + nc)); B.set(L); v.set(opts.start ? opts.start.v : op.v); was.set(v);
+    const vin = f64(N), F = f64(rows * m), outs = points.map(() => f64(N)), rails = i32(net.rails.length);
+    vin.set(up); rails.set(net.rails);
     W.forEach((row, j) => F.set(row, j * m));
-    for (let t = 0; t < N; t++) {
+    let railed = 0;
+    // A hard step (a transistor slamming fully on, say) that the quick solve couldn't settle. Start again from the last
+    // good answer and solve every junction together; if even that won't settle, take the step in eight smaller ones.
+    // True if that has already worked out the step's every voltage.
+    const hard = (t) => {
+      work.fallbacks++;
+      v.set(was);
+      const done = newton(net, W, base, v, cur, slope, 0.1, 300, work);
+      if (!done) {
+        v.set(was);
+        work.split++;
+        if (!fineStep(t ? vin[t - 1] : vin[0], vin[t], fineOut, t)) work.unsettled++;
+      }
+      for (let k = 0; k < K; k++) work.on[k] = busy(work, slope, k) ? 1 : 0;
+      if (done) return false;
+      for (let j = R; j < rows; j++) if (j < R + nc) L[j - R] = fineOut[j]; else outs[j - R - nc][t] = fineOut[j];
+      for (let i = 0; i < rails.length; i++) if (cur[rails[i]] > 1e-6) railed++;
+      return true;
+    };
+    if (k) {
+      const all = f64(N * ns), on = a.u8(K), self = f64(K), J = f64(R * R), d = f64(R), fixed = f64(R), gain = f64(R);
+      const start = i32(K + 1), owner = i32(R), act = i32(R), col = i32(R), law = f64(8 * K), lim = f64(3 * R);
+      for (let t = 0; t < N; t++) if (ns) all.set(wave(t, sines), t * ns); // the wall's wave at each step
+      self.set(work.self); start.set(net.start); owner.set(net.owner);
+      net.N.forEach((e, n) => law.set(e.law.code, 8 * n));
+      work.limits.forEach((f, i) => lim.set(f.code, 3 * i));
+      work.on = on;
+      const x = k.exports, at = (t) => t.byteOffset;
+      x.setup(K, R, nc, ns, P, N, at(F), at(base), at(v), at(was), at(cur), at(slope), at(L), at(B), at(hist), at(vin), at(all),
+        P ? at(outs[0]) : 0, at(self), at(J), at(d), at(fixed), at(gain), at(start), at(owner), at(act), at(col), at(on), at(law), at(lim), at(rails), rails.length);
+      // In chunks: the browser first runs WebAssembly through a quick, slow compiler, and switches to its optimised code
+      // only at the next call, so one call for the whole riff would never get the fast version.
+      for (let t = 0; t < N; ) {
+        const end = Math.min(N, t + 2048), stopped = x.steps(t, end);
+        if (stopped < end) { if (!hard(stopped)) x.finish(stopped); t = stopped + 1; } else t = end;
+      }
+      railed += x.counted_railed();
+      work.iterations += x.counted_iterations();
+    } else for (let t = 0; t < N; t++) {
       for (let c = 0; c < nc; c++) { const l = L[c]; hist[c] = 2 * l - 0.5 * B[c]; B[c] = l; }
       const x = vin[t];
       if (ns) wave(t, sines);
@@ -531,24 +600,7 @@
       }
       if (K) {
         for (let a = 0; a < R; a++) { const now = v[a]; v[a] = 2 * now - was[a]; was[a] = now; } // start from where it's heading
-        if (!step(net, F, m, base, v, cur, slope, work)) {
-          // A hard step (a transistor slamming fully on, say). Start again from the last good answer and
-          // solve every junction together; if even that won't settle, take the step in eight smaller ones.
-          work.fallbacks++;
-          v.set(was);
-          let done = newton(net, W, base, v, cur, slope, 0.1, 300, work);
-          if (!done) {
-            v.set(was);
-            work.split++;
-            if (!fineStep(t ? vin[t - 1] : vin[0], x, fineOut, t)) work.unsettled++;
-          }
-          for (let k = 0; k < K; k++) work.on[k] = busy(work, slope, k) ? 1 : 0;
-          if (!done) { // the finer steps have already worked out every voltage
-            for (let j = R; j < rows; j++) if (j < R + nc) L[j - R] = fineOut[j]; else outs[j - R - nc][t] = fineOut[j];
-            for (let i = 0; i < rails.length; i++) if (cur[rails[i]] > 1e-6) railed++;
-            continue;
-          }
-        }
+        if (!step(net, F, m, base, v, cur, slope, work) && hard(t)) continue;
       }
       for (let j = R, at = R * m + m - K; j < rows; j++, at += m) {
         let s = base[j];
@@ -736,6 +788,6 @@
   }
   const pinsOf = (p) => (Array.isArray(p.pins) ? p.pins : Object.values(p.pins));
 
-  const api = { pieces, response, run, play, blocks, idle, mainsPeriod, operating, taper, untaper, GROUND };
+  const api = { pieces, response, run, play, blocks, idle, mainsPeriod, operating, taper, untaper, useKernel, GROUND };
   if (typeof module !== "undefined") module.exports = api; else root.Circuit = api;
 })(typeof self !== "undefined" ? self : this);

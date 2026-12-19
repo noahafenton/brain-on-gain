@@ -74,9 +74,9 @@ def page(browser, site):
     assert not problems, problems
 
 
-# How long a lesson may take to sound, in ms. The whole amp runs from the wall through a real supply, which roughly
-# doubles the work: about 4 s on an 8-core laptop, but 15 s on a 2-core machine. A faster solver is the next job.
-SLOW = {"whole-amp": 30000}
+# How long a lesson may take to sound, in ms, beyond the usual 12 s. None now: the whole amp, from the wall through a real
+# supply, took 15 s on a 2-core machine in JavaScript, and about 6 s with the WebAssembly kernel (kernel/kernel.c).
+SLOW = {}
 
 
 def hear(page, where, within=12000):

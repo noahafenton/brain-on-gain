@@ -1,6 +1,6 @@
 /* Plays a riff through the circuit being drawn in the editor, off the main thread. The circuit
    comes with each request, since it changes as you draw. */
-importScripts("sound.js", "circuit.js");
+importScripts("sound.js", "kernel-wasm.js", "circuit.js");
 const S = self.Sound, C = self.Circuit, riffs = {}, TARGET = -21.5; // the same level as the lessons
 onmessage = ({ data: m }) => {
   if (m.samples) { riffs[m.riff] = m.samples; return; }

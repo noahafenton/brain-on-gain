@@ -20,6 +20,7 @@ pre-rendered comparison page is still there at `/quick.html`.
 | `engine/` | Reads circuit files, runs ngspice, matches loudness |
 | `samples/` | Dry guitar recordings and their credits |
 | `site/` | The circuit solver (`circuit.js`), the multimeter (`meter.js`) and sound handling (`sound.js`) shared by every page. The front page is `index.html`, with a live tone knob (`splash.js`, solving `circuits/tone-knob`). Lessons run on `learn.html` (`learn.js`, with formulas in `lessonkit.js`); the map is `course.html`. The guided builder, `overdrive.html`: what it says (`lesson.js`), how its settings map onto the circuit file (`pedal.js`), and the interface (`app.js`, sound in `worker.js`). `tone.html` opens up the tone knob. The circuit editor is `editor.html` (`editor.js`, sound in `editor-worker.js`). Shared by lessons and the editor: drawing a schematic (`draw.js`), what a drawing connects (`schematic.js`), and the parts catalog and parts lists (`parts.js`). `quick.html` is the original page |
+| `kernel/` | The solver's per-step loop in C (`kernel.c`), compiled to WebAssembly by `build.sh` into `site/kernel-wasm.js`. See below |
 | `tests/` | The quality gate, and the reference sound it compares against |
 | `infra/` | Terraform: private S3 bucket, CloudFront, GitHub deploy role |
 | `dist/` | The finished site. Generated, never committed |
@@ -283,6 +284,26 @@ that it sags further with a 5Y3GT. The 290BX power transformer's ratings are Ham
 typical; the 194A choke's 150 ohms is what gives Fender's marked 5 V drop, since Hammond's listed 1500 can't.
 
 The tests catch unconnected pins, unknown parts and missing explanations.
+
+### The WebAssembly kernel
+
+`site/circuit.js` steps through a circuit sample by sample. That loop also lives in C, in `kernel/kernel.c`, compiled
+to WebAssembly and embedded as base64 in `site/kernel-wasm.js`, which every page and worker loads before `circuit.js`.
+When it's there, `circuit.js` hands each run's loop to it and keeps the rest: building the circuit, the operating
+point, and the slow path for a step that won't settle. It is about two and a half times as fast; the whole amp,
+real supply and all, plays in under 12 s on a 2-core machine. Without it (an old browser, or before it has compiled)
+the JavaScript does the same work.
+
+It's the same solver, not a second one: `tests/test_kernel.py` solves every circuit both ways and holds them to a
+millionth. They differ only in their maths library (musl's `exp`, `log` and so on, in place of the browser's), so
+the answers agree to rounding, not bit for bit.
+
+If you change the loop in `run()`, change `kernel.c` to match and rebuild, which needs clang and wasm-ld
+(`brew install llvm lld` on a Mac, `apt install clang lld` on Linux):
+
+    kernel/build.sh
+
+The built file names the `kernel.c` it came from, and the tests fail if they don't match, so CI needs no compiler.
 
 Both lessons are solved from these files. The original `stage.cir` stays as the reference
 the tests compare against, and still renders `quick.html`.
