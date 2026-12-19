@@ -42,7 +42,7 @@ const env = () => K.env(doc, values, compareSettings(), extra());
 let ctx, on = false, startAt = 0, live = {}, busy = false;
 const loads = {}, result = {}, waiting = {}, lengths = {}, TARGET = -21.5; // the same level as the other pages
 // A few workers, each rendering its own slice of the riff at the same time, on a core of its own
-const pool = Array.from({ length: Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) }, () => new Worker("learn-worker.js"));
+const pool = Array.from({ length: Math.max(2, Math.min(8, (navigator.hardwareConcurrency || 2) - 1)) }, () => new Worker("learn-worker.js"));
 const everyWorker = (m) => pool.forEach((w) => w.postMessage(m));
 pool.forEach((w) => (w.onerror = () => say("The sound engine couldn't start. Reload the page to try again.")));
 function say(t) { $("msg").textContent = t; }

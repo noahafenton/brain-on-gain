@@ -95,7 +95,8 @@
     if (memo.has(key)) return memo.get(key);
     const n = Math.round(scope.seconds * SCOPE_RATE), x = new Float64Array(n);
     if (scope.tone) for (let t = 0; t < n; t++) x[t] = volts * Math.sin((2 * Math.PI * scope.tone * t) / SCOPE_RATE);
-    const r = C.run(doc, settings, x, SCOPE_RATE, 1, null, points(doc));
+    // watching a tone, the amp is already on; with no tone, the scope watches it switch on (as in the power supply lesson)
+    const r = C.run(doc, settings, x, SCOPE_RATE, 1, null, points(doc), [], { start: scope.tone ? C.idle(doc, settings) : null });
     const out = { rate: SCOPE_RATE, n, waves: r.watched };
     memo.set(key, out);
     if (memo.size > 24) memo.delete(memo.keys().next().value);

@@ -12,7 +12,7 @@ onmessage = ({ data: m }) => {
     const { audio, level } = S.master(r.out, -21.5); // the same level as the other pages
     return postMessage({ key: m.key, audio, withinRails: r.withinRails, level }, [audio.buffer]);
   }
-  const { x, skip } = S.sliceOf(riffs[m.riff], m.slice), n = m.slice.to - m.slice.from;
+  const { x, skip } = S.sliceOf(riffs[m.riff], m.slice, C.mainsPeriod(doc, S.RATE)), n = m.slice.to - m.slice.from;
   const r = m.bypass ? { out: x, withinRails: true } : C.play(doc, m.settings, x, S.RATE, S.OVER, S, cache, `${m.riff}@${m.slice.from}`);
   const out = Float32Array.from(r.out.subarray(skip, skip + n));
   postMessage({ key: m.key, part: m.part, out, withinRails: r.withinRails }, [out.buffer]);

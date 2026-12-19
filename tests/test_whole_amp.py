@@ -10,7 +10,7 @@ import pytest
 
 from engine import circuit
 from engine.sim import ROOT
-from tests.test_tubes import operating, sound, spice_op
+from tests.test_tubes import sound
 
 AMP = circuit.load("whole-amp")
 
@@ -23,11 +23,13 @@ def gains(doc, settings, freqs=(400, 1000, 3000)):
     return np.array(json.loads(done.stdout))
 
 
-def test_the_whole_amp_rests_where_ngspice_says():
-    points = ["a1p", "k1", "a2p", "k2", "pa", "pb", "kk", "tj", "a1", "a2", "xa"]
-    want, got = spice_op(AMP, points, "wa_op"), operating(circuit.for_browser(AMP))
+def test_switching_the_whole_amp_on_matches_ngspice():
+    """From cold: the supply charging and every stage coming up to its resting point, in both simulators."""
+    from tests.test_transformers import scope_run
+    points = ("bplus", "b2", "b3", "b4", "a1p", "pa", "kk", "a1")
+    got, want = scope_run(AMP, {}, 1.0, "wa_on", points=points)
     for p in points:
-        assert got[p] == pytest.approx(want[p], rel=1e-4, abs=5e-3), p  # within 0.01%: the size of the leaks ngspice adds (see engine/sim.py)
+        assert np.max(abs(got[p] - want[p])) < .005 * np.max(abs(want[p])), p
 
 
 @pytest.mark.parametrize("level", (0.1, 2))  # clean, and with the power tubes breaking up

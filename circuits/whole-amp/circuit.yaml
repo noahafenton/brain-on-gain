@@ -2,32 +2,130 @@ title: How an amp works
 about: >
   A whole tube amp, built like the normal channel of a Fender Deluxe Reverb: a 12AX7 stage, the tone stack and volume,
   a second 12AX7 stage, the phase inverter and a pair of 6V6s into the output transformer and speaker, with the
-  negative feedback loop from the speaker back to the phase inverter. The reverb channel and the power supply are left
-  out: ideal supplies stand in for the supply, at the voltages Fender's schematic marks.
+  negative feedback loop from the speaker back to the phase inverter, all run from the wall through a power
+  transformer, a 5AR4 rectifier tube, a choke and four filter stages. The reverb and vibrato channel are left out:
+  resistors stand in for the current their tubes would draw, so the supply lands where Fender's schematic marks it.
+  The bias supply is ideal.
 
 parts:
-  HT:
-    kind: source
-    value: 415
-    pins: [bplus, gnd]
-    name: Plate supply
-    why: The power supply's first and biggest voltage, about 415 V, for the output transformer and the power tubes' screens.
+  # ---- the power supply: the wall, the power transformer, the rectifier tube and four filter stages, A to D ----
+  WALL:
+    kind: mains
+    value: 120
+    pins: [line, gnd]
+    name: The wall socket
+    why: 120 volts AC, 60 times a second, as in the power supply lesson.
 
-  PIS:
-    kind: source
-    value: 325
-    pins: [b3, gnd]
-    name: Phase inverter supply
-    why: The same supply through a 10k resistor and another filter capacitor, smoother and lower, for the phase inverter.
-
-  PRE:
-    kind: source
-    value: 280
-    pins: [b4, gnd]
-    name: Preamp supply
+  PT:
+    kind: transformer
+    model: 290BX
+    windings: [primary, high1, high2]
+    pins: [line, gnd, ra, gnd, gnd, rb]
+    name: Power transformer (Hammond 290BX)
     why: >
-      One more resistor and filter capacitor down: the quietest, smoothest voltage, for the preamp tubes, where the
-      signal is smallest and hum would be amplified the most.
+      Steps the wall's 120 volts up to about 330 volts each side of a centre tap, which is grounded. Its bias, heater and
+      rectifier-heater windings aren't drawn: the heaters only keep the tubes hot.
+
+  RECT:
+    kind: rectifier
+    model: 5AR4
+    pins: { plate1: rb, plate2: ra, cathode: bplus }
+    name: Rectifier tube (5AR4)
+    why: >
+      Lets each end of the high-voltage winding push current out to the supply only while it's the higher one, so both
+      halves of the wall's wave charge the filter capacitors. It keeps a few volts for itself, more the harder the amp
+      pulls: that's the sag a tube rectifier is known for.
+
+  CA1:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [bplus, gnd]
+    name: First filter capacitor (A)
+    why: >
+      The reservoir the rectifier tops up 120 times a second. Fender used two of these side by side, 32 µF in all, at
+      point A, which feeds the output transformer's centre tap.
+
+  CA2:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [bplus, gnd]
+    name: First filter capacitor (A), the second of two
+    why: The other half of point A's 32 µF.
+
+  CH:
+    kind: transformer
+    model: 194A
+    pins: [bplus, b2]
+    name: Filter choke (Hammond 194A)
+    why: >
+      A 4 henry coil that lets the steady current through but fights every change in it, so most of the ripple left at A
+      doesn't reach B. The power tubes' plates don't need it: push-pull cancels their ripple in the transformer.
+
+  CB2:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [b2, gnd]
+    name: Filter capacitor (B)
+    why: Holds point B steady for the power tubes' screens, which aren't push-pull and would pass any ripple on.
+
+  RD1:
+    kind: resistor
+    value: 10k
+    type: 2 W
+    pins: [b2, b3]
+    name: Dropping resistor (B to C)
+    why: With the next capacitor, filters the supply again and drops it to about 325 volts for the phase inverter.
+
+  CC3:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [b3, gnd]
+    name: Filter capacitor (C)
+    why: Holds point C steady for the phase inverter.
+
+  RD2:
+    kind: resistor
+    value: 10k
+    type: 2 W
+    pins: [b3, b4]
+    name: Dropping resistor (C to D)
+    why: Filters once more, down to about 280 volts for the preamp, the quietest point of all.
+
+  CD4:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [b4, gnd]
+    name: Filter capacitor (D)
+    why: Holds point D steady for the preamp, where the signal is smallest and hum would be amplified the most.
+
+  LB:
+    kind: resistor
+    value: 23k
+    pins: [b2, gnd]
+    name: The rest of the amp, at B (stand-in)
+    stand_in: The reverb driver and tremolo tubes this lesson leaves out
+    why: Draws what the reverb driver and the tremolo would from point B, so the voltages land where Fender marks them.
+
+  LC:
+    kind: resistor
+    value: 220k
+    pins: [b3, gnd]
+    name: The rest of the amp, at C (stand-in)
+    stand_in: The vibrato channel's tubes this lesson leaves out
+    why: Draws what the vibrato channel would from point C.
+
+  LD:
+    kind: resistor
+    value: 100k
+    pins: [b4, gnd]
+    name: The rest of the amp, at D (stand-in)
+    stand_in: The other channel's and the reverb recovery's preamp tubes this lesson leaves out
+    why: Draws what the other channel's preamp tubes and the reverb's recovery stage would from point D.
 
   BIAS:
     kind: source
@@ -382,7 +480,7 @@ parts:
     kind: resistor
     value: 470
     type: 2 W
-    pins: [bplus, s1]
+    pins: [b2, s1]
     name: Screen resistor (first power tube)
     why: Feeds the screen grid, and limits its current when the tube is driven hard, before it can overheat.
 
@@ -390,7 +488,7 @@ parts:
     kind: resistor
     value: 470
     type: 2 W
-    pins: [bplus, s2]
+    pins: [b2, s2]
     name: Screen resistor (second power tube)
     why: The same for the second power tube.
 

@@ -74,10 +74,15 @@ def page(browser, site):
     assert not problems, problems
 
 
-def hear(page, where):
+# How long a lesson may take to sound, in ms. The whole amp runs from the wall through a real supply, which roughly
+# doubles the work: about 4 s on an 8-core laptop, but 15 s on a 2-core machine. A faster solver is the next job.
+SLOW = {"whole-amp": 30000}
+
+
+def hear(page, where, within=12000):
     page.wait_for_timeout(300)  # let the previous sound fade out of the meter
     try:
-        page.wait_for_function(HEARD, arg=AUDIBLE, timeout=12000)
+        page.wait_for_function(HEARD, arg=AUDIBLE, timeout=within)
     except Error:
         pytest.fail(f"silent: {where}. Message on the page: {page.inner_text('#msg')!r}")
 
@@ -180,14 +185,14 @@ def test_every_lesson_step_makes_sound(page, site, lesson, depth):
     page.click("#play")
     for step in page.locator("#steps button").all_inner_texts():
         page.click(f"#steps button:text-is('{step}')")
-        hear(page, f"{lesson} ({depth}), {step}")
+        hear(page, f"{lesson} ({depth}), {step}", SLOW.get(lesson, 12000))
         if page.is_visible("#ab-without"):
             page.click("#ab-without")
             if page.is_checked("#real"):
                 # Real volume plays the quieter version at its true level, which can be 30 dB down (your guitar
                 # straight in, next to a 12AX7's gain): too quiet for this meter. Check it loudness-matched instead.
                 page.click("#real")
-            hear(page, f"{lesson} ({depth}), {step}, compared")
+            hear(page, f"{lesson} ({depth}), {step}, compared", SLOW.get(lesson, 12000))
             page.click("#ab-with")
     assert not errors, f"{lesson} ({depth}): {errors[:3]}"
 

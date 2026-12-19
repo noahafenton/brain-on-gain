@@ -292,6 +292,12 @@ transformer:
   1750H:
     model: 1750H
     description: Output transformer, 6.6k centre tapped to 8 ohms, 20 W (Fender Deluxe Reverb)
+  290BX:
+    model: 290BX
+    description: "Power transformer: 660 V centre tapped at 138 mA, 50 V bias, 6.3 V and 5 V (Fender Deluxe Reverb)"
+  194A:
+    model: 194A
+    description: Filter choke, 4 H at 50 mA (Fender Deluxe Reverb)
   290DX:
     model: 290DX
     description: "Power transformer: 650 V centre tapped at 230 mA, 50 V bias, 6.3 V and 5 V (Fender 5F6-A Bassman)"

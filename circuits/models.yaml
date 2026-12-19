@@ -293,3 +293,29 @@ transformer:
       bias: { turns: 0.4375, ohms: 60 }          # 50 V at full load
       heater: { turns: 0.055125, ohms: 0.05 }    # 6.3 V at full load
       rectifier: { turns: 0.04375, ohms: 0.1 }   # 5 V at full load
+  290BX:
+    about: >
+      Hammond's replacement power transformer for the blackface Deluxe Reverb (AB763). Hammond rates it 120 V in;
+      660 V centre tapped at 138 mA; a 50 V bias winding; 6.3 V at 3 A for the heaters and 5 V at 3 A for a rectifier
+      tube. As with the 290DX, Hammond publishes only those full-load ratings, so the turns are 5% above them and the
+      resistances and coupling are typical for a transformer this size: a fair guess at this part's sag, not a
+      measurement of it.
+    henries: 8                    # typical, not published
+    coupling: 0.998               # typical, not published
+    windings:
+      primary: { turns: 1, ohms: 3 }             # 120 V
+      high1: { turns: 2.8875, ohms: 75 }         # half the high-voltage winding, to its centre tap: 330 V at full load
+      high2: { turns: 2.8875, ohms: 75 }         # the other half
+      bias: { turns: 0.4375, ohms: 100 }         # 50 V at full load
+      heater: { turns: 0.055125, ohms: 0.08 }    # 6.3 V at full load
+      rectifier: { turns: 0.04375, ohms: 0.15 }  # 5 V at full load
+  194A:
+    about: >
+      Hammond's replacement filter choke for the Deluxe Reverb (Fender 125C3A): 4 H at 50 mA, one winding. Hammond's
+      part listing says 1500 ohms, which can't be its resistance: at the Deluxe Reverb's current that would drop over
+      40 V, where Fender's schematic marks about 5 V between the two ends. 150 ohms gives Fender's 5 V.
+    henries: 4
+    coupling: 1                   # one winding: nothing to couple
+    windings:
+      choke: { turns: 1, ohms: 150 }
+

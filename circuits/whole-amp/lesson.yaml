@@ -14,6 +14,11 @@ controls:
   VOLUME: { label: Volume, min: 0.05, max: 1, show: knob, low: "0", high: "10" }
   TREBLE: { label: Treble, min: 0, max: 1, show: knob, low: "0", high: "10" }
   BASS: { label: Bass, min: 0, max: 1, show: knob, low: "0", high: "10" }
+  RECTIFIER:
+    label: Rectifier in the socket
+    choices:
+      - [5AR4 (stock), { RECT.model: 5AR4 }]
+      - [5Y3GT, { RECT.model: 5Y3GT }]
 
 curve: { min: 0, max: 50 }
 
@@ -36,9 +41,9 @@ steps:
     after:
       - title: What's left out
         text: >
-          A real Deluxe Reverb has a second channel with reverb and vibrato, and its own power supply. The second channel
-          is silent here, so all it does is drain away some of this one through its mixing resistor. The supply is ideal:
-          the power supply lesson showed how a real one is built, and why it sags when the amp is pushed.
+          A real Deluxe Reverb has a second channel with reverb and vibrato. It's silent here, so all it does is drain
+          away some of this one through its mixing resistor, and draw current from the supply: three resistors along the
+          bottom stand in for that. The power tubes' bias supply is ideal.
 
   - id: stages
     nav: Stage by stage
@@ -124,6 +129,58 @@ steps:
           by a long way. Amps built to break up in the preamp, like most high-gain amps, put more gain stages in front, so
           the preamp runs out first.
 
+  - id: supply
+    nav: The supply
+    title: Where the 420 volts come from
+    parts: [PT, RECT, CA1, CH, RD1, RD2]
+    set: { VOLUME: 0.3, TREBLE: 0.5, BASS: 0.5 }
+    lead: >
+      Along the bottom is the power supply lesson's circuit, grown up. The power transformer steps the wall up, the
+      <b>rectifier tube</b> turns it into DC, and four filter stages smooth it. Point <b>A</b>, the roughest, feeds the
+      output transformer's centre tap, where push-pull cancels the ripple. A <b>choke</b> smooths it for point
+      <b>B</b>, the power tubes' screens. Two 10k resistors drop it to <b>C</b> for the phase inverter and <b>D</b>
+      for the preamp, each smoother and lower than the last. The labels A to D show where the amp uses each.
+    now: >
+      With the amp idle, A sits at {dc("bplus")|volts}, B at {dc("b2")|volts}, C at {dc("b3")|volts} and D at
+      {dc("b4")|volts}. Fender's schematic marks 420, 415, 325 and 280.
+    try: Tap the choke and each filter capacitor to read what it does.
+    predict:
+      ask: >
+        About 4.5 mA flows from C to D through the 10k resistor, for the preamp tubes. How many volts lower than C is D?
+      answer: 10000 * 0.0045
+      unit: n
+      check: dc("b3") - dc("b4")
+      agree: 0.1
+      explain: >
+        10k × 4.5 mA is {answer|n} volts. The simulation says {check|n}: Ohm's law, all the way down the supply.
+
+  - id: sag
+    nav: Sag
+    title: Sag, and the rectifier tube
+    parts: [RECT, CA1, CA2]
+    controls: [RECTIFIER, VOLUME]
+    set: { VOLUME: 0.6, TREBLE: 0.5, BASS: 0.5, RECT.model: 5Y3GT }
+    compare: { labels: [Your choice, The stock 5AR4], settings: { RECT.model: 5AR4 } }
+    scope: { seconds: 0.2, tone: 400, window: [0, 0.2], show: [bplus], labels: { bplus: "Point A, the top of the supply" } }
+    lead: >
+      Play hard and the power tubes pull far more current than they do at idle. The rectifier and transformer can't
+      keep up, so point A falls, and everything the amp runs on falls with it. That's <b>sag</b>: a note's attack
+      hits at full voltage, then the amp gives a little, softening and compressing it. A tube rectifier sags more than
+      a silicon one, because it keeps more voltage for itself the harder it's pulled. The 5Y3GT, the tweed amps'
+      rectifier, keeps about five times what the 5AR4 does: the same socket, the same pins, a softer amp.
+    now: >
+      With this rectifier the supply idles at {when("bplus", 0)|volts}, and a note on 6 pulls it down to
+      {when("bplus", 0.19)|volts}. The stock 5AR4 would go from {when("bplus", 0, "compare")|volts} to
+      {when("bplus", 0.19, "compare")|volts}.
+    try: Swap the rectifier and listen to the riff's attacks. The 5Y3GT squashes and blooms; the 5AR4 is tighter.
+    engineer:
+      - title: Why it isn't five times the sag
+        text: >
+          The tube's own drop is five times the 5AR4's, but the transformer's windings and the reservoir capacitor give
+          way by the same amount whichever tube is in the socket. So the whole supply sags about one and a half times as
+          far. It also idles lower, which takes a little off the amp's top volume, and players hear that as part of the
+          5Y3GT's softness.
+
   - id: feedback
     nav: Feedback
     title: The wire from the speaker
@@ -174,7 +231,7 @@ steps:
       {gain(1000)|db}.
     try: Turn the bass up with the volume high and listen to the low notes break up first. The power tubes clip on whatever is biggest.
 drawing:
-  size: [1240, 1080]
+  size: [1240, 1500]
   wires:
   - [190, 760, 230, 760]
   - [140, 620, 140, 600, 460, 600, 460, 620]
@@ -193,9 +250,7 @@ drawing:
   - [740, 800, 680, 800]
   - [870, 600, 870, 580, 1020, 580, 1020, 730, 1040, 730]
   - [870, 870, 870, 850, 1040, 850]
-  - [1040, 790, 950, 790]
   - [950, 690, 950, 860]
-  - [920, 760, 950, 760]
   - [950, 630, 930, 630, 930, 650]
   - [950, 920, 930, 920]
   - [1120, 760, 1160, 760]
@@ -227,6 +282,19 @@ drawing:
   - [1150, 220, 1150, 240]
   - [1160, 760, 1200, 760, 1200, 1050, 1080, 1050]
   - [1000, 1050, 420, 1050, 420, 960, 370, 960]
+  - [950, 760, 930, 760]
+  - [60, 1200, 60, 1190, 120, 1190]
+  - [120, 1250, 120, 1290, 60, 1290, 60, 1260]
+  - [200, 1220, 240, 1220]
+  - [200, 1280, 260, 1280, 260, 1220, 280, 1220]
+  - [200, 1160, 420, 1160, 420, 1220, 380, 1220]
+  - [330, 1270, 330, 1310, 600, 1310]
+  - [560, 1310, 560, 1285]
+  - [600, 1370, 600, 1400, 760, 1400]
+  - [720, 1400, 720, 1375]
+  - [840, 1400, 990, 1400]
+  - [960, 1400, 960, 1375]
+  - [1070, 1400, 1210, 1400]
   dots:
   - [210, 760]
   - [280, 600]
@@ -238,9 +306,6 @@ drawing:
   - [740, 670]
   - [740, 800]
   - [740, 940]
-  - [950, 760]
-  - [950, 790]
-  - [1040, 790]
   - [370, 960]
   - [580, 1050]
   - [1160, 760]
@@ -256,15 +321,25 @@ drawing:
   - [900, 130]
   - [900, 270]
   - [1150, 130]
+  - [200, 1220]
+  - [460, 1310]
+  - [520, 1310]
+  - [560, 1310]
+  - [660, 1400]
+  - [700, 1400]
+  - [720, 1400]
+  - [880, 1400]
+  - [940, 1400]
+  - [960, 1400]
+  - [1110, 1400]
+  - [1170, 1400]
+  - [950, 760]
   grounds:
-  - [140, 680]
   - [680, 860]
   - [870, 720]
   - [870, 990]
-  - [920, 810]
   - [1160, 820]
   - [370, 1020]
-  - [60, 130]
   - [130, 300]
   - [250, 310]
   - [330, 350]
@@ -274,12 +349,17 @@ drawing:
   - [900, 350]
   - [970, 350]
   - [1150, 300]
+  - [60, 1290]
+  - [240, 1220]
+  - [460, 1390]
+  - [520, 1390]
+  - [660, 1480]
+  - [700, 1480]
+  - [880, 1480]
+  - [940, 1480]
+  - [1110, 1480]
+  - [1170, 1480]
   parts:
-    PIS:
-      from: [140, 620]
-      to: [140, 680]
-      short: PI supply
-      label: [-24, 0, end]
     CPI:
       from: [130, 760]
       to: [190, 760]
@@ -374,11 +454,6 @@ drawing:
       to: [950, 920]
       short: RS2
       label: [12, 0, start]
-    HT:
-      from: [920, 760]
-      to: [920, 810]
-      short: B+
-      label: [-24, 0, end]
     OT:
       at: [1080, 790]
       left: 2
@@ -398,11 +473,6 @@ drawing:
       from: [1080, 1050]
       to: [1000, 1050]
       short: Feedback
-    PRE:
-      from: [60, 70]
-      to: [60, 130]
-      short: Preamp supply
-      label: [26, 0, start]
     IN:
       from: [130, 240]
       to: [130, 300]
@@ -521,3 +591,76 @@ drawing:
       to: [1150, 300]
       short: CMR
       label: [12, 0, start]
+    WALL:
+      from: [60, 1200]
+      to: [60, 1260]
+      short: Wall
+      label: [-28, 0, end]
+    PT:
+      at: [160, 1220]
+      short: PT
+      tags: [120 V, 330 V, 330 V]
+    RECT:
+      at: [330, 1220]
+      short: Rectifier
+      label: [0, -52, middle]
+    CA1:
+      from: [460, 1310]
+      to: [460, 1390]
+      short: CA1
+      label: [-14, 0, end]
+    CA2:
+      from: [520, 1310]
+      to: [520, 1390]
+      short: CA2
+    CH:
+      at: [640, 1340]
+      short: Choke
+      tags: []
+      label: [20, -46, start]
+    LB:
+      from: [660, 1400]
+      to: [660, 1480]
+      short: LB
+      label: [-14, 0, end]
+    CB2:
+      from: [700, 1400]
+      to: [700, 1480]
+      short: CB2
+    RD1:
+      from: [760, 1400]
+      to: [840, 1400]
+      short: RD1
+      label: [0, 32, middle]
+    CC3:
+      from: [880, 1400]
+      to: [880, 1480]
+      short: CC3
+      label: [-14, 0, end]
+    LC:
+      from: [940, 1400]
+      to: [940, 1480]
+      short: LC
+    RD2:
+      from: [990, 1400]
+      to: [1070, 1400]
+      short: RD2
+      label: [0, 32, middle]
+    CD4:
+      from: [1110, 1400]
+      to: [1110, 1480]
+      short: CD4
+      label: [-14, 0, end]
+    LD:
+      from: [1170, 1400]
+      to: [1170, 1480]
+      short: LD
+  labels:
+  - [60, 70, D, end]
+  - [140, 620, C, end]
+  - [930, 760, B, end]
+  - [1040, 790, A, start]
+  - [560, 1285, A, above]
+  - [720, 1375, B, above]
+  - [960, 1375, C, above]
+  - [1210, 1400, D, start]

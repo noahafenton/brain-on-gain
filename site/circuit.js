@@ -424,9 +424,10 @@
   function response(doc, settings, freqs, probe) {
     const net = pieces(doc, settings), at = index(net, probe || doc.output);
     if (net.N.length) {
-      const op = settle(net, []), cur = new Float64Array(net.N.length), slope = new Float64Array(net.rowsN);
+      // the small-signal gain of each nonlinear part where it rests: an amp run from the wall, switched on (see idle)
+      const rest = idle(doc, settings)?.v || settle(net, []).v, cur = new Float64Array(net.N.length), slope = new Float64Array(net.rowsN);
       net.N.forEach((e, k) => {
-        e.law(op.v, net.start[k], cur, slope, k);
+        e.law(rest, net.start[k], cur, slope, k);
         e.ins.forEach(([p, m], i) => { const g = slope[net.start[k] + i]; for (const [from, to, scale] of e.outs) net.G.push([from, to, p, m, g * scale]); });
       });
     }
@@ -471,7 +472,9 @@
      input pins sit at. Steps `over` times per sample with the second-order backward difference
      (gear) method that ngspice uses here. Returns the output and any `watch`ed points, in volts,
      and whether an op amp ran into its supply limit. */
-  function run(doc, settings, input, rate, over, resample, watch = [], keep = []) { // keep: points to hand back unresampled, a value per step
+  /* keep: points to hand back unresampled, a value per step. opts.start: a state to start from instead of the circuit at
+     rest (an amp already switched on; see idle), and opts.hold: hand back the state it ends in. */
+  function run(doc, settings, input, rate, over, resample, watch = [], keep = [], opts = {}) {
     // A circuit can ask to be stepped more or less finely than usual (`oversample:` in its circuit.yaml; tests/test_blocks.py
     // holds each choice against stepping eight times per sample)
     if (resample?.at && doc.oversample && doc.oversample !== over) { over = doc.oversample; resample = resample.at(over); }
@@ -505,8 +508,10 @@
       return ok;
     };
     const fineOut = new Float64Array(rows);
-    const L = op.y.slice(R, R + nc), B = L.slice(), hist = new Float64Array(nc);
-    const v = Float64Array.from(op.v), was = Float64Array.from(op.v), cur = new Float64Array(K), slope = new Float64Array(R), base = new Float64Array(rows);
+    // The state: every capacitor's voltage and coil's current (L, and B a step before), and the voltages that control the
+    // nonlinear parts (v). They're physical quantities, so a state handed over from a run at another step size carries over.
+    const L = opts.start ? Float64Array.from(opts.start.L) : op.y.slice(R, R + nc), B = L.slice(), hist = new Float64Array(nc);
+    const v = Float64Array.from(opts.start ? opts.start.v : op.v), was = v.slice(), cur = new Float64Array(K), slope = new Float64Array(R), base = new Float64Array(rows);
     const inputId = Object.keys(doc.parts).find((id) => doc.parts[id].kind === "input"), level = (settings && settings[inputId]) ?? 1;
     const scaled = level === 1 ? input : Float64Array.from(input, (x) => x * level); // how hard the input pushes
     const vin = resample ? resample.up(scaled) : scaled, N = vin.length;
@@ -553,12 +558,15 @@
       for (let i = 0; i < rails.length; i++) if (cur[rails[i]] > 1e-6) railed++;
     }
     const back = (x) => (resample ? resample.down(x) : Float32Array.from(x));
+    if (opts.hold) return { state: { v: Float64Array.from(v), L: Float64Array.from(L) }, withinRails: railed === 0 };
     return { out: back(outs[0]), watched: Object.fromEntries(watch.map((w, k) => [w, back(outs[k + 1])])),
              kept: Object.fromEntries(keep.map((w, k) => [w, Float32Array.from(outs[k + 1 + watch.length])])), withinRails: railed === 0, iterations: work.iterations / N, fallbacks: work.fallbacks, split: work.split, unsettled: work.unsettled };
   }
 
   // The voltage at every point with no signal: where the circuit sits at rest (its bias).
   function operating(doc, settings) {
+    const start = idle(doc, settings);
+    if (start) return average(doc, settings, start); // run from the wall: what a meter reads with the amp on and idle
     const net = pieces(doc, settings), op = settle(net, net.names), skip = op.R + op.nc;
     return Object.fromEntries(net.names.map((n, k) => [n, op.y[skip + k]]));
   }
@@ -631,6 +639,58 @@
     });
   }
 
+  /* An amp run from the wall starts out switched off: its supply takes a second or two to charge, and its coupling
+     capacitors longer to settle. To hear it, or watch it, already on, a run starts from its idle state: the amp switched
+     on and left with no signal. Working that out from cold takes IDLE_COLD seconds of silence, stepped at IDLE_RATE (no
+     sound comes of it, so it needn't be fine); each setting then takes IDLE_MORE seconds more from there. Seconds, because
+     a long-tailed phase inverter's grids settle slowly: their 1M resistors return to the tail, which follows them, so
+     they act many times bigger. A real amp does the same; its rectifier warming up hides it. Both times are whole numbers
+     of the wall's cycles, so every idle state starts at the same point in its wave. tests/test_supply.py checks they're
+     long enough. */
+  const IDLE_RATE = 12000, IDLE_COLD = 6, IDLE_MORE = 4, idles = new WeakMap();
+  const mainsOf = (doc) => Object.values(doc.parts).find((p) => p.kind === "mains");
+  const mainsPeriod = (doc, rate) => { // samples per cycle of the wall's wave, if a whole number (1 when there's no wall)
+    const m = mainsOf(doc), n = m ? rate / (m.freq || 60) : 1;
+    return Number.isInteger(n) ? n : 1;
+  };
+  const average = (doc, settings, start) => { // each point's voltage averaged over one cycle of the wall's wave
+    const net = pieces(doc, settings), n = mainsPeriod(doc, IDLE_RATE), r = run(doc, settings, new Float64Array(n), IDLE_RATE, 1, null, net.names, [], { start });
+    return Object.fromEntries(net.names.map((name) => [name, r.watched[name].reduce((s, x) => s + x, 0) / n]));
+  };
+  /* The settings that can move an amp's resting state. A resistor or a knob with no current through it at rest (a tone
+     control, a volume knob, a grid leak) can be any value without changing it, so it's left out: turning one shares the
+     idle state already worked out. */
+  function restingKey(doc, settings, at) {
+    const pins = (p) => (Array.isArray(p.pins) ? p.pins : Object.values(p.pins)), volts = (n) => (n === GROUND ? 0 : at[n] ?? 0);
+    const carries = (a, b, ohms) => Math.abs(volts(a) - volts(b)) / ohms > 1e-7; // more than 0.1 µA: the leftover hum is far below that
+    const out = {};
+    for (const [k, value] of Object.entries(settings || {})) {
+      const [id, what] = k.split("."), p = doc.parts[id];
+      if (!p) continue;
+      const usual = what === "model" ? p.model?.name : what === "track" ? p.value : what ? undefined : p.kind === "pot" ? p.position : p.value;
+      if (value === usual || ["capacitor", "inductor", "transformer", "input"].includes(p.kind)) continue;
+      const [a, b, c] = pins(p), rest = p.kind === "pot" ? taper(p.taper, p.position) : 0; // the current at rest, through the part as it was then
+      if (p.kind === "resistor" && !what && !carries(a, b, p.value)) continue;
+      if (p.kind === "pot" && !carries(a, b, Math.max(p.value * rest, 1)) && !carries(b, c, Math.max(p.value * (1 - rest), 1))) continue;
+      out[k] = value;
+    }
+    return JSON.stringify(out);
+  }
+  function idle(doc, settings) {
+    if (!mainsOf(doc)) return null;
+    const memo = idles.get(doc) || new Map();
+    idles.set(doc, memo);
+    const silence = (s) => new Float64Array(Math.round(s * IDLE_RATE));
+    if (!memo.has("cold")) memo.set("cold", run(doc, {}, silence(IDLE_COLD), IDLE_RATE, 1, null, [], [], { hold: true }).state);
+    if (!memo.has("at")) memo.set("at", average(doc, {}, memo.get("cold"))); // where everything rests, for restingKey
+    const key = restingKey(doc, settings, memo.get("at"));
+    if (!memo.has(key)) {
+      memo.set(key, run(doc, settings, silence(IDLE_MORE), IDLE_RATE, 1, null, [], [], { hold: true, start: memo.get("cold") }).state);
+      if (memo.size > 14) for (const k of memo.keys()) if (k !== "cold" && k !== "at") { memo.delete(k); break; }
+    }
+    return memo.get(key);
+  }
+
   // Who a setting belongs to: "V1.model" and "VOL.track" are V1's and VOL's
   const settingOwner = (key) => key.split(".")[0];
 
@@ -638,7 +698,7 @@
      result between calls, under the riff's name (`tag`), the settings of its own parts, and the key of whatever fed
      it, so turning a knob in the power amp leaves the preamp's work alone. Without a split it's just run. */
   function play(doc, settings, input, rate, over, resample, cache = null, tag = "", watch = []) {
-    if (!doc.split?.length) return run(doc, settings, input, rate, over, resample, watch);
+    if (!doc.split?.length) return run(doc, settings, input, rate, over, resample, watch, [], { start: idle(doc, settings) }); // an amp run from the wall plays already on
     const plan = (doc._blocks ??= blocks(doc)), done = {};
     const stubsNow = (b) => Object.fromEntries(Object.entries(b.stubs).map(([id, g]) => { // with any tube swapped in its socket
       const swap = settings?.[g.tube + ".model"], kind = doc.parts[g.tube].kind;
@@ -676,6 +736,6 @@
   }
   const pinsOf = (p) => (Array.isArray(p.pins) ? p.pins : Object.values(p.pins));
 
-  const api = { pieces, response, run, play, blocks, operating, taper, untaper, GROUND };
+  const api = { pieces, response, run, play, blocks, idle, mainsPeriod, operating, taper, untaper, GROUND };
   if (typeof module !== "undefined") module.exports = api; else root.Circuit = api;
 })(typeof self !== "undefined" ? self : this);

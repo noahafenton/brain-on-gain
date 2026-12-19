@@ -272,6 +272,16 @@ has. Without it, a point joined to the rest only through capacitors (the whole a
 and ngspice's fallback resting state is wrong. Circuit files refuse a part name given twice: plain YAML keeps the
 last one silently.
 
+An amp run from the wall (the whole amp: power transformer, rectifier tube, choke and four filter stages)
+starts out switched off, so the page plays and measures it from its idle state: the amp run with no signal
+until its supply and stages settle (`idle` in `site/circuit.js`), six seconds from cold, then four more for each
+setting that can move its resting state. A knob with no current through it at rest, like a tone control or the
+volume, shares the idle state already worked out. Its frequency curves, resting voltages and scopes with a tone
+going in all start from there; a scope with no tone still watches it switch on, as in the power supply lesson.
+`tests/test_supply.py` checks the idle state is the amp at rest, that the supply lands where Fender marks it, and
+that it sags further with a 5Y3GT. The 290BX power transformer's ratings are Hammond's but its resistances are
+typical; the 194A choke's 150 ohms is what gives Fender's marked 5 V drop, since Hammond's listed 1500 can't.
+
 The tests catch unconnected pins, unknown parts and missing explanations.
 
 Both lessons are solved from these files. The original `stage.cir` stays as the reference

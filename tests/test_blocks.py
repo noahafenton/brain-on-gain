@@ -18,6 +18,12 @@ RATE = 48000
 SPLIT = sorted(p.parent.name for p in (ROOT / "circuits").glob("*/circuit.yaml") if yaml.safe_load(p.read_text()).get("split"))
 
 
+def settings(doc):
+    """A circuit's settings for the browser's solver: JSON has no infinity, and leaving out when the wall is switched off
+    means never."""
+    return {k: v for k, v in circuit.settings(doc).items() if v != float("inf")}
+
+
 def node(script, job):
     done = subprocess.run(["node", "-e", script], input=json.dumps(job), text=True, capture_output=True, check=True, cwd=ROOT)
     return json.loads(done.stdout)
@@ -30,7 +36,7 @@ def settings_to_try(name):
     for step in lesson.get("steps", []):
         tries += [step.get("set", {}), {**step.get("set", {}), **step.get("compare", {}).get("settings", {})}]
     for pid, c in lesson.get("controls", {}).items():
-        tries += [{pid: c["min"]}, {pid: c["max"]}]
+        tries += [dict(choice) for _, choice in c["choices"]] if "choices" in c else [{pid: c["min"]}, {pid: c["max"]}]
     tries = [{k: (v if k.endswith(".model") else circuit.number(v)) for k, v in t.items()} for t in tries]  # "1G" -> 1e9
     return [dict(t) for t in {json.dumps(t, sort_keys=True): t for t in tries}.values()]
 
@@ -50,7 +56,7 @@ def test_the_power_amp_splits_between_the_phase_inverter_and_the_power_tubes():
 def test_a_split_circuit_sounds_the_same_as_the_whole_circuit(name):
     doc, x = circuit.for_browser(circuit.load(name)), dry("lead")[: int(.4 * RATE)]
     for setting in settings_to_try(name):
-        job = {"doc": doc, "settings": {**circuit.settings(circuit.load(name)), **setting}, "input": list(map(float, x))}
+        job = {"doc": doc, "settings": {**settings(circuit.load(name)), **setting}, "input": list(map(float, x))}
         whole, split = np.array(browser(job)["out"]), np.array(browser({**job, "blocks": True})["out"])
         skip = int(.05 * RATE)
         error = np.std(split[skip:] - whole[skip:]) / np.std(whole[skip:])
@@ -84,9 +90,9 @@ def test_stepping_less_often_sounds_the_same_as_stepping_eight_times_per_sample(
     lesson = yaml.safe_load((ROOT / "circuits" / name / "lesson.yaml").read_text())
     x = x * lesson.get("input_volts", 1) / abs(x).max()  # as hard as the lesson's riff
     for setting in settings_to_try(name):
-        job = {"settings": {**circuit.settings(circuit.load(name)), **setting}, "input": list(map(float, x))}
-        coarse = np.array(browser({**job, "doc": doc})["out"])
-        fine = np.array(browser({**job, "doc": {**doc, "oversample": 8}})["out"])
+        job = {"settings": {**settings(circuit.load(name)), **setting}, "input": list(map(float, x))}
+        coarse = np.array(browser({**job, "doc": doc, "blocks": True})["out"])  # as the page plays it (an amp run from the wall, from idle)
+        fine = np.array(browser({**job, "doc": {**doc, "oversample": 8}, "blocks": True})["out"])
         skip = int(.05 * RATE)
         # np.std leaves out any steady offset: the step size shifts the speaker's DC by microvolts, which no speaker plays
         error = np.std(coarse[skip:] - fine[skip:]) / np.std(fine[skip:])
@@ -112,7 +118,7 @@ def test_a_riff_played_in_slices_sounds_the_same_as_played_whole(name):
     lesson, doc = lessons.load(name)  # some lessons share another lesson's circuit
     x = dry("lead")[: int(2.4 * RATE)]
     x = x * lesson.get("input_volts", 1) / abs(x).max()
-    got = node(script, {"doc": circuit.for_browser(doc), "settings": circuit.settings(doc), "input": list(map(float, x))})
+    got = node(script, {"doc": circuit.for_browser(doc), "settings": settings(doc), "input": list(map(float, x))})
     whole, joined = np.array(got["whole"]), np.array(got["joined"])
     skip = int(.05 * RATE)
     assert np.std(joined[skip:] - whole[skip:]) < .002 * np.std(whole[skip:])

@@ -59,8 +59,8 @@ def check(lesson, doc):
         raise CircuitError("listen must be dry, distorted or none")
     for step in lesson["steps"]:  # a scope: the circuit over time, from switching on
         scope = {**lesson["scope"], **step.get("scope", {})} if lesson.get("scope") else step.get("scope")  # a step's adds to the lesson's
-        if wall and not scope:
-            raise CircuitError(f"{where(step)}: a circuit run from the wall is shown on a scope: give the lesson or step a scope")
+        if wall and not scope and lesson.get("listen") == "none":  # nothing to hear and no curve worth showing: only the supply's voltages over time
+            raise CircuitError(f"{where(step)}: a supply with nothing to hear is shown on a scope: give the lesson or step a scope")
         if not scope:
             continue
         seconds = float(scope.get("seconds", 0))
