@@ -178,3 +178,28 @@ dialog h2{margin:0 0 6px}dialog h3{margin:18px 0 4px;font-size:17px}dialog p{mar
 .pins .package{display:block;width:100%;max-width:360px;height:auto;margin:6px 0;font-family:inherit}
 .pinlist{margin:6px 0 10px;padding-left:20px;font-size:15px;line-height:1.45}.pinlist li{margin:4px 0}.pinlist li.dim{color:var(--soft)}
 figcaption .pins{color:#fff;font-size:15px}
+/* The lesson list (coursenav.js): beside the page on a wide screen, over it on a narrow one */
+.brand .navtoggle{font-size:15px;font-weight:600;color:var(--ink);min-height:40px;padding:4px 12px;margin-right:12px;vertical-align:middle}
+.coursenav{position:fixed;top:0;left:0;bottom:0;width:300px;z-index:20;background:var(--deep);overflow-y:auto;overscroll-behavior:contain;transform:translateX(-100%);visibility:hidden;border-right:1px solid var(--line)}
+.navopen .coursenav{transform:none;visibility:visible}
+.navshade{position:fixed;inset:0;z-index:19;background:#0009}
+@media(min-width:1280px){body.navopen{padding-left:300px}.navshade{display:none}}
+@media(prefers-reduced-motion:no-preference){.navready .coursenav{transition:transform .2s ease-out,visibility .2s}.navready{transition:padding-left .2s ease-out}}
+.navtop{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 10px 10px 16px;background:var(--deep);border-bottom:1px solid var(--line)}
+.navtop a{color:var(--hot);font-weight:700}
+.navclose{min-height:40px;padding:0 12px;font-size:22px;line-height:1}
+.navlist>p{padding:0 16px;color:var(--soft)}.navlist a{color:var(--hot)}
+.coursenav details{margin:0;border-bottom:1px solid var(--line)}
+.coursenav summary{justify-content:space-between;gap:8px;padding:6px 14px 6px 10px;line-height:1.25}
+.coursenav summary>span{flex:1}.coursenav summary small{display:block;font-size:12px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
+.coursenav summary .count{display:inline;text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums}
+.coursenav ol{list-style:none;margin:0;padding:0 0 8px}
+.coursenav li>a,.coursenav li.later{display:grid;grid-template-columns:24px minmax(0,1fr) 20px;gap:8px;align-items:center;min-height:44px;padding:6px 14px 6px 16px;font-size:15px;line-height:1.3;color:var(--ink);text-decoration:none}
+.coursenav li>a:hover{background:#ffffff14}
+.coursenav li>a[aria-current]{background:var(--hot);color:#33060d;font-weight:700}
+.coursenav .n{color:var(--soft);font-variant-numeric:tabular-nums;text-align:right}
+.coursenav .t small{font-size:12px;color:var(--soft);font-weight:500}
+.coursenav [aria-current] .n,.coursenav [aria-current] .t small{color:#4a0912}
+.coursenav .mark{text-align:center;color:var(--soft)}.coursenav .mark.done{color:var(--hot);font-weight:700}
+.coursenav [aria-current] .mark{color:#33060d}
+.coursenav li.later{opacity:.55}.coursenav li.later .mark small{font-size:11px}

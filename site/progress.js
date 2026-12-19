@@ -9,7 +9,10 @@
     try { return { depth: "player", lessons: {}, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; }
     catch { return { depth: "player", lessons: {} }; }
   }
-  function write(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private browsing: just don't remember */ } }
+  function write(p) {
+    try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private browsing: just don't remember */ }
+    try { root.dispatchEvent(new Event("progress-changed")); } catch { /* no events here */ } // the lesson list redraws
+  }
   function update(change) { const p = read(); change(p); write(p); push(); return p; }
   const lesson = (p, id) => (p.lessons[id] ??= { answered: {} });
 
