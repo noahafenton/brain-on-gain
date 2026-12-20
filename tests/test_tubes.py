@@ -191,3 +191,30 @@ def test_the_12ay7_matches_its_datasheet():
     gm = (current(250, -3.9) - current(250, -4.1)) / .2
     rp = 10 / (current(255, -4) - current(245, -4))
     assert gm == pytest.approx(1.75e-3, rel=.03) and rp == pytest.approx(25e3, rel=.05)
+
+
+def pentode_point(model, vp, vs, vg):
+    parts = {"IN": {"kind": "input", "pins": ["inp", "gnd"]}, "RIN": {"kind": "resistor", "value": 1e3, "pins": ["inp", "gnd"]},
+             "VP": {"kind": "source", "value": vp, "pins": ["ps", "gnd"]}, "RP": {"kind": "resistor", "value": SENSE, "pins": ["ps", "p"]},
+             "VS": {"kind": "source", "value": vs, "pins": ["ss", "gnd"]}, "RS": {"kind": "resistor", "value": SENSE, "pins": ["ss", "s"]},
+             "VG": {"kind": "source", "value": vg, "pins": ["g", "gnd"]},
+             "V1": {"kind": "pentode", "model": model, "pins": {"plate": "p", "screen": "s", "grid": "g", "cathode": "gnd"}}}
+    got = operating(circuit.for_browser({"title": f"{model} datasheet point", "parts": parts, "output": "inp"}))
+    return (vp - got["p"]) / SENSE, (vs - got["s"]) / SENSE
+
+
+def test_the_el84_matches_its_datasheet():
+    """Fitted, not from Koren's table: Philips' 250 V, -7.3 V point, 48 mA, 5.5 mA screen, 11.3 mA/V, 38k."""
+    plate, screen = pentode_point("EL84", 250, 250, -7.3)
+    assert plate == pytest.approx(48e-3, rel=.02) and screen == pytest.approx(5.5e-3, rel=.05)
+    gm = (pentode_point("EL84", 250, 250, -7.2)[0] - pentode_point("EL84", 250, 250, -7.4)[0]) / .2
+    ri = 10 / (pentode_point("EL84", 255, 250, -7.3)[0] - pentode_point("EL84", 245, 250, -7.3)[0])
+    assert gm == pytest.approx(11.3e-3, rel=.03) and ri == pytest.approx(38e3, rel=.1)
+
+
+def test_the_ef86_matches_its_datasheet():
+    """Fitted, not from Koren's table: Philips' 250 V plate, 140 V screen, -2 V point: 3 mA, 0.6 mA screen, 2 mA/V."""
+    plate, screen = pentode_point("EF86", 250, 140, -2)
+    assert plate == pytest.approx(3e-3, rel=.02) and screen == pytest.approx(0.6e-3, rel=.05)
+    gm = (pentode_point("EF86", 250, 140, -1.95)[0] - pentode_point("EF86", 250, 140, -2.05)[0]) / .1
+    assert gm == pytest.approx(2e-3, rel=.03)

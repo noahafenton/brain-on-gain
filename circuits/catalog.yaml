@@ -23,7 +23,7 @@ resistor:
       description: Metal oxide resistor, 5%, 2 W
       note: For power supplies and anywhere high voltage meets a low resistance. A 1/4 W part here would overheat.
     5 W:
-      series: E12
+      series: E24
       from: 1
       to: 100k
       description: Wirewound resistor, 5%, 5 W
@@ -262,6 +262,20 @@ pentode:
     pins: { plate: 3, screen: 4, grid: 5, cathode: 8 }
     other: { 1: Not connected, 2: Heater, 6: Not connected, 7: Heater }
     pin_note: Pin 8 is the cathode and the beam-forming plates, joined inside.
+  EF86:
+    model: EF86
+    description: Low-noise pentode, 9-pin (Vox AC15 and AC30 first stage)
+    package: noval
+    pins: { plate: 6, screen: 1, grid: 9, cathode: 3 }
+    other: { 2: Internal shield, 4: Heater, 5: Heater, 7: Internal shield, 8: Suppressor grid }
+    pin_note: Wire the suppressor grid (pin 8) and the shield (pins 2 and 7) to the cathode or to ground; they aren't drawn.
+  EL84:
+    model: EL84
+    description: Power pentode, 9-pin (6BQ5; Vox AC15 and AC30)
+    package: noval
+    pins: { plate: 7, screen: 9, grid: 2, cathode: 3 }
+    other: { 1: Internal connection, 4: Heater, 5: Heater, 6: Internal connection, 8: Internal connection }
+    pin_note: Pin 3 is the cathode and the suppressor grid, joined inside. Don't use pins 1, 6 and 8 as tag points.
   EL34:
     model: EL34
     description: Power pentode (6CA7), octal
@@ -294,6 +308,15 @@ rectifier:
     pin_note: >
       Pin 8 is the cathode and one end of the heater, joined inside, so the supply's B+ comes from pin 8. The heater
       needs its own 5 V winding: never the 6.3 V one the other tubes share, which sits near ground.
+  EZ81:
+    model: EZ81
+    description: Full-wave rectifier tube (6CA4), 9-pin
+    package: noval
+    pins: { plate1: 1, plate2: 7, cathode: 3 }
+    other: { 2: Internal connection, 4: Heater, 5: Heater, 6: Internal connection, 8: Internal connection, 9: Internal connection }
+    pin_note: >
+      Unlike the octal rectifiers it has a real cathode, pin 3, with its own 6.3 V heater; the heater can share the
+      other tubes' winding only if that winding can stand the B+ between them, so most amps give it its own.
   5Y3GT:
     model: 5Y3GT
     description: Full-wave rectifier tube, octal
@@ -323,6 +346,15 @@ transformer:
   290BBX:
     model: 290BBX
     description: "Power transformer: 710 V centre tapped at 115 mA, 6.3 V and 5 V (Fender tweed Deluxe)"
+  1750Y:
+    model: 1750Y
+    description: Output transformer, 6.2k centre tapped to 8 ohms, 15 W (Vox AC15)
+  AC15-PT:
+    model: AC15-PT
+    description: "Power transformer: 580 V centre tapped, a stand-in for the AC15's"
+  AC15-choke:
+    model: AC15-choke
+    description: Filter choke, 15 H (a stand-in for the AC15's)
   194A:
     model: 194A
     description: Filter choke, 4 H at 50 mA (Fender Deluxe Reverb)

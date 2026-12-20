@@ -1,0 +1,302 @@
+# Module 4, lesson 3. Steps are shown at both depths unless they say `depth: engineer`.
+# `engineer:` sections and `predict:` questions only appear at the Engineer depth. A step with a `scope` shows the
+# voltages over time with a steady tone going in, instead of the curve (see site/lessonkit.js).
+# Anything in {braces} is worked out from the circuit, so it's always true.
+
+id: ac15
+number: 3
+title: A Vox AC15
+summary: >
+  An EF86 pentode up front, EL84s biased hot with no negative feedback at all, and a tone control that works
+  inside the phase inverter: the chime of the British Invasion.
+listen: dry
+input_volts: 0.2        # a guitar's pickups, played firmly
+
+controls:
+  VOL: { label: Volume, min: 0.03, max: 1, show: knob, low: "0", high: "10" }
+  CUT: { label: Top Cut, min: 0, max: 1, show: knob, low: "0", high: "10" }
+  BRILL:
+    label: Brilliance
+    choices:
+      - [Off, { SBR: 1 }]
+      - [On, { SBR: 1G }]
+
+curve: { min: 0, max: 70 }
+
+scope:
+  seconds: 0.3
+  tone: 400
+  window: [0.29, 0.3]
+  show: [spk]
+  labels: { a1: The EF86's plate, pa: First plate, pb: Second plate, ga: First EL84's grid, kc: The EL84s' cathode, spk: The speaker }
+
+steps:
+  - id: path
+    nav: The whole amp
+    title: A different recipe
+    parts: [V1, VOL, V2A, V2B, V3, V4, OT]
+    controls: [VOL]
+    set: { VOL: 0.1, CUT: 0, SBR: 1 }
+    lead: >
+      While Fender built amps from triodes and 6V6s, Vox in England built the AC15 from European tubes: an EF86
+      pentode for the first stage, a long-tailed pair phase inverter, and two little EL84s biased so hot they hardly
+      ever turn off, with no negative feedback anywhere. Its Normal channel has a volume knob, a Brilliance switch,
+      and a Top Cut knob shared with the other channel. That's all. The sound that came out was the chime of the
+      Shadows, and a few years later the Beatles.
+    now: >
+      With the volume on {VOL|knob}, your guitar comes out {ratio(1000)|n} times bigger at the speaker,
+      {gain(1000)|db}. That's a lot of gain for an amp with one preamp tube.
+    try: Turn the volume up slowly. It doesn't take much.
+    after:
+      - title: Where the volts are
+        text: >
+          At rest the main supply is {dc("bplus")|volts}, the EF86's plate {dc("a1")|volts}, the phase inverter's
+          plates {dc("pa")|volts} and the EL84s' plates {dc("a3")|volts}, with their cathode at {dc("kc")|volts}.
+          Vox's drawings mark 315, 90, 220 and 310.
+
+  - id: ef86
+    nav: Pentode
+    title: One tube, two triodes' worth of gain
+    parts: [V1, RA1, RSC, CSC]
+    controls: [VOL]
+    set: { VOL: 0.1, CUT: 0, SBR: 1 }
+    scope: { show: [a1] }
+    lead: >
+      A triode's plate pulls back on the current through it: the higher the plate swings, the more current flows,
+      which limits how much it can gain. A pentode puts a <b>screen grid</b> between the control grid and the plate,
+      held still at about 100 volts by its own resistor and capacitor. The current is set by the grids and hardly
+      cares what the plate does, so the plate can swing a huge 220k resistor, and the stage gains several times what
+      a 12AX7 would.
+    now: >
+      The EF86 gains {ratio(1000, "a1") / ratio(1000, "g1")|n} times. Its plate swings from {low("a1")|volts} to
+      {high("a1")|volts} around the {dc("a1")|volts} it rests at: a firmly played guitar already pushes it hard.
+    try: Look at the bottom of the plate's wave. It's already flattening.
+    after:
+      - title: The catch
+        text: >
+          All that gain makes the EF86 sensitive to everything: hum, hiss, and the tube's own parts ringing when the
+          amp is knocked. A noisy or microphonic EF86 is the usual fault in these amps.
+    engineer:
+      - title: Against a triode
+        text: >
+          A 12AX7 with the same 220k load and the 500k volume knob beyond it would gain about
+          μ R / (R + ra), {100 * par(RA1, 500000) / (par(RA1, 500000) + 62500)|n} with a 12AX7's 62.5k plate resistance.
+          The EF86's plate resistance is millions of ohms, so it keeps nearly all of its gm × R.
+
+  - id: brilliance
+    nav: Brilliance
+    title: The Brilliance switch
+    parts: [CBR, SBR]
+    controls: [BRILL]
+    set: { VOL: 0.1, CUT: 0, SBR: 1G }
+    compare: { labels: [Brilliance on, Brilliance off], settings: { SBR: 1 } }
+    lead: >
+      The Brilliance switch puts a tiny 250 pF capacitor in the signal's path, in series with the coupling capacitor.
+      It passes treble and blocks most of the rest, so the lows and mids drop away and what's left sounds thin and
+      bright. Switched off, the switch shorts the capacitor out.
+    now: >
+      With it on, 100 Hz is {change(100)|db} and 1 kHz {change(1000)|db} against it off, while 5 kHz hardly moves:
+      {change(5000)|db}.
+    try: Switch it on and off and watch the left side of the curve.
+
+  - id: cut
+    nav: Top Cut
+    title: A tone control inside the phase inverter
+    parts: [CUT, CCUT, V2A, V2B]
+    controls: [CUT]
+    set: { VOL: 0.1, CUT: 0.95, SBR: 1 }
+    compare: { labels: [Your setting, Top Cut off], settings: { CUT: 0 } }
+    lead: >
+      The Top Cut knob doesn't sit in the signal's path at all. It's a 4.7 nF capacitor and a variable resistor between
+      the phase inverter's two plates. Those plates swing in opposite directions, so whatever crosses between them
+      cancels. The capacitor only lets treble cross, and turning the knob up lets more of it through. Because it's
+      after the EF86 and the volume knob, it smooths the top without changing how hard the preamp works. It does
+      little for most of its turn: it's a log pot, wired so its resistance only gets small near the top.
+    now: >
+      At {CUT|knob}, 5 kHz is {change(5000)|db} and 1 kHz {change(1000)|db} against the Top Cut off.
+    try: Sweep the Top Cut from 7 up to 10 and watch the top of the curve.
+
+  - id: inverter
+    nav: Phase inverter
+    title: The long-tailed pair
+    parts: [V2A, V2B, RPK, RTAIL, RGP1, RGP2, CGB]
+    controls: [VOL]
+    set: { VOL: 0.1, CUT: 0, SBR: 1 }
+    scope: { show: [pa, pb] }
+    lead: >
+      Like the Deluxe Reverb's, the AC15's phase inverter is a <b>long-tailed pair</b>: two triodes sharing a cathode
+      and a big 47k tail resistor. The signal drives the first grid. The second grid is held still, so the second
+      half is driven only through the shared cathode: when the first draws more current, the cathode rises and the
+      second draws less. The tail's current hardly changes, so one plate swings down exactly as the other swings up,
+      and both gain.
+    now: >
+      The plates swing {(high("pa") - low("pa")) / 2|volts} and {(high("pb") - low("pb")) / 2|volts} either way,
+      in opposite directions: {ratio(1000, "pa") / ratio(1000, "pg1")|n} times the grid's swing on each side.
+    try: Watch the two plates swing in opposite directions.
+    engineer:
+      - title: Why it gains, and the cathodyne doesn't
+        text: >
+          The tweed Deluxe's cathodyne takes one copy from its cathode, where the signal fights itself. Here both
+          copies come from plates, and the cathode is shared, so each half gains about half what a lone triode would.
+
+  - id: class-a
+    nav: Hot bias
+    title: EL84s, biased hot
+    parts: [V3, V4, RKC, CKC]
+    controls: [VOL]
+    set: { VOL: 0.15, CUT: 0, SBR: 1 }
+    scope: { show: [ga] }
+    compare: { labels: [Your setting, Volume on 4], settings: { VOL: 0.4 } }
+    lead: >
+      The two EL84s share a 130 ohm cathode resistor, half the tweed Deluxe's for tubes that each draw about as much. That's a hot bias: each tube rests at nearly its full rated dissipation, and as the signal swings one
+      tube up and the other down, neither turns off until the amp is well into its 15 watts or so. People call the
+      AC15 class A for that. Strictly it's class AB, biased very hot.
+    now: >
+      The grid swings {(high("ga") - low("ga")) / 2|volts} either way, against {avg("kc")|volts} of bias, so neither
+      tube turns off. With the volume on 4, it swings down {-low("ga", "compare")|volts}, past the
+      {avg("kc", "compare")|volts} of bias: now each tube turns off for part of each wave.
+    try: Compare, and watch how far the grid swings against the bias.
+    predict:
+      ask: >
+        The EL84s' shared cathode sits at {dc("kc")|volts} across 130 ohms. How many mA does each tube draw?
+      answer: 1000 * dc("kc") / RKC / 2
+      unit: n
+      check: 1000 * (dc("bplus") - dc("a3")) / 144.5
+      agree: 0.2
+      explain: >
+        Half the cathode current: {answer|n} mA each. The plate's share, from the voltage it drops across its half of
+        the transformer's 289 ohm primary, is {check|n} mA. The rest is screen current.
+    engineer:
+      - title: Right at the limit
+        text: >
+          Each plate dissipates about {(dc("a3") - dc("kc")) * (dc("bplus") - dc("a3")) / 144.5|n} watts at rest,
+          against an EL84's 12 watt rating. EL84s in AC15s and AC30s run hot and wear out faster than most power
+          tubes for it.
+
+  - id: flat-out
+    nav: Flat out
+    title: No feedback, and nothing holding it back
+    parts: [VOL, RKC, RECT]
+    controls: [VOL, CUT]
+    set: { VOL: 1, CUT: 0.9, SBR: 1 }
+    scope: { show: [spk, kc] }
+    compare: { labels: [Flat out, Clean], settings: { VOL: 0.1 } }
+    lead: >
+      Turn it up and every stage breaks up in turn: the EF86, the phase inverter, the EL84s. The shared cathode
+      climbs as the pair works harder, biasing them colder, and the EZ81 sags. With no feedback to tidy any of it, the
+      distortion is rich in harmonics, and the Top Cut becomes the knob that tames it.
+    now: >
+      Flat out, the cathode climbs to {avg("kc")|volts} from {avg("kc", "compare")|volts}. The second harmonic is
+      {partial("spk", 2) / partial("spk", 1)|pct} of the note and the third {partial("spk", 3) / partial("spk", 1)|pct},
+      against {partial("spk", 2, "compare") / partial("spk", 1, "compare")|pct} and
+      {partial("spk", 3, "compare") / partial("spk", 1, "compare")|pct} clean.
+    try: Play the chords flat out, then bring the Top Cut up until the fizz goes.
+
+drawing:
+  size: [1800, 1000]
+  grounds: [[100, 340], [250, 330], [350, 390], [410, 390], [530, 300], [600, 250], [890, 460], [1090, 320], [1210, 340], [1210, 540], [1340, 600], [1400, 600], [1700, 370], [1640, 360], [170, 750], [350, 680], [500, 850], [640, 960], [900, 960], [1160, 960]]
+  wires:
+    - [100, 280, 100, 250, 140, 250]
+    - [220, 250, 290, 250]
+    - [350, 130, 350, 180]
+    - [350, 300, 350, 320]
+    - [350, 310, 410, 310, 410, 330]
+    - [410, 230, 530, 230, 530, 240]
+    - [470, 230, 470, 240]
+    - [470, 310, 470, 320]
+    - [350, 150, 390, 150]
+    - [450, 150, 480, 150]
+    - [480, 120, 480, 180]
+    - [540, 120, 540, 180]
+    - [540, 150, 600, 150]
+    - [720, 200, 740, 200, 740, 270]
+    - [740, 250, 750, 250]
+    - [800, 150, 800, 200]
+    - [980, 150, 980, 200]
+    - [800, 300, 800, 320, 980, 320, 980, 300]
+    - [740, 350, 740, 390, 890, 390]
+    - [1030, 250, 1090, 250, 1090, 260]
+    - [1040, 250, 1040, 260]
+    - [1040, 340, 1040, 390, 890, 390]
+    - [800, 165, 830, 165]
+    - [880, 165, 890, 165]
+    - [950, 165, 980, 165]
+    - [800, 185, 830, 185]
+    - [980, 185, 1010, 185]
+    - [1120, 185, 1140, 185]
+    - [1120, 385, 1140, 385]
+    - [1200, 185, 1210, 185, 1210, 270]
+    - [1200, 385, 1210, 385, 1210, 470]
+    - [1270, 250, 1280, 250]
+    - [1270, 450, 1280, 450]
+    - [1400, 230, 1420, 230]
+    - [1400, 430, 1420, 430]
+    - [1340, 300, 1340, 320]
+    - [1340, 500, 1340, 530]
+    - [1340, 515, 1400, 515, 1400, 540]
+    - [1400, 515, 1430, 515]
+    - [1340, 180, 1340, 160, 1560, 160, 1560, 270]
+    - [1340, 380, 1340, 365, 1530, 365, 1530, 410, 1560, 410, 1560, 390]
+    - [1560, 330, 1540, 330]
+    - [1640, 300, 1700, 300, 1700, 310]
+    - [170, 660, 170, 650, 230, 650]
+    - [230, 710, 230, 750, 170, 750, 170, 720]
+    - [310, 680, 350, 680]
+    - [310, 740, 370, 740, 370, 680, 390, 680]
+    - [310, 620, 530, 620, 530, 680, 490, 680]
+    - [440, 730, 440, 770, 560, 770]
+    - [560, 830, 560, 880, 780, 880]
+    - [860, 880, 940, 880]
+    - [1120, 880, 1200, 880]
+  dots: [[250, 250], [350, 310], [470, 230], [350, 150], [480, 150], [540, 150], [740, 250], [890, 320], [890, 390], [1040, 250], [800, 165], [980, 165], [890, 165], [800, 185], [980, 185], [1210, 250], [1210, 450], [1340, 515], [1400, 515], [1560, 330], [310, 680], [500, 770], [640, 880], [900, 880], [1160, 880]]
+  labels: [[350, 60, "B+2", above], [470, 320, "B+2", start], [800, 80, "B+3", above], [980, 80, "B+3", above], [830, 185, A, start], [1010, 185, B, start], [1120, 185, A, end], [1120, 385, B, end], [1480, 230, "B+1", start], [1480, 430, "B+1", start], [1340, 320, K, start], [1430, 515, K, start], [1540, 330, "B+1", end], [690, 880, "B+1", above], [940, 880, "B+2", start], [1040, 880, "B+1", end], [1200, 880, "B+3", start]]
+  parts:
+    IN: { from: [100, 280], to: [100, 340], short: Guitar, label: [-28, 0, end] }
+    RS1: { from: [140, 250], to: [220, 250], short: RS1, label: [0, -30, middle] }
+    RG1: { from: [250, 250], to: [250, 330], short: RG1 }
+    V1: { at: [350, 240], short: V1 }
+    RA1: { from: [350, 60], to: [350, 130], short: RA1 }
+    RK1: { from: [350, 320], to: [350, 390], short: RK1, label: [-16, 0, end] }
+    CK1: { from: [410, 330], to: [410, 390], short: CK1 }
+    RSC: { from: [470, 310], to: [470, 240], short: RSC, label: [-14, 0, end] }
+    CSC: { from: [530, 240], to: [530, 300], short: CSC }
+    C1: { from: [390, 150], to: [450, 150], short: C1, label: [0, -30, middle] }
+    CBR: { from: [480, 120], to: [540, 120], short: Brilliance, label: [0, -30, middle] }
+    SBR: { from: [480, 180], to: [540, 180], short: Switch, label: [0, 32, middle] }
+    VOL: { from: [600, 250], to: [600, 150], short: Volume, wiper: { side: right, reach: 640, then: [[640, 200], [660, 200]] }, label: [10, -62, start] }
+    CPI: { from: [660, 200], to: [720, 200], short: CPI, label: [0, -30, middle] }
+    V2A: { at: [800, 250], short: V2a }
+    V2B: { at: [980, 250], flip: true, short: V2b, label: [-50, 50, end] }
+    RPA: { from: [800, 80], to: [800, 150], short: RPA, label: [-14, 0, end] }
+    RPB: { from: [980, 80], to: [980, 150], short: RPB }
+    RPK: { from: [890, 320], to: [890, 390], short: RPK, label: [-16, 0, end] }
+    RTAIL: { from: [890, 390], to: [890, 460], short: Tail, label: [-16, 0, end] }
+    RGP1: { from: [740, 270], to: [740, 350], short: RGP1, label: [-16, 0, end] }
+    RGP2: { from: [1040, 260], to: [1040, 340], short: RGP2, label: [-14, 0, end] }
+    CGB: { from: [1090, 260], to: [1090, 320], short: CGB }
+    CCUT: { from: [830, 165], to: [880, 165], short: CCUT, label: [0, -30, middle] }
+    CUT: { from: [890, 165], to: [950, 165], short: "Top Cut", wiper: { side: up, reach: 140, then: [[890, 140], [890, 165]] }, label: [0, 32, middle] }
+    CPA: { from: [1140, 185], to: [1200, 185], short: CPA, label: [0, -30, middle] }
+    CPB: { from: [1140, 385], to: [1200, 385], short: CPB, label: [0, -30, middle] }
+    RSA: { from: [1210, 250], to: [1270, 250], short: RSA, label: [0, -30, middle] }
+    RSB: { from: [1210, 450], to: [1270, 450], short: RSB, label: [0, -30, middle] }
+    RGA: { from: [1210, 270], to: [1210, 340], short: RGA, label: [-16, 0, end] }
+    RGB: { from: [1210, 470], to: [1210, 540], short: RGB, label: [-16, 0, end] }
+    V3: { at: [1340, 240], short: V3 }
+    V4: { at: [1340, 440], short: V4 }
+    RC3: { from: [1480, 230], to: [1420, 230], short: RC3, label: [0, -30, middle] }
+    RC4: { from: [1480, 430], to: [1420, 430], short: RC4, label: [0, -30, middle] }
+    RKC: { from: [1340, 530], to: [1340, 600], short: RKC, label: [-16, 0, end] }
+    CKC: { from: [1400, 540], to: [1400, 600], short: CKC }
+    OT: { at: [1600, 330], left: 2, short: OT, tags: [], label: [0, -76, middle] }
+    SPK: { from: [1700, 310], to: [1700, 370], short: Speaker }
+    WALL: { from: [170, 660], to: [170, 720], short: Wall, label: [-28, 0, end] }
+    PT: { at: [270, 680], short: PT, tags: ["120 V", "290 V", "290 V"] }
+    RECT: { at: [440, 680], short: Rectifier, label: [0, -52, middle] }
+    CR: { from: [500, 770], to: [500, 850], short: CR }
+    CH: { at: [600, 800], short: Choke, tags: [], label: [20, -46, start] }
+    CS: { from: [640, 880], to: [640, 960], short: CS }
+    RF1: { from: [780, 880], to: [860, 880], short: RF1, label: [0, 32, middle] }
+    CF1: { from: [900, 880], to: [900, 960], short: CF1 }
+    RF2: { from: [1040, 880], to: [1120, 880], short: RF2, label: [0, 32, middle] }
+    CF2: { from: [1160, 880], to: [1160, 960], short: CF2 }

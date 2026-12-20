@@ -216,6 +216,40 @@ pentode:
     ccg: 11.0e-12
     cpg: 0.85e-12
     ccp: 8.0e-12
+  EF86:
+    about: >
+      A small, low-noise pentode, the Vox AC15's and AC30's first stage: far more gain than a triode, from one tube.
+      Not in Koren's table: fitted to the same equations from Philips' typical operation (250 V plate, 140 V screen,
+      -2 V grid: 3 mA, 0.6 mA screen, 2 mA/V, µ 38 screen to grid) and from the AC15's own stage (291 V supply,
+      220k plate and 1M screen resistors, 2.2k cathode: Vox measured 90 V on the plate). Within 1%, with the
+      stage's gain 190, as the datasheet's table gives for it (188). tests/test_tubes.py checks the fit.
+    ccg: 3.8e-12
+    ccp: 5.3e-12
+    cpg: 5.0e-14
+    ex: 1.1312
+    kg1: 1826.7
+    kg2: 2979.0
+    kp: 348.70
+    kvb: 12
+    mu: 38
+    rgi: 2000
+  EL84:
+    about: >
+      The small 9-pin power pentode in Vox's AC15 and AC30, and countless British amps after them. Not in Koren's
+      table: fitted to the same equations from Philips' figures, 250 V plate and screen at -7.3 V: 48 mA, 5.5 mA
+      screen, 11.3 mA/V, 38k plate resistance, µ 19 screen to grid; and a push-pull pair on a shared 130 ohm
+      cathode resistor, 31 mA and 3.5 mA screen each. Within 2%, except that pair's plate current, 3.5% low.
+      tests/test_tubes.py checks the fit.
+    ccg: 1.08e-11
+    ccp: 6.5e-12
+    cpg: 5.0e-13
+    ex: 1.443
+    kg1: 743.9
+    kg2: 2285
+    kp: 129.15
+    kvb: 48.41
+    mu: 19
+    rgi: 1000
   EL34:
     about: The power pentode behind the British crunch of Marshalls. Also 6CA7.
     mu: 11
@@ -277,6 +311,14 @@ rectifier:
       125 mA, 108 V at 400 mA, and seven points between): within 2%.
     k: 0.00035531
     ex: 1.4987
+  EZ81:
+    about: >
+      The small 9-pin rectifier in Vox's AC15 (also 6CA4): between a 5AR4 and a 5Y3 for sag. Fitted to the three
+      typical supplies on JJ's datasheet, a full-wave rectifier into 50 µF at 50 Hz: 2 x 250 V through 150 ohms at
+      160 mA gives 245 V; 2 x 350 V through 230 ohms at 150 mA, 352 V; 2 x 450 V through 310 ohms at 100 mA, 497 V.
+      Within 0.2%, with the vacuum diode's textbook exponent of 1.5.
+    k: 0.0024
+    ex: 1.5
 
 transformer:
   1750H:
@@ -380,6 +422,37 @@ transformer:
       high2: { turns: 3.10625, ohms: 110 }
       heater: { turns: 0.055125, ohms: 0.12 }
       rectifier: { turns: 0.04375, ohms: 0.2 }
+  1750Y:
+    about: >
+      Hammond's replacement output transformer for the Vox AC15: 6200 ohms plate to plate, centre tapped, to an 8 ohm
+      speaker, 15 W, for a pair of EL84s. From Hammond's drawing: 289 ohms across the whole primary and 0.48 ohms
+      secondary, 14.6 H primary inductance and 14.0 mH leakage (1 kHz). The drawing's table is garbled in places,
+      so which figure is which is our best reading of it.
+    henries: 14.6
+    coupling: 0.999519
+    windings:
+      plate1: { turns: 0.5, ohms: 144.5 }
+      plate2: { turns: 0.5, ohms: 144.5 }
+      speaker: { turns: 0.035921, ohms: 0.48 }
+  AC15-PT:
+    about: >
+      A stand-in for the AC15's power transformer. Hammond's replacement, the 290PX, publishes no secondary ratings,
+      so this is a typical 2 x 290 V transformer for an EZ81 at 100 mA or so: turns 5% above that, and resistances
+      and coupling typical for its size. Chosen so the supply lands where Vox marked it, not measured.
+    henries: 7
+    coupling: 0.997
+    windings:
+      primary: { turns: 1, ohms: 5 }
+      high1: { turns: 2.53, ohms: 120 }
+      high2: { turns: 2.53, ohms: 120 }
+  AC15-choke:
+    about: >
+      A stand-in for the AC15's filter choke: Vox fitted one of 10 to 20 H. This is 15 H with a typical 300 ohms, for
+      100 mA or so.
+    henries: 15
+    coupling: 1
+    windings:
+      choke: { turns: 1, ohms: 300 }
   194A:
     about: >
       Hammond's replacement filter choke for the Deluxe Reverb (Fender 125C3A): 4 H at 50 mA, one winding. Hammond's
