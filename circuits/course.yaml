@@ -81,11 +81,8 @@ modules:
         kind: circuit
       - lesson: whole-amp
         kind: circuit
-      - title: Staying safe around high voltage
-        summary: >
-          Why an unplugged tube amp can still kill you, and the habits that keep techs alive:
-          draining the capacitors, one hand at a time, a light-bulb limiter.
-        kind: bench
+      - lesson: safety
+        kind: circuit
       - title: A solid-state amp
         summary: Transistors and op amps doing the whole job, as in most practice amps.
         kind: circuit

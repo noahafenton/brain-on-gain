@@ -85,19 +85,38 @@
   const SWEEP = Array.from({ length: 241 }, (_, i) => 30 * Math.pow(600, i / 240)); // 30 Hz to 18 kHz
 
   /* A scope: the circuit run from the moment it's switched on, every point watched. For circuits that
-     run from the wall, like a power supply. `scope.seconds` long, sampled SCOPE_RATE times a second. */
+     run from the wall, like a power supply. `scope.seconds` long, sampled `scope.rate` times a second (SCOPE_RATE
+     unless it says: a long, slow scope can sample less often). `scope.connect: { at, parts }` clips resistors on
+     partway through, as you'd clip on a discharge tool: they're off the circuit until `at` seconds in, then on
+     with their value. The run stops there and carries on from where everything was, so the wall must be
+     switched off by then (lesson.py checks). */
   const SCOPE_RATE = 24000; // plenty for 60 Hz and the short pulses a rectifier passes
+  const OPEN = 1e9;         // a resistor that isn't connected
   const points = (doc) => [...new Set(Object.values(doc.parts).flatMap((p) => (Array.isArray(p.pins) ? p.pins : Object.values(p.pins))))].filter((n) => n !== "gnd");
   const runs = new WeakMap(); // recent runs of each circuit, so one change re-runs it once, not once per sentence
   function trace(doc, settings, scope, volts = 1) { // scope.tone: a steady tone into the input, `volts` at its peak
-    const memo = runs.get(doc) || new Map(), key = [scope.seconds, scope.tone, volts] + JSON.stringify(settings);
+    const memo = runs.get(doc) || new Map(), rate = scope.rate || SCOPE_RATE, hook = scope.connect;
+    const key = [scope.seconds, scope.tone, volts, rate, JSON.stringify(hook || null)] + JSON.stringify(settings);
     runs.set(doc, memo);
     if (memo.has(key)) return memo.get(key);
-    const n = Math.round(scope.seconds * SCOPE_RATE), x = new Float64Array(n);
-    if (scope.tone) for (let t = 0; t < n; t++) x[t] = volts * Math.sin((2 * Math.PI * scope.tone * t) / SCOPE_RATE);
+    const n = Math.round(scope.seconds * rate), x = new Float64Array(n), watch = points(doc);
+    if (scope.tone) for (let t = 0; t < n; t++) x[t] = volts * Math.sin((2 * Math.PI * scope.tone * t) / rate);
     // watching a tone, the amp is already on; with no tone, the scope watches it switch on (as in the power supply lesson)
-    const r = C.run(doc, settings, x, SCOPE_RATE, 1, null, points(doc), [], { start: scope.tone ? C.idle(doc, settings) : null });
-    const out = { rate: SCOPE_RATE, n, waves: r.watched };
+    const start = scope.tone ? C.idle(doc, settings) : null;
+    let waves;
+    if (!hook) waves = C.run(doc, settings, x, rate, 1, null, watch, [], { start }).watched;
+    else {
+      const k = Math.min(n, Math.round(hook.at * rate)), before = { ...settings }, after = { ...settings };
+      for (const id of hook.parts) before[id] = OPEN;
+      for (const id in doc.parts) if (doc.parts[id].kind === "mains") { // the clock starts again for the second run
+        const off = settings[id + ".off"] ?? Infinity;
+        after[id + ".off"] = Math.max(0, off - hook.at);
+      }
+      const a = C.run(doc, before, x.subarray(0, k), rate, 1, null, watch, [], { start, hold: true });
+      const b = C.run(doc, after, x.subarray(k), rate, 1, null, watch, [], { start: a.state });
+      waves = Object.fromEntries(watch.map((p) => { const w = new Float64Array(n); w.set(a.watched[p]); w.set(b.watched[p], k); return [p, w]; }));
+    }
+    const out = { rate, n, waves };
     memo.set(key, out);
     if (memo.size > 24) memo.delete(memo.keys().next().value);
     return out;
@@ -169,7 +188,15 @@
       ripple: (node, which) => { const w = settled(node, which); let a = Infinity, b = -Infinity; for (const v of w) { a = Math.min(a, v); b = Math.max(b, v); } return b - a; },
       high: (node, which) => Math.max(...settled(node, which)),
       low: (node, which) => Math.min(...settled(node, which)),
-      when: (node, t, which) => wave(node, which)[Math.min(scoped(which).n - 1, Math.max(0, Math.round(t * SCOPE_RATE)))],
+      when: (node, t, which) => wave(node, which)[Math.min(scoped(which).n - 1, Math.max(0, Math.round(t * scoped(which).rate)))],
+      // fallen("x", v): how many seconds after switching on point x first falls below v volts, after its highest
+      // point. Never falling that far reads as the end of the run.
+      fallen: (node, v, which) => {
+        const w = wave(node, which), r = scoped(which);
+        let top = 0; for (let i = 1; i < w.length; i++) if (w[i] > w[top]) top = i;
+        for (let i = top; i < w.length; i++) if (w[i] < v) return i / r.rate;
+        return w.length / r.rate;
+      },
       // where the treble has fallen 3 dB below the level at 100 Hz; corner("x") for the part after point x,
       // corner("x", "y") for the part between points x and y
       corner: (from, to) => {
@@ -221,6 +248,6 @@
     return v;
   }
 
-  const api = { parse, evaluate, env, calc, fill, FORMAT, readAnswer, SWEEP, spectrum, TONE_RATE, trace, SCOPE_RATE };
+  const api = { parse, evaluate, env, calc, fill, FORMAT, readAnswer, SWEEP, spectrum, TONE_RATE, trace, SCOPE_RATE, OPEN };
   if (typeof module !== "undefined") module.exports = api; else root.LessonKit = api;
 })(typeof self !== "undefined" ? self : this);

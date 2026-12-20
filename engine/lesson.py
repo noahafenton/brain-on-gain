@@ -14,6 +14,7 @@ from engine.circuit import CIRCUITS, CircuitError, number
 
 DEPTHS = {"both", "player", "engineer"}
 UNITS = {"hz", "pct", "db", "ohms", "farads", "n", "volts", "times"}
+SCOPE_RATE = 24000  # samples a second on the page's scope (site/lessonkit.js), unless a scope says
 
 
 def load(name):
@@ -63,9 +64,24 @@ def check(lesson, doc):
             raise CircuitError(f"{where(step)}: a supply with nothing to hear is shown on a scope: give the lesson or step a scope")
         if not scope:
             continue
-        seconds = float(scope.get("seconds", 0))
-        if not 0 < seconds <= 6:
-            raise CircuitError(f"{where(step)}: a scope runs for more than 0 and at most 6 seconds")
+        seconds, rate = float(scope.get("seconds", 0)), float(scope.get("rate", SCOPE_RATE))
+        if not 1000 <= rate <= SCOPE_RATE:
+            raise CircuitError(f"{where(step)}: a scope samples from 1000 to {SCOPE_RATE} times a second")
+        if not 0 < seconds * rate <= 6 * SCOPE_RATE:  # what the page can work out quickly: 6 s at the full rate
+            raise CircuitError(f"{where(step)}: a scope runs for more than 0 and at most {6 * SCOPE_RATE / rate:g} seconds at {rate:g} samples a second")
+        hook = scope.get("connect")
+        if hook:  # resistors clipped on partway through, like a discharge tool
+            if not 0 < float(hook.get("at", 0)) < seconds:
+                raise CircuitError(f"{where(step)}: the scope connects its parts at a time inside its {seconds} seconds")
+            for pid in hook.get("parts") or []:
+                if parts.get(pid, {}).get("kind") != "resistor":
+                    raise CircuitError(f"{where(step)}: the scope can only clip on resistors, and {pid} isn't one")
+            if not hook.get("parts"):
+                raise CircuitError(f"{where(step)}: say which parts the scope connects")
+            step_set = {**(step.get("set") or {})}
+            for pid, p in parts.items():  # the run carries on from where it stopped: the wall must be off by then
+                if p["kind"] == "mains" and float(step_set.get(pid + ".off", float("inf"))) > float(hook["at"]):
+                    raise CircuitError(f"{where(step)}: switch {pid} off (set {pid}.off) before the scope connects anything")
         window = scope.get("window", [max(0, seconds - .05), seconds])
         if not 0 <= window[0] < window[1] <= seconds:
             raise CircuitError(f"{where(step)}: the scope's window must sit inside its {seconds} seconds")

@@ -164,7 +164,7 @@ const F = K.FORMAT;
 function valueText(pid) {
   const p = doc.parts[pid], v = values[pid];
   if (p.kind === "pot") return `${F.ohms(values[pid + ".track"])}, on ${F.knob(v)}`;
-  if (p.kind === "resistor") return F.ohms(v);
+  if (p.kind === "resistor") return v >= K.OPEN ? "out" : F.ohms(v);
   if (p.kind === "capacitor") return F.farads(v);
   if (p.kind === "inductor") return F.henries(v);
   if (p.kind === "transistor") { const m = doc.transistors?.[values[pid + ".model"]] || p.model; return m.short || m.type?.toUpperCase() || ""; }
@@ -212,7 +212,7 @@ function drawSpectrum() { // the wave a steady tone comes out as, and its harmon
   const [a, b] = current().compare?.labels || ["This setting", ""];
   $("curvecap").innerHTML = `A steady ${t.map((f) => f + " Hz").join(" and ")} going in. Left, the wave that comes out; right, how strong each pitch in it is, in dB below its own loudest. White labels and dots mark the notes going in. <span style="color:${Y}">■</span> ${a}` + (theirs ? ` &nbsp;<span style="color:${OLD}">■</span> ${b}` : "");
 }
-const TRACE = [Y, "#8fd8ff", "#b9f2a1"]; // one colour per point on the scope
+const TRACE = [Y, "#8fd8ff", "#b9f2a1", "#e2b8ff"]; // one colour per point on the scope
 function drawScope() { // the voltage at each point over time, since switching on
   const sc = scope(), W = 600, H = 230, x0 = 52, x1 = W - 12, y0 = 12, y1 = H - 30, [t0, t1] = sc.window ?? [Math.max(0, sc.seconds - 0.05), sc.seconds];
   const mine = K.trace(doc, values, sc, lesson.input_volts), other = compareSettings(), theirs = other ? K.trace(doc, other, sc, lesson.input_volts) : null, rate = mine.rate;

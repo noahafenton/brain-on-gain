@@ -1,0 +1,259 @@
+# Module 3, lesson 6. Steps are shown at both depths unless they say `depth: engineer`.
+# `engineer:` sections and `predict:` questions only appear at the Engineer depth.
+# This circuit runs from the wall, so there's nothing to hear: each step shows a scope, the voltages over time from
+# the moment it's switched on (see site/lessonkit.js). `WALL.off` pulls the plug that many seconds in, and a scope's
+# `connect` clips the discharge tool on partway through. Anything in {braces} is worked out from the circuit.
+
+id: safety
+number: 6
+title: Staying safe around high voltage
+summary: >
+  Why an unplugged tube amp can still kill you, and the habits that keep techs alive: draining the capacitors, one
+  hand at a time, a light-bulb limiter.
+listen: none
+
+scope:
+  seconds: 2
+  show: [bplus, b2, b3, b4]
+  window: [1.95, 2]
+  labels: { line: The wall, bplus: "A (the reservoir)", b2: B, b3: C, b4: "D (the preamp)" }
+
+controls:
+  TUBES:
+    label: The amp's tubes
+    choices:
+      - [Warm, { PA: 10k, TB: 22k, TC: 82k, TD: 56k }]
+      - [Cold or pulled, { PA: 1G, TB: 1G, TC: 1G, TD: 1G }]
+  BLEEDER:
+    label: Bleeder resistor
+    choices:
+      - [None (as Fender built it), { RBL: 1G }]
+      - [220k, { RBL: 220k }]
+      - [100k, { RBL: 100k }]
+
+steps:
+  - id: where
+    nav: Where it is
+    title: Where the high voltage lives
+    parts: [CA1, CA2, CB2, CC3, CD4]
+    set: { WALL.off: 1000000, RBL: 1G, RDIS: 1G, PA: 10k, TB: 22k, TC: 82k, TD: 56k }
+    lead: >
+      This is the power supply of the Fender Deluxe Reverb from How an amp works, without the rest of the amp: resistors
+      stand in for the current its tubes draw. Every one of the four points on the scope sits at hundreds of volts,
+      held up by a big capacitor, and every one of them is wired out to tube sockets, the output transformer and the
+      board, where your fingers go. A few tens of milliamps through your chest can stop your heart, and these voltages
+      push that through skin easily.
+    now: >
+      A sits at {avg("bplus")|volts}, B at {avg("b2")|volts}, C at {avg("b3")|volts} and D, the lowest, at
+      {avg("b4")|volts}.
+    try: Tap each capacitor. Every one of them is charged to the voltage of its point.
+    after:
+      - title: The wall comes in too
+        text: >
+          The wall's own 120 volts, which peaks at about 170, reaches the power switch, the fuse and the transformer's
+          primary winding. With the amp plugged in, those are live even with the power switch off.
+
+  - id: unplug
+    nav: Unplug it
+    title: Pull the plug, and the warm tubes drain it
+    parts: [WALL, PA, TB, TC, TD]
+    controls: [TUBES]
+    set: { WALL.off: 1, RBL: 1G, RDIS: 1G, PA: 10k, TB: 22k, TC: 82k, TD: 56k }
+    scope: { seconds: 3, show: [bplus, b4], window: [0.5, 3] }
+    compare: { labels: [Tubes warm, Tubes cold or pulled], settings: { PA: 1G, TB: 1G, TC: 1G, TD: 1G } }
+    lead: >
+      The scope pulls the plug one second in. The rectifier only lets current into the supply, so nothing drains back
+      through the transformer; the charge stays in the capacitors until something else takes it. While the tubes are
+      still hot they do: they keep drawing current, and the voltage falls away in a second or so. That's why a good
+      amp's sound fades out when you switch it off, rather than stopping dead.
+    now: >
+      One second after unplugging, A has fallen to {when("bplus", 2)|volts}. With the tubes cold, it's still at
+      {when("bplus", 2, "compare")|volts}.
+    try: Switch the tubes between warm and cold.
+    after:
+      - title: Don't count on the tubes
+        text: >
+          Real tubes draw less as the voltage falls and stop altogether as their heaters cool, so the last stretch
+          drains far more slowly than these stand-ins show. And on your bench, the tubes are often cold, or pulled out,
+          or the reason the amp is broken.
+
+  - id: cold
+    nav: Cold tubes
+    title: With nothing to drain it, it stays
+    parts: [CA1, CA2, CB2, CC3, CD4, RECT]
+    controls: [TUBES]
+    set: { WALL.off: 1, RBL: 1G, RDIS: 1G, PA: 1G, TB: 1G, TC: 1G, TD: 1G }
+    scope: { seconds: 6, show: [bplus, b2, b3, b4], window: [0, 6] }
+    compare: { labels: [Tubes cold, Tubes warm], settings: { PA: 10k, TB: 22k, TC: 82k, TD: 56k } }
+    lead: >
+      Now the tubes are cold: nothing draws any current at all. The supply charges up and the plug comes out at one
+      second, while D is still catching up with A. After that the four lines just meet, and stay. The capacitors hold their charge with the amp unplugged, the power switch off and the
+      tubes dark. Nothing about the amp looks dangerous, and it is.
+    now: >
+      Five seconds after unplugging, A still holds {when("bplus", 6)|volts}. With no current through the dropping
+      resistors, D has caught up with it: {when("b4", 6)|volts}.
+    try: Look at where the lines go after one second. Nowhere.
+    after:
+      - title: Higher than when it was playing
+        text: >
+          With nothing drawing current, the capacitors charge right up to the peak of the transformer's wave:
+          {when("bplus", 0.99)|volts} at A, against {when("bplus", 0.99, "compare")|volts} with the tubes warm. A supply with
+          its tubes out runs hotter than its schematic says.
+      - title: How long it lasts
+        text: >
+          Only the capacitors' own leakage drains them, and in a good capacitor that's tiny. A real amp like this can
+          hold a dangerous charge for hours, sometimes days. The simulated capacitors don't leak at all.
+    engineer:
+      - title: The energy waiting
+        text: >
+          A capacitor holds half its capacitance times the voltage squared. The two at A hold
+          {0.5 * (CA1 + CA2) * when("bplus", 6) ^ 2|n} joules, and all five {0.5 * (CA1 + CA2 + CB2) * when("b2", 6) ^ 2 +
+          0.5 * CC3 * when("b3", 6) ^ 2 + 0.5 * CD4 * when("b4", 6) ^ 2|n} joules. It isn't the energy that kills, it's the
+          current it can push through you; but it's plenty to keep pushing while your muscles lock on.
+
+  - id: bleeder
+    nav: Bleeder
+    title: A bleeder resistor drains it on its own
+    parts: [RBL]
+    controls: [BLEEDER]
+    set: { WALL.off: 1, RBL: 220k, RDIS: 1G, PA: 1G, TB: 1G, TC: 1G, TD: 1G }
+    scope: { seconds: 45, rate: 2400, show: [bplus, b4], window: [0, 45] }
+    compare: { labels: [Your bleeder, No bleeder], settings: { RBL: 1G } }
+    lead: >
+      A bleeder is one resistor across the first filter capacitor. It does nothing useful while the amp is on, except
+      waste a watt, and once the amp is off it drains every capacitor in the supply, through the choke and dropping
+      resistors, whether the tubes are warm, cold or gone. Many amps have one. The Deluxe Reverb doesn't, so lots of
+      techs fit one.
+    now: >
+      With the bleeder you've chosen, 44 seconds after unplugging A is down to {when("bplus", 45)|volts} and D to
+      {when("b4", 45)|volts}.
+    try: Try each bleeder. A smaller one drains faster, and wastes more power while the amp is on.
+    after:
+      - title: Still check
+        text: >
+          A bleeder can fail, or come unsoldered, and you can't see that from outside. Treat it as a second line of
+          defence: drain and measure anyway.
+    engineer:
+      - title: Its time constant
+        text: >
+          The bleeder and the capacitors behind it form one big RC: {RBL|ohms} times all five capacitors,
+          {(CA1 + CA2 + CB2 + CC3 + CD4)|farads}, is a time constant of {RBL * (CA1 + CA2 + CB2 + CC3 + CD4)|n}
+          seconds. The voltage falls to 37% in each one. While the amp is on, at the 420 volts Fender marks at A, it
+          burns {420 ^ 2 / RBL|n} watts, which is why it's a 2 watt part.
+    predict:
+      set: { RBL: 220k }
+      ask: >
+        With a 220k bleeder, the supply starts at {when("bplus", 0.99)|volts} when the plug comes out. How many seconds
+        until A is below 50 volts?
+      answer: 220000 * (CA1 + CA2 + CB2 + CC3 + CD4) * log10(when("bplus", 0.99) / 50) / log10(2.718281828)
+      unit: n
+      check: fallen("bplus", 50) - 1
+      agree: 0.05
+      explain: >
+        The time constant times the natural log of how far it has to fall: {answer|n} seconds. The simulation says
+        {check|n}. Close, because the dropping resistors and choke are small next to 220k, so all five capacitors drain
+        almost as one. Over half a minute, either way: long enough to forget about.
+
+  - id: discharge
+    nav: Drain it
+    title: Drain it yourself, with the right tool
+    parts: [RDIS]
+    set: { WALL.off: 1, RBL: 1G, RDIS: 10k, PA: 1G, TB: 1G, TC: 1G, TD: 1G }
+    scope: { seconds: 6, show: [bplus, b4], window: [1.5, 6], connect: { at: 2, parts: [RDIS] } }
+    compare: { labels: [The 10k tool, A screwdriver], settings: { RDIS: 1 } }
+    lead: >
+      A discharge tool is a 10k, 5 watt resistor between two insulated clip leads. With the amp unplugged, clip one
+      end to the chassis first, then touch or clip the other to a capacitor's positive end, and keep it there. The
+      scope clips it onto A two seconds in. It drains A in a few seconds, gently. A screwdriver across the capacitor
+      drains it in a flash, with a bang, a spark that pits the metal, and a pulse of current that can damage the
+      capacitor and the board.
+    now: >
+      The tool takes A below 50 volts {fallen("bplus", 50) - 2|n} seconds after it goes on. D drains through two 10k
+      dropping resistors as well, so it lags behind: {fallen("b4", 50) - 2|n} seconds to get below 50 volts.
+    try: Compare the tool with the screwdriver. Then look at D, which neither of them reaches straight away.
+    after:
+      - title: Every capacitor, then the meter
+        text: >
+          Each point drains through whatever sits between it and your clip, so clip onto every filter capacitor in turn,
+          A to D. Then set your meter to DC volts, black lead on the chassis, and measure each one before you touch
+          anything. Under a few volts is safe. Real capacitors can creep back up a few volts after they're drained, so
+          measure again if you've left it a while, or leave a clip lead across the first one while you work.
+    engineer:
+      - title: Why 10k and 5 watts
+        text: >
+          The moment it goes on, the tool carries {when("bplus", 1.99) / RDIS * 1000|n} mA, and burns
+          {when("bplus", 1.99) ^ 2 / RDIS|n} watts. That falls away within seconds, and the whole charge is only a few
+          joules, so a 5 watt part shrugs it off. The screwdriver's ohm or so lets {when("bplus", 1.99, "compare")|n}
+          amps flow, for a few millionths of a second: that's the bang.
+
+  - id: habits
+    nav: Habits
+    title: The habits that keep techs alive
+    parts: [WALL, PT]
+    set: { WALL.off: 1000000, RBL: 1G, RDIS: 1G, PA: 10k, TB: 22k, TC: 82k, TD: 56k }
+    lead: >
+      Everything on this page is a simulation, and touching it is safe. A real chassis is not. These are the habits
+      that experienced techs keep every single time, and if you're not sure you can keep them, take the amp to one.
+    now: >
+      Even at D, the lowest point, the supply runs at {avg("b4")|volts}.
+    after:
+      - title: Unplug, wait, drain, measure
+        text: >
+          Unplug the amp, not just the switch. Let it sit. Clip on the discharge tool, chassis first, and drain each
+          filter capacitor. Measure every one with your meter before your fingers go in.
+      - title: One hand
+        text: >
+          When you do have to work on a live amp, to measure voltages or set the bias, keep one hand in your pocket and
+          clip the meter's black lead to the chassis first. Current from one hand to the other crosses your heart; one
+          hand gives it nowhere to go. Take off rings and watches, keep your hands dry, and use probes rated for 600
+          volts.
+      - title: A light-bulb limiter
+        text: >
+          The first time you power up an amp you've repaired, plug it in through a light-bulb limiter: an old
+          incandescent bulb in series with the wall. If there's a short, the bulb lights up and takes the voltage,
+          instead of a transformer or a rectifier burning out.
+      - title: Know where it goes
+        text: >
+          Learn your amp's high-voltage points before you open it: the filter capacitors, the rectifier, the power
+          tubes' plates and the output transformer, and the wall's wiring at the switch and the fuse. If anything here
+          is unclear, that's the sign to stop.
+    engineer:
+      - title: Why skin matters
+        text: >
+          Your body's resistance from hand to hand is mostly your skin. Dry, it can be 100k or more, letting
+          {avg("b4") / 100000 * 1000|n} mA through at D's voltage: enough to make you jump. Wet, or through a cut, it
+          can be closer to 1k, and {avg("bplus") / 1000 * 1000|n} mA at A: far past what it takes to stop a heart.
+
+drawing:
+  size: [1110, 520]
+  grounds: [[130, 190], [310, 120], [470, 290], [570, 290], [670, 290], [790, 290], [875, 290], [930, 480], [830, 480], [660, 480], [560, 480], [390, 480], [290, 480]]
+  wires:
+    - [130, 100, 130, 90, 190, 90]
+    - [190, 150, 190, 190, 130, 190, 130, 160]
+    - [270, 120, 310, 120]
+    - [270, 180, 330, 180, 330, 120, 350, 120]
+    - [270, 60, 490, 60, 490, 120, 450, 120]
+    - [400, 170, 400, 210, 970, 210]
+    - [970, 270, 970, 400, 790, 400]
+    - [710, 400, 520, 400]
+    - [440, 400, 290, 400]
+  dots: [[270, 120], [470, 210], [570, 210], [670, 210], [790, 210], [875, 210], [930, 400], [830, 400], [660, 400], [560, 400], [390, 400]]
+  labels: [[430, 210, A, above], [970, 400, B, start], [660, 400, C, above], [390, 400, D, above]]
+  parts:
+    WALL: { from: [130, 100], to: [130, 160], short: Wall, label: [-28, 0, end] }
+    PT: { at: [230, 120], short: PT, tags: [120 V, 330 V, 330 V] }
+    RECT: { at: [400, 120], short: Rectifier, label: [0, -52, middle] }
+    RDIS: { from: [470, 210], to: [470, 290], short: Tool }
+    RBL: { from: [570, 210], to: [570, 290], short: Bleeder }
+    PA: { from: [670, 210], to: [670, 290], short: Power tubes }
+    CA1: { from: [790, 210], to: [790, 290], short: CA1 }
+    CA2: { from: [875, 210], to: [875, 290], short: CA2 }
+    CH: { at: [1010, 240], short: Choke, tags: [], label: [20, -46, start] }
+    TB: { from: [930, 400], to: [930, 480], short: Tubes }
+    CB2: { from: [830, 400], to: [830, 480], short: CB2 }
+    RD1: { from: [790, 400], to: [710, 400], short: RD1, label: [0, -32, middle] }
+    CC3: { from: [660, 400], to: [660, 480], short: CC3 }
+    TC: { from: [560, 400], to: [560, 480], short: Tubes }
+    RD2: { from: [520, 400], to: [440, 400], short: RD2, label: [0, -32, middle] }
+    CD4: { from: [390, 400], to: [390, 480], short: CD4 }
+    TD: { from: [290, 400], to: [290, 480], short: Preamp }

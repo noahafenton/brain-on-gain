@@ -188,6 +188,13 @@ A step (or a whole lesson) with `tone: 200`, or `tone: [200, 300]` for two notes
 through the circuit and shows the wave and its harmonics instead of a frequency curve. Its formulas can
 use `harmonic(n)`, `amp(n)`, `top()`, `level(f)` and `undertone()` (lessons 8 to 10 use them).
 
+A circuit run from the wall shows a scope instead: the voltages at the points it names, over time from switching on.
+`WALL.off: 1` in a step's settings pulls the plug a second in. A long scope can sample less often (`rate: 2400`, up to
+six seconds' worth at the usual 24000), and `connect: {at: 2, parts: [RDIS]}` clips resistors on partway through, as
+the safety lesson clips on its discharge tool: the run stops there and carries on from where everything was, so the
+wall must be off by then. Its formulas can use `avg("x")`, `ripple("x")`, `high("x")`, `low("x")`, `when("x", t)` and
+`fallen("x", v)` (when point x first falls below v volts). A resistor set to 1G or more is drawn as `out`: not there.
+
 Settings can also swap a part's model, like `Q1.model: silicon-npn`, and a control with
 `choices:` gives buttons that set several things at once (the fuzz lesson's germanium/silicon switch).
 
