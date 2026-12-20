@@ -97,8 +97,7 @@ modules:
     lessons:
       - lesson: champ
         kind: circuit
-      - title: The tweed Deluxe (5E3)
-        summary: Two 6V6s, a cathode-biased push-pull pair, and two channels that fight each other.
+      - lesson: tweed-deluxe
         kind: circuit
       - title: A Vox AC15
         summary: EL84s, cathode bias and no negative feedback at all, and the chime that comes from it.

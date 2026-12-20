@@ -1,0 +1,279 @@
+# Module 4, lesson 2. Steps are shown at both depths unless they say `depth: engineer`.
+# `engineer:` sections and `predict:` questions only appear at the Engineer depth. A step with a `scope` shows the
+# voltages over time with a steady tone going in, instead of the curve (see site/lessonkit.js).
+# Anything in {braces} is worked out from the circuit, so it's always true.
+
+id: tweed-deluxe
+number: 2
+title: The tweed Deluxe (5E3)
+summary: >
+  Two 6V6s, a cathode-biased push-pull pair with no feedback, and two channels whose knobs fight each other: the
+  little amp behind a lot of rock and roll.
+listen: dry
+input_volts: 0.2        # a guitar's pickups, played firmly
+
+controls:
+  VOLN: { label: Normal volume, min: 0.05, max: 1, show: knob, low: "0", high: "10" }
+  VOLB: { label: Bright volume, min: 0.05, max: 1, show: knob, low: "0", high: "10" }
+  TONE: { label: Tone, min: 0, max: 1, show: knob, low: "0", high: "10" }
+
+curve: { min: 0, max: 60 }
+
+scope:
+  seconds: 0.15
+  tone: 400
+  window: [0.14, 0.15]
+  show: [spk]
+  labels: { pa: Phase inverter's plate, kp: Phase inverter's cathode, gp: Phase inverter's grid, kc: The power tubes' cathode, spk: The speaker, sa: First power tube's grid, sb: Second power tube's grid }
+
+steps:
+  - id: path
+    nav: The whole amp
+    title: The Champ's big brother
+    parts: [V1A, VOLN, V2A, V2B, V3, V4, OT]
+    controls: [VOLN]
+    set: { VOLN: 0.3, VOLB: 0.5, TONE: 0.5 }
+    lead: >
+      The 5E3 Deluxe takes the Champ and doubles the back end. A 12AY7 first stage, a volume knob, a 12AX7 gain
+      stage, and then a <b>phase inverter</b> making two opposite copies for a pair of 6V6s in push-pull. Like the
+      Champ, the power tubes bias themselves through a cathode resistor. Unlike it, and unlike the Deluxe Reverb,
+      there's no feedback from the speaker at all. Your guitar is in the Normal channel; the Bright channel is empty,
+      and it still matters.
+    now: >
+      With the Normal volume on {VOLN|knob}, your guitar comes out {ratio(1000)|n} times bigger at the speaker,
+      {gain(1000)|db}.
+    try: Turn the Normal volume up and listen to how early it starts to growl.
+    after:
+      - title: A gentle first stage
+        text: >
+          The 12AY7 has less than half a 12AX7's gain, so the first stage stays clean even when you dig in. The two
+          channels' halves share one cathode resistor, 820 ohms, half what each would need alone.
+      - title: Where the volts are
+        text: >
+          At rest, B+1 is {dc("bplus")|volts}, the screens get {dc("b2")|volts} and the preamp {dc("b3")|volts}. The
+          6V6 plates sit at {dc("a5")|volts} and their shared cathode at {dc("kc")|volts}, against the 362, 317 and 20
+          volts builders list as typical.
+
+  - id: knobs
+    nav: Two volumes
+    title: The two volume knobs fight
+    parts: [VOLN, VOLB]
+    controls: [VOLN, VOLB]
+    set: { VOLN: 0.3, VOLB: 0.5, TONE: 0.5 }
+    compare: { labels: [Your setting, Bright on 2], settings: { VOLB: 0.2 } }
+    lead: >
+      The two volume knobs' wipers are wired straight together, with no mixing resistors between them. So the
+      channel you're not using still hangs on the mixing point: with nothing plugged into it, the Bright volume is
+      a resistor from there to ground, through the part of its track below the wiper. Turn it down, and it drags the
+      Normal channel down with it. Turn it all the way up and its wiper meets the Bright channel's own first stage,
+      which loads the mixing point again. The Normal channel is loudest with the Bright volume just short of 10.
+      Players learn to use the idle channel's knob as a second control.
+    now: >
+      With the Bright volume on {VOLB|knob}, the Normal channel is {change(1000)|db} against the Bright volume on 2.
+    try: Leave the Normal volume alone and sweep the Bright volume.
+    engineer:
+      - title: A divider you didn't ask for
+        text: >
+          The Normal volume's wiper feeds the mixing point through the {above("VOLN")|ohms} of track above it. The
+          Bright volume's {below("VOLB")|ohms} below its wiper is a path to ground from the same point. Together
+          they're a voltage divider, and the Bright knob sets its bottom half.
+
+  - id: tone
+    nav: Tone
+    title: One knob, two jobs
+    parts: [TONE, CTB, CTG]
+    controls: [TONE]
+    set: { VOLN: 0.3, VOLB: 0.5, TONE: 1 }
+    compare: { labels: [Your setting, Tone on 0], settings: { TONE: 0 } }
+    lead: >
+      The tone knob's wiper sits on the mixing point. Turned down, it joins the mixing point to a 4.7 nF capacitor to
+      ground, which drains treble away: an ordinary treble cut. Turned up, it joins the mixing point to a 500 pF
+      capacitor from the top of the Bright volume, so treble from the Bright channel's side jumps straight past both
+      volume knobs. That's a treble boost. One knob, cutting one way and boosting the other.
+    now: >
+      At {TONE|knob}, 5 kHz comes through {change(5000)|db} against the tone on 0, and 100 Hz {change(100)|db}.
+    try: Sweep the tone knob and watch the top of the curve rise and fall.
+
+  - id: inverter
+    nav: Phase inverter
+    title: Two copies from one triode
+    parts: [V2B, RPP, RPT, RPK, RPG]
+    controls: [VOLN]
+    set: { VOLN: 0.3, VOLB: 0.5, TONE: 0.5 }
+    scope: { show: [pa, kp] }
+    lead: >
+      Push-pull needs the signal twice, once upright and once upside down. The Deluxe Reverb used two triodes for
+      that. The 5E3 uses one, a <b>cathodyne</b>: equal 56k resistors on its plate and its cathode. The same current
+      flows through both, so as the plate swings down, the cathode swings up by exactly as much. It gives up all its
+      gain to do it: each copy is about the size of what came in.
+    now: >
+      The plate swings {(high("pa") - low("pa")) / 2|volts} either way and the cathode
+      {(high("kp") - low("kp")) / 2|volts}, in opposite directions, from a grid that swings
+      {(high("gp") - low("gp")) / 2|volts}.
+    try: Follow the two waves. They sit at very different voltages, but one rises exactly as the other falls, the same size.
+    predict:
+      ask: >
+        A cathodyne's outputs each swing about μR / (rp + (μ + 2) R) times its grid. With a 12AX7's μ of 100 and
+        plate resistance of 62.5k, and each load 56k with the next stage's 220k beside it, about 45k: what fraction?
+      answer: 100 * 45000 / (62500 + 102 * 45000)
+      unit: n
+      check: ratio(1000, "pa") / ratio(1000, "gp")
+      agree: 0.05
+      explain: >
+        Just under one: {answer|n}. The simulation says {check|n}. The current through the cathode load fights the
+        grid, as in a cathode follower, so the stage can't gain, but it doesn't lose much either.
+    after:
+      - title: Why it breaks up sweetly
+        text: >
+          Drive a cathodyne hard and its grid starts drawing current, and the two copies stop being equal. That
+          lopsidedness is part of the 5E3's sound when it's flat out.
+
+  - id: sag
+    nav: Cathode bias
+    title: Shared cathode, no feedback
+    parts: [RKC, CKC, RECT, RD1]
+    controls: [VOLN]
+    set: { VOLN: 1, VOLB: 1, TONE: 0.5 }
+    scope: { seconds: 0.5, window: [0.45, 0.5], show: [kc, spk] }
+    compare: { labels: [Flat out, Quietly], settings: { VOLN: 0.1 } }
+    lead: >
+      The two 6V6s share one cathode resistor. Played quietly, they take turns, and their total current hardly
+      changes. Played flat out, they're pushed past the point where each turns fully off for part of the wave, the
+      current they draw together rises, and the shared cathode climbs, biasing them both colder. At the same time the
+      5Y3 rectifier and the 4.7k screen resistor sag. Everything gives a little, and nothing pulls it back: there's no
+      feedback. That's the tweed's compression and its loose, hairy breakup.
+    now: >
+      Flat out, the power tubes' cathode rises to {avg("kc")|volts}, from {avg("kc", "compare")|volts} played quietly.
+    try: Compare flat out with quiet, and watch the cathode line climb.
+    engineer:
+      - title: No feedback
+        text: >
+          The Deluxe Reverb takes a little of the speaker's signal back to its phase inverter. The 5E3 takes none, so
+          its gain, its frequency response and its distortion are whatever its tubes and transformer make them. That's
+          more gain, a looser low end, and a raw edge that feedback would tidy away.
+
+  - id: flat-out
+    nav: Flat out
+    title: Everything on 10
+    parts: [VOLN, VOLB]
+    controls: [VOLN, VOLB, TONE]
+    set: { VOLN: 1, VOLB: 1, TONE: 0.6 }
+    compare: { labels: [Everything on 10, Normal on 3], settings: { VOLN: 0.3, VOLB: 0.5 } }
+    scope: { show: [spk] }
+    lead: >
+      Both volumes up, the tone a little past halfway: the sound of countless records. The 12AX7 stage clips, the
+      cathodyne goes lopsided, the power pair runs into its supply and the supply sags, all at once. It never gets
+      very loud, it's rated around 15 watts, and that's the point: it breaks up at a volume a band can play over.
+    now: >
+      Flat out, the speaker swings {high("spk")|volts} at its peaks, against {high("spk", "compare")|volts} with the
+      Normal volume on 3.
+    try: Play the chords flat out, then turn the Bright volume down a little to clean it up.
+
+drawing:
+  size: [1640, 970]
+  grounds: [[170, 850], [350, 780], [530, 950], [710, 950], [870, 950], [100, 300], [150, 300], [530, 260], [220, 570], [280, 570], [440, 650], [520, 650], [530, 560], [680, 480], [830, 440], [890, 440], [1030, 520], [1140, 320], [1140, 520], [1270, 580], [1330, 580], [1560, 330], [1500, 320]]
+  wires:
+    - [170, 760, 170, 750, 230, 750]
+    - [230, 810, 230, 850, 170, 850, 170, 820]
+    - [310, 780, 350, 780]
+    - [310, 840, 370, 840, 370, 780, 390, 780]
+    - [310, 720, 530, 720, 530, 780, 490, 780]
+    - [440, 830, 440, 870, 590, 870]
+    - [670, 870, 750, 870]
+    - [830, 870, 910, 870]
+    - [100, 240, 100, 210, 200, 210]
+    - [200, 180, 200, 240]
+    - [280, 180, 280, 240]
+    - [280, 210, 330, 210]
+    - [380, 110, 380, 160]
+    - [380, 260, 380, 280]
+    - [380, 130, 420, 130]
+    - [480, 130, 530, 130, 530, 160]
+    - [220, 500, 330, 500]
+    - [380, 410, 380, 450]
+    - [380, 550, 380, 580, 520, 580, 520, 590]
+    - [380, 430, 420, 430]
+    - [480, 430, 530, 430, 530, 460]
+    - [530, 430, 530, 310, 580, 310]
+    - [640, 310, 680, 310, 680, 320]
+    - [680, 420, 680, 430]
+    - [740, 210, 740, 510]
+    - [740, 300, 780, 300]
+    - [830, 200, 830, 250]
+    - [830, 350, 830, 370]
+    - [830, 360, 890, 360, 890, 380]
+    - [830, 225, 870, 225]
+    - [930, 225, 960, 225, 960, 340]
+    - [960, 300, 980, 300]
+    - [1030, 200, 1030, 250]
+    - [1030, 350, 1030, 370]
+    - [1030, 430, 1030, 450]
+    - [960, 420, 960, 440, 1030, 440]
+    - [1030, 225, 1070, 225]
+    - [1030, 360, 1070, 360]
+    - [1130, 225, 1140, 225, 1140, 250]
+    - [1130, 360, 1140, 360, 1140, 450]
+    - [1200, 230, 1210, 230]
+    - [1200, 430, 1210, 430]
+    - [1270, 280, 1270, 300]
+    - [1330, 210, 1360, 210]
+    - [1330, 410, 1360, 410]
+    - [1270, 480, 1270, 510]
+    - [1270, 500, 1330, 500, 1330, 520]
+    - [1330, 500, 1360, 500]
+    - [1270, 160, 1270, 140, 1420, 140, 1420, 230]
+    - [1270, 360, 1270, 345, 1390, 345, 1390, 380, 1420, 380, 1420, 350]
+    - [1420, 290, 1390, 290]
+    - [1500, 260, 1560, 260, 1560, 270]
+  dots: [[310, 780], [530, 870], [710, 870], [870, 870], [150, 210], [200, 210], [280, 210], [380, 130], [280, 500], [440, 580], [380, 430], [530, 430], [740, 300], [740, 370], [830, 360], [830, 225], [960, 300], [1030, 440], [1030, 225], [1030, 360], [1140, 230], [1140, 430], [1270, 500], [1330, 500], [1420, 290]]
+  labels: [[490, 870, "B+1", above], [710, 870, "B+2", above], [910, 870, "B+3", start], [380, 40, "B+3", above], [380, 280, K1, start], [380, 340, "B+3", above], [380, 570, K1, end], [830, 130, "B+3", above], [1030, 130, "B+3", above], [1270, 300, K3, start], [1360, 210, "B+2", start], [1360, 410, "B+2", start], [1360, 500, K3, start], [1390, 290, "B+1", end]]
+  parts:
+    WALL: { from: [170, 760], to: [170, 820], short: Wall, label: [-28, 0, end] }
+    PT: { at: [270, 780], short: PT, tags: ["120 V", "370 V", "370 V"] }
+    RECT: { at: [440, 780], short: Rectifier, label: [0, -52, middle] }
+    CF1: { from: [530, 870], to: [530, 950], short: CF1 }
+    RD1: { from: [590, 870], to: [670, 870], short: RD1, label: [0, 32, middle] }
+    CF2: { from: [710, 870], to: [710, 950], short: CF2 }
+    RD2: { from: [750, 870], to: [830, 870], short: RD2, label: [0, 32, middle] }
+    CF3: { from: [870, 870], to: [870, 950], short: CF3 }
+    IN: { from: [100, 240], to: [100, 300], short: Guitar, label: [-28, 0, end] }
+    RIN: { from: [150, 210], to: [150, 300], short: RIN }
+    RN1: { from: [200, 180], to: [280, 180], short: RN1, label: [0, -30, middle] }
+    RN2: { from: [200, 240], to: [280, 240], short: RN2, label: [0, 32, middle] }
+    V1A: { at: [380, 210], short: V1a }
+    RAN: { from: [380, 40], to: [380, 110], short: RAN }
+    CN: { from: [420, 130], to: [480, 130], short: CN, label: [0, -30, middle] }
+    VOLN: { from: [530, 260], to: [530, 160], short: Normal, wiper: { side: right, reach: 570, then: [[570, 210], [740, 210]] }, label: [-14, 0, end] }
+    RB1: { from: [280, 500], to: [280, 570], short: RB1 }
+    RB2: { from: [220, 500], to: [220, 570], short: RB2, label: [-16, 0, end] }
+    V1B: { at: [380, 500], short: V1b }
+    RAB: { from: [380, 340], to: [380, 410], short: RAB }
+    RK1: { from: [440, 580], to: [440, 650], short: RK1 }
+    CK1: { from: [520, 590], to: [520, 650], short: CK1 }
+    CB: { from: [420, 430], to: [480, 430], short: CB, label: [0, 32, middle] }
+    VOLB: { from: [530, 560], to: [530, 460], short: Bright, wiper: { side: right, reach: 570, then: [[570, 510], [740, 510]] }, label: [-14, 0, end] }
+    CTB: { from: [580, 310], to: [640, 310], short: CTB, label: [0, -30, middle] }
+    TONE: { from: [680, 420], to: [680, 320], short: Tone, wiper: { side: right, reach: 720, then: [[720, 370], [740, 370]] }, label: [-14, 0, end] }
+    CTG: { from: [680, 430], to: [680, 480], short: CTG, label: [-14, 0, end] }
+    V2A: { at: [830, 300], short: V2a }
+    RA2: { from: [830, 130], to: [830, 200], short: RA2 }
+    RK2: { from: [830, 370], to: [830, 440], short: RK2, label: [-16, 0, end] }
+    CK2: { from: [890, 380], to: [890, 440], short: CK2 }
+    CPI: { from: [870, 225], to: [930, 225], short: CPI, label: [0, -30, middle] }
+    V2B: { at: [1030, 300], short: V2b }
+    RPP: { from: [1030, 130], to: [1030, 200], short: RPP }
+    RPK: { from: [1030, 370], to: [1030, 430], short: RPK }
+    RPT: { from: [1030, 450], to: [1030, 520], short: RPT }
+    RPG: { from: [960, 340], to: [960, 420], short: RPG, label: [-16, 0, end] }
+    CPA: { from: [1070, 225], to: [1130, 225], short: CPA, label: [0, -30, middle] }
+    CPB: { from: [1070, 360], to: [1130, 360], short: CPB, label: [0, 32, middle] }
+    RSA: { from: [1140, 230], to: [1200, 230], short: RSA, label: [0, -30, middle] }
+    RSB: { from: [1140, 430], to: [1200, 430], short: RSB, label: [0, -30, middle] }
+    RGA: { from: [1140, 250], to: [1140, 320], short: RGA, label: [-16, 0, end] }
+    RGB: { from: [1140, 450], to: [1140, 520], short: RGB, label: [-16, 0, end] }
+    V3: { at: [1270, 220], short: V3 }
+    V4: { at: [1270, 420], short: V4 }
+    RKC: { from: [1270, 510], to: [1270, 580], short: RKC, label: [-16, 0, end] }
+    CKC: { from: [1330, 520], to: [1330, 580], short: CKC }
+    OT: { at: [1460, 290], left: 2, short: OT, tags: [], label: [0, -76, middle] }
+    SPK: { from: [1560, 270], to: [1560, 330], short: Speaker }

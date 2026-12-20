@@ -247,6 +247,8 @@ grid goes positive, and the capacitances between the electrodes. The models are 
 The 6V6GT isn't in that table, so its values are fitted to the Tung-Sol datasheet: plate current
 within 3% at the published operating points, plate resistance within 20%, and screen current within
 26% (the screen is the weak point of Koren's pentode model).
+The 12AY7, the tweed Deluxe's gentle first stage, isn't in it either: it's fitted to RCA's datasheet (3 mA at 250 V
+and -4 V, µ 44, 25k plate resistance), within 1%.
 `tests/test_tubes.py` checks every tube's plate curves, a 12AX7 preamp stage
 (`circuits/triode-stage`) and an EL34 output stage against ngspice running the same equations.
 Rectifiers are tubes too (`kind: rectifier`, `pins: {plate1, plate2, cathode}`): each plate passes current to the
