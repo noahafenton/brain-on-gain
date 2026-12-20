@@ -1,0 +1,161 @@
+title: A tube amp's supply, unplugged
+about: >
+  The power supply of a Fender Deluxe Reverb, as in How an amp works: the power transformer, a 5AR4 rectifier tube,
+  two filter capacitors at A, the choke and three more filter stages. Resistors stand in for the current the amp's
+  tubes draw while they're warm, so the supply lands where Fender marks it, and can be taken away to show the tubes
+  cold or pulled. Two more resistors aren't in Fender's amp: a bleeder, which most amps should have, and the
+  discharge tool you clip on before you touch anything.
+
+parts:
+  WALL:
+    kind: mains
+    value: 120
+    pins: [line, gnd]
+    name: The wall socket
+    why: >
+      120 volts AC, 60 times a second. Pulling the plug switches it off; the lesson's scope pulls it a second in.
+      Until then, the wall's own 170 volt peaks reach the power switch, the fuse and the transformer's primary.
+
+  PT:
+    kind: transformer
+    model: 290BX
+    windings: [primary, high1, high2]
+    pins: [line, gnd, ra, gnd, gnd, rb]
+    name: Power transformer (Hammond 290BX)
+    why: >
+      Steps the wall's 120 volts up to about 330 volts each side of a centre tap. Once the plug is out it can't
+      charge anything, but the capacitors it charged don't need it.
+
+  RECT:
+    kind: rectifier
+    model: 5AR4
+    pins: { plate1: rb, plate2: ra, cathode: bplus }
+    name: Rectifier tube (5AR4)
+    why: >
+      Lets current into the supply, never back out. That's what keeps the charge in the capacitors once the wall
+      is gone: it can't drain back through the transformer.
+
+  CA1:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [bplus, gnd]
+    name: First filter capacitor (A)
+    why: >
+      The reservoir, at the highest voltage in the amp. Fender used two of these side by side, 32 µF in all, at
+      point A. This is the one that can kill you: a charged capacitor doesn't care whether the amp is plugged in.
+
+  CA2:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [bplus, gnd]
+    name: First filter capacitor (A), the second of two
+    why: The other half of point A's 32 µF, holding the same charge.
+
+  PA:
+    kind: resistor
+    value: 10k
+    type: 2 W
+    pins: [bplus, gnd]
+    name: The power tubes, warm (stand-in)
+    why: >
+      Draws what the two 6V6s' plates draw at rest, through the output transformer. While the tubes are hot they
+      drain the capacitors fast once the wall is gone. Cold, or pulled from their sockets, they draw nothing.
+
+  RBL:
+    kind: resistor
+    value: 220k
+    type: 2 W
+    pins: [bplus, gnd]
+    name: Bleeder resistor (not in Fender's amp)
+    why: >
+      Drains the capacitors on its own once the amp is off, whether the tubes are warm or not. Many amps have one;
+      the Deluxe Reverb doesn't, so many techs add one. It wastes about a watt while the amp is on, so it's a 2 watt
+      part.
+
+  RDIS:
+    kind: resistor
+    value: 10k
+    type: 5 W
+    pins: [bplus, gnd]
+    name: Discharge tool (clip leads and a resistor)
+    why: >
+      What you clip on before touching anything: a 10k, 5 watt resistor between two insulated clip leads, one end to
+      the chassis first, then the other to each capacitor in turn. It drains a capacitor in seconds without the
+      bang, sparks and pitted metal of a screwdriver across it.
+
+  CH:
+    kind: transformer
+    model: 194A
+    pins: [bplus, b2]
+    name: Filter choke (Hammond 194A)
+    why: >
+      Feeds point B from A. Its 150 ohms is nothing to the charge: the capacitors at B drain back through it into
+      whatever drains A.
+
+  CB2:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [b2, gnd]
+    name: Filter capacitor (B)
+    why: Holds point B for the power tubes' screens. Charged to nearly the same voltage as A.
+
+  TB:
+    kind: resistor
+    value: 22k
+    type: 2 W
+    pins: [b2, gnd]
+    name: The tubes fed from B, warm (stand-in)
+    why: Draws what the power tubes' screens, the reverb driver and the tremolo draw from point B while they're hot.
+
+  RD1:
+    kind: resistor
+    value: 10k
+    type: 2 W
+    pins: [b2, b3]
+    name: Dropping resistor (B to C)
+    why: Drops the supply to about 325 volts for the phase inverter. Once the amp is off, point C drains back through it.
+
+  CC3:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [b3, gnd]
+    name: Filter capacitor (C)
+    why: Holds point C for the phase inverter.
+
+  TC:
+    kind: resistor
+    value: 82k
+    type: 2 W
+    pins: [b3, gnd]
+    name: The tubes fed from C, warm (stand-in)
+    why: Draws what both channels' phase inverter and vibrato tubes draw from point C while they're hot.
+
+  RD2:
+    kind: resistor
+    value: 10k
+    type: 2 W
+    pins: [b3, b4]
+    name: Dropping resistor (C to D)
+    why: Drops the supply again, to about 280 volts for the preamp.
+
+  CD4:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [b4, gnd]
+    name: Filter capacitor (D)
+    why: Holds point D for the preamp. The lowest voltage in the supply, and still enough to kill.
+
+  TD:
+    kind: resistor
+    value: 56k
+    type: 2 W
+    pins: [b4, gnd]
+    name: The preamp tubes, warm (stand-in)
+    why: Draws what both channels' 12AX7s draw from point D while they're hot.
+
+output: bplus

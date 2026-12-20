@@ -501,7 +501,7 @@
      (gear) method that ngspice uses here. Returns the output and any `watch`ed points, in volts,
      and whether an op amp ran into its supply limit. */
   /* keep: points to hand back unresampled, a value per step. opts.start: a state to start from instead of the circuit at
-     rest (an amp already switched on; see idle), and opts.hold: hand back the state it ends in. */
+     rest (an amp already switched on; see idle), and opts.hold: hand back the state it ends in (and what it watched). */
   function run(doc, settings, input, rate, over, resample, watch = [], keep = [], opts = {}) {
     // A circuit can ask to be stepped more or less finely than usual (`oversample:` in its circuit.yaml; tests/test_blocks.py
     // holds each choice against stepping eight times per sample)
@@ -610,8 +610,9 @@
       for (let i = 0; i < rails.length; i++) if (cur[rails[i]] > 1e-6) railed++;
     }
     const back = (x) => (resample ? resample.down(x) : Float32Array.from(x));
-    if (opts.hold) return { state: { v: Float64Array.from(v), L: Float64Array.from(L) }, withinRails: railed === 0 };
-    return { out: back(outs[0]), watched: Object.fromEntries(watch.map((w, k) => [w, back(outs[k + 1])])),
+    const watched = () => Object.fromEntries(watch.map((w, k) => [w, back(outs[k + 1])]));
+    if (opts.hold) return { state: { v: Float64Array.from(v), L: Float64Array.from(L) }, watched: watched(), withinRails: railed === 0 };
+    return { out: back(outs[0]), watched: watched(),
              kept: Object.fromEntries(keep.map((w, k) => [w, Float32Array.from(outs[k + 1 + watch.length])])), withinRails: railed === 0, iterations: work.iterations / N, fallbacks: work.fallbacks, split: work.split, unsettled: work.unsettled };
   }
 

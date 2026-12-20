@@ -22,6 +22,12 @@ resistor:
       to: 1M
       description: Metal oxide resistor, 5%, 2 W
       note: For power supplies and anywhere high voltage meets a low resistance. A 1/4 W part here would overheat.
+    5 W:
+      series: E12
+      from: 1
+      to: 100k
+      description: Wirewound resistor, 5%, 5 W
+      note: For a discharge tool, which takes a capacitor's whole charge in a few seconds.
 
 # A capacitor's type follows its value unless the part says `type:`:
 # below 1 nF ceramic, 1 nF to 1 µF film, above 1 µF electrolytic.
