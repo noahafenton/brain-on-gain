@@ -89,3 +89,20 @@ modules:
       - title: Fix an amp
         summary: Hum, crackle, no sound and blown fuses, troubleshooting a whole amp safely.
         kind: repair
+
+  - title: Classic amps
+    summary: >
+      The amps players love, one at a time, taken apart with everything from the modules before: what each one
+      does differently, and why it sounds the way it does.
+    lessons:
+      - lesson: champ
+        kind: circuit
+      - title: The tweed Deluxe (5E3)
+        summary: Two 6V6s, a cathode-biased push-pull pair, and two channels that fight each other.
+        kind: circuit
+      - title: A Vox AC15
+        summary: EL84s, cathode bias and no negative feedback at all, and the chime that comes from it.
+        kind: circuit
+      - title: The tweed Bassman (5F6-A)
+        summary: The amp Marshall copied, with its famous tone stack and long-tailed phase inverter.
+        kind: circuit

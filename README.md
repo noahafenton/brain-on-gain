@@ -15,7 +15,7 @@ pre-rendered comparison page is still there at `/quick.html`.
 
 | Folder | Holds |
 |---|---|
-| `circuits/` | One folder per circuit, with its lesson (`lesson.yaml`) if it has one. The course plan is `course.yaml`, in three modules: how pedals work, bench work, and amplifiers. New circuits are a `circuit.yaml` (see below). The original overdrive is still `stage.cir` and `lesson.json`, with models in `parts.lib` |
+| `circuits/` | One folder per circuit, with its lesson (`lesson.yaml`) if it has one. The course plan is `course.yaml`, in four modules: how pedals work, bench work, amplifiers, and classic amps taken apart one at a time. New circuits are a `circuit.yaml` (see below). The original overdrive is still `stage.cir` and `lesson.json`, with models in `parts.lib` |
 | `api/` | The API behind `/api`: one Lambda function (`handler.py`), the database's tables (`migrations/`) and the tool that applies them (`migrate.py`) |
 | `engine/` | Reads circuit files, runs ngspice, matches loudness |
 | `samples/` | Dry guitar recordings and their credits |
@@ -193,7 +193,8 @@ A circuit run from the wall shows a scope instead: the voltages at the points it
 six seconds' worth at the usual 24000), and `connect: {at: 2, parts: [RDIS]}` clips resistors on partway through, as
 the safety lesson clips on its discharge tool: the run stops there and carries on from where everything was, so the
 wall must be off by then. Its formulas can use `avg("x")`, `ripple("x")`, `high("x")`, `low("x")`, `when("x", t)` and
-`fallen("x", v)` (when point x first falls below v volts). A resistor set to 1G or more is drawn as `out`: not there.
+`fallen("x", v)` (when point x first falls below v volts). With a tone on the scope, `partial("x", n)` is the strength of its n-th harmonic at point x (the Champ
+lesson uses it for a single-ended stage's second harmonic). A resistor set to 1G or more is drawn as `out`: not there.
 
 Settings can also swap a part's model, like `Q1.model: silicon-npn`, and a control with
 `choices:` gives buttons that set several things at once (the fuzz lesson's germanium/silicon switch).

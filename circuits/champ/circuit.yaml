@@ -1,0 +1,247 @@
+title: A Fender Champ (5F1)
+about: >
+  The tweed Fender Champ, model 5F1, the simplest amp Fender made: two 12AX7 stages with a volume knob between them,
+  one 6V6 running single-ended in class A into a small output transformer and an 8 inch speaker, a touch of negative
+  feedback, and a supply of a power transformer, a 5Y3GT rectifier and three filter stages. No tone controls and no
+  master volume. Values are Fender's, except the electrolytics, which are today's 22 µF in place of 25.
+
+parts:
+  IN:
+    kind: input
+    pins: [guitar, gnd]
+    name: Your guitar, in input 1
+    why: The front panel's first input, the louder of the two.
+
+  RIN:
+    kind: resistor
+    value: 1M
+    pins: [guitar, gnd]
+    name: Input resistor
+    why: Gives the input a load of 1M, so your guitar's pickups see what they'd see in any Fender, and the grid a path to ground.
+
+  RS1:
+    kind: resistor
+    value: 68k
+    pins: [guitar, gi]
+    name: Grid stopper (input 1)
+    why: >
+      With the other input's 68k, side by side while nothing is plugged into input 2, it keeps radio stations and the
+      tube's own tendency to oscillate out of the first grid.
+
+  RS2:
+    kind: resistor
+    value: 68k
+    pins: [guitar, gi]
+    name: Grid stopper (input 2)
+    why: >
+      Input 2's resistor. With input 2 empty, its jack's switch joins it to input 1, so the two 68k sit side by side:
+      34k in all. Plug into input 2 instead and the pair becomes a divider, 6 dB quieter.
+
+  V1A:
+    kind: triode
+    model: 12AX7
+    pins: { plate: a1, grid: gi, cathode: k1 }
+    name: First gain stage (half a 12AX7)
+    why: The guitar's signal drives this grid; the plate swings about sixty times as far, upside down.
+
+  RK1:
+    kind: resistor
+    value: 1.5k
+    pins: [k1, gnd]
+    name: Cathode resistor (first stage)
+    why: The tube's own current through it lifts the cathode about 1.5 volts above the grid, which biases the stage.
+
+  CK1:
+    kind: capacitor
+    value: 22u
+    type: electrolytic
+    pins: [k1, gnd]
+    name: Cathode bypass capacitor (first stage)
+    why: >
+      Holds the cathode still, so the signal isn't fought by its own cathode resistor: full gain from the first stage.
+      Some 5F1s left it out, for a little less gain.
+
+  RA1:
+    kind: resistor
+    value: 100k
+    pins: [b3, a1]
+    name: Plate resistor (first stage)
+    why: The tube's changing current through it is what turns into the swinging plate voltage.
+
+  C1:
+    kind: capacitor
+    value: 22n
+    type: high voltage
+    pins: [a1, vt]
+    name: Coupling capacitor (to the volume knob)
+    why: Passes the signal on and blocks the plate's 160-odd volts from the volume knob.
+
+  VOLUME:
+    kind: pot
+    value: 1M
+    taper: audio
+    position: 0.5
+    pins: [gnd, gv, vt]
+    name: Volume knob
+    why: >
+      The only knob. It decides how much of the first stage's signal reaches the second, and so how hard everything
+      after it is pushed. On a Champ that's the whole sound, from clean to fully broken up.
+
+  V1B:
+    kind: triode
+    model: 12AX7
+    pins: { plate: a2, grid: gv, cathode: k2 }
+    name: Second gain stage (the other half of the 12AX7)
+    why: Amplifies again and drives the power tube's grid.
+
+  RK2:
+    kind: resistor
+    value: 1.5k
+    pins: [k2, gnd]
+    name: Cathode resistor (second stage)
+    why: >
+      Biases the second stage. It isn't bypassed: the feedback from the speaker comes in here, and the cathode has to
+      be free to move for it to work.
+
+  RA2:
+    kind: resistor
+    value: 100k
+    pins: [b3, a2]
+    name: Plate resistor (second stage)
+    why: The second stage's load, like the first.
+
+  C2:
+    kind: capacitor
+    value: 22n
+    type: high voltage
+    pins: [a2, g3]
+    name: Coupling capacitor (to the power tube)
+    why: Passes the signal to the 6V6's grid and keeps the second stage's plate voltage off it.
+
+  RG3:
+    kind: resistor
+    value: 220k
+    pins: [g3, gnd]
+    name: Grid leak (power tube)
+    why: Holds the 6V6's grid at 0 volts with no signal. Its cathode, not its grid, sets the bias.
+
+  V2:
+    kind: pentode
+    model: 6V6GT
+    pins: { plate: a3, screen: b2, grid: g3, cathode: k3 }
+    name: Power tube (6V6GT)
+    why: >
+      The only power tube, so it has to swing the speaker both ways by itself: single-ended. It never turns off,
+      even on the biggest swings: that's class A.
+
+  RK3:
+    kind: resistor
+    value: 470
+    type: 2 W
+    pins: [k3, gnd]
+    name: Cathode resistor (power tube)
+    why: >
+      The 6V6's whole current, about 40 mA, flows through it and lifts the cathode about 20 volts. The grid sits at 0,
+      so that's 20 volts of bias, set by the tube itself: cathode bias, no adjustment needed.
+
+  CK3:
+    kind: capacitor
+    value: 22u
+    type: electrolytic
+    pins: [k3, gnd]
+    name: Cathode bypass capacitor (power tube)
+    why: Keeps the cathode steady at its 20 volts, so the bias doesn't wobble with the signal and the tube gives full gain.
+
+  OT:
+    kind: transformer
+    model: 1750C
+    pins: [a3, bplus, spk, gnd]
+    name: Output transformer (Hammond 1750C)
+    why: >
+      One winding from the supply to the 6V6's plate, and a speaker winding with a fiftieth of the turns. That makes
+      the 3.2 ohm speaker look like 8000 ohms to the tube. The tube's standing current flows one way through it all the
+      time, so the core needs an air gap, and a small one like this can't do deep bass.
+
+  SPK:
+    kind: resistor
+    value: 3.3
+    pins: [spk, gnd]
+    name: The speaker (stand-in)
+    stand_in: A 3.2 ohm speaker
+    why: The Champ's 8 inch speaker, 3.2 ohms. A real one isn't a plain resistor, but this is what the transformer expects.
+
+  RNF:
+    kind: resistor
+    value: 22k
+    pins: [spk, k2]
+    name: Negative feedback resistor
+    why: >
+      Feeds a little of the speaker's signal back to the second stage's cathode, where it works against the signal
+      coming in. That tames the gain, flattens the response and tightens the bass.
+
+  WALL:
+    kind: mains
+    value: 120
+    pins: [line, gnd]
+    name: The wall socket
+    why: 120 volts AC, 60 times a second.
+
+  PT:
+    kind: transformer
+    model: 290AX
+    windings: [primary, high1, high2]
+    pins: [line, gnd, ra, gnd, gnd, rb]
+    name: Power transformer (Hammond 290AX)
+    why: Steps the wall up to about 340 volts each side of a grounded centre tap. Its heater windings aren't drawn.
+
+  RECT:
+    kind: rectifier
+    model: 5Y3GT
+    pins: { plate1: rb, plate2: ra, cathode: bplus }
+    name: Rectifier tube (5Y3GT)
+    why: >
+      The softest common rectifier. It keeps tens of volts for itself, more the harder the amp works, so a loud Champ
+      sags and squashes: part of its sound.
+
+  CF1:
+    kind: capacitor
+    value: 8u
+    type: high voltage electrolytic
+    pins: [bplus, gnd]
+    name: First filter capacitor
+    why: The reservoir, feeding the output transformer and the 6V6's plate. Small, so there's more ripple and more sag than in bigger amps.
+
+  RD1:
+    kind: resistor
+    value: 10k
+    type: 2 W
+    pins: [bplus, b2]
+    name: Dropping resistor (to the screen)
+    why: Feeds the 6V6's screen. With the next capacitor it smooths the ripple the plate can live with but the screen can't.
+
+  CF2:
+    kind: capacitor
+    value: 8u
+    type: high voltage electrolytic
+    pins: [b2, gnd]
+    name: Filter capacitor (screen)
+    why: Holds the screen steady. Any ripple here would go straight through the tube to the speaker.
+
+  RD2:
+    kind: resistor
+    value: 22k
+    type: 2 W
+    pins: [b2, b3]
+    name: Dropping resistor (to the preamp)
+    why: Drops the supply again, to about 250 volts, and filters it once more for the 12AX7.
+
+  CF3:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [b3, gnd]
+    name: Filter capacitor (preamp)
+    why: The quietest point in the supply, for the preamp, where hum would be amplified the most.
+
+output: spk
+oversample: 3
