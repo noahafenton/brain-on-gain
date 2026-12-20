@@ -1,0 +1,248 @@
+# Module 4, lesson 1. Steps are shown at both depths unless they say `depth: engineer`.
+# `engineer:` sections and `predict:` questions only appear at the Engineer depth. A step with a `scope` shows the
+# voltages over time with a steady tone going in, instead of the curve (see site/lessonkit.js).
+# Anything in {braces} is worked out from the circuit, so it's always true.
+
+id: champ
+number: 1
+title: A Fender Champ (5F1)
+summary: >
+  The simplest amp Fender made: one 12AX7, one 6V6 on its own in class A, and a volume knob. Why so little
+  sounds so good.
+listen: dry
+input_volts: 0.2        # a guitar's pickups, played firmly
+
+controls:
+  VOLUME: { label: Volume, min: 0.05, max: 1, show: knob, low: "0", high: "10" }
+
+curve: { min: 0, max: 50 }
+
+scope:
+  seconds: 0.15
+  tone: 400
+  window: [0.14, 0.15]
+  show: [spk]
+  labels: { a3: The 6V6's plate, g3: The 6V6's grid, spk: The speaker, bplus: B+1 }
+
+steps:
+  - id: path
+    nav: The whole amp
+    title: Two triodes, one power tube, one knob
+    parts: [V1A, VOLUME, V1B, V2, OT]
+    controls: [VOLUME]
+    set: { VOLUME: 0.3 }
+    lead: >
+      The 5F1 Champ is the amp a lot of famous records were made on, turned all the way up in a small room. It's also
+      the least an amp can be. Half a 12AX7 amplifies your guitar; the volume knob takes some of that; the other half
+      amplifies it again; and one 6V6 drives the output transformer, which drives the speaker. No tone controls, no
+      master volume, no phase inverter. A power transformer, a 5Y3GT rectifier and three filter capacitors run it
+      from the wall, as in the Deluxe Reverb.
+    now: >
+      With the volume on {VOLUME|knob}, your guitar comes out {ratio(1000)|n} times bigger at the speaker,
+      {gain(1000)|db}.
+    try: Turn the volume up and listen to how soon it starts to break up.
+    after:
+      - title: Where the volts are
+        text: >
+          At rest the supply sits at {dc("bplus")|volts} at the rectifier, {dc("b2")|volts} for the 6V6's screen and
+          {dc("b3")|volts} for the preamp. Builders' layouts of the 5F1 mark about 370, 325 and 275, and real Champs
+          wander 10 or 20% from those with the wall, the tubes and the age of the parts.
+
+  - id: class-a
+    nav: Class A
+    title: One tube, swinging both ways
+    parts: [V2, OT]
+    controls: [VOLUME]
+    set: { VOLUME: 0.5 }
+    scope: { show: [a3] }
+    lead: >
+      In the Deluxe Reverb, two power tubes take turns: one pushes, the other pulls. The Champ's 6V6 is on its own, so
+      it has to do both. It sits halfway, passing a steady current, and the signal swings that current up and down.
+      The tube never turns off, not even on the biggest swings: that's <b>class A</b>, and <b>single-ended</b>, since
+      there's only one tube on one end of the transformer.
+    now: >
+      The 6V6's plate swings from {low("a3")|volts} to {high("a3")|volts}, around the {dc("a3")|volts} it rests at.
+      Its grid swings {(high("g3") - low("g3")) / 2|volts} either way, a little less than its {dc("k3")|volts} of
+      bias, so it never cuts off.
+    try: Look at how far above the supply the plate swings. Then turn the volume up until the wave flattens.
+    after:
+      - title: Above the supply
+        text: >
+          The plate swings far above the {dc("bplus")|volts} the supply gives it, because the output transformer is a
+          coil: when the tube's current falls, the coil keeps it flowing and drives the plate up. Single-ended plates
+          reach nearly twice the supply, which matters when you measure one.
+      - title: Steady current, little sag
+        text: >
+          A class A tube draws much the same current however hard it's played, so the supply hardly sags. Here, with
+          the volume on {VOLUME|knob}, it draws {avg("k3") / RK3 * 1000|n} mA, against {dc("k3") / RK3 * 1000|n} mA at
+          rest.
+    engineer:
+      - title: How much power
+        text: >
+          The speaker gets {partial("spk", 1) ^ 2 / (2 * SPK)|n} watts of the note itself. A single-ended stage can at
+          best turn half its standing power into sound, and real tubes run out of room well before that: the Champ
+          is a 5 watt amp.
+
+  - id: bias
+    nav: Cathode bias
+    title: The tube biases itself
+    parts: [RK3, CK3, RK1, RK2]
+    controls: [VOLUME]
+    set: { VOLUME: 0.3 }
+    compare: { labels: [With the bypass capacitor, Without], settings: { CK3: 1n } }
+    lead: >
+      The Deluxe Reverb's power tubes get their bias from a negative supply you adjust. The Champ's 6V6 sets its own.
+      Its whole current flows through the 470 ohm cathode resistor, which lifts the cathode about 20 volts above the
+      grid, and that's the bias. Draw more current and the cathode rises, biasing it colder; draw less and it falls.
+      It finds its own balance, with nothing to adjust: <b>cathode bias</b>. The 12AX7 stages bias themselves the
+      same way, with 1.5k each.
+    now: >
+      The 6V6's cathode sits at {dc("k3")|volts}. The comparison takes away the bypass capacitor: the cathode then
+      follows the signal and fights it, and the amp is {change(1000)|dbabs} louder with it in.
+    try: Compare with and without the bypass capacitor.
+    predict:
+      ask: >
+        The 6V6's cathode sits at {dc("k3")|volts} above ground, across 470 ohms. How many mA does the tube draw?
+      answer: 1000 * dc("k3") / RK3
+      unit: n
+      check: 1000 * (dc("bplus") - dc("a3")) / 255.84
+      agree: 0.1
+      explain: >
+        Ohm's law: {answer|n} mA through the cathode. The plate's share, worked out from the voltage it drops across
+        the transformer's 256 ohm primary, is {check|n} mA. The rest is the screen's current, which leaves by the
+        cathode too.
+    engineer:
+      - title: Running hot
+        text: >
+          The plate passes about {(dc("bplus") - dc("a3")) / 255.84 * 1000|n} mA with {dc("a3") - dc("k3")|volts}
+          across the tube: {(dc("a3") - dc("k3")) * (dc("bplus") - dc("a3")) / 255.84|n} watts, at or over the 6V6GT's
+          12 watt rating, every moment it's on. Champs are famous for running their 6V6s hard and getting away with it.
+
+  - id: even
+    nav: Even harmonics
+    title: Single-ended means lopsided
+    parts: [V2, OT]
+    controls: [VOLUME]
+    set: { VOLUME: 0.25 }
+    scope: { show: [spk] }
+    compare: { labels: [Gently, Pushed], settings: { VOLUME: 0.6 } }
+    lead: >
+      A tube's current can rise further than it can fall, so a single tube swings a little further one way than the
+      other. That lopsidedness is a <b>second harmonic</b>, an octave above the note, the sweetest kind of
+      distortion. In the Deluxe Reverb's push-pull pair, the two halves' lopsidedness cancels in the transformer, and
+      the second harmonic with it. The Champ has nothing to cancel it.
+    now: >
+      Played gently, the second harmonic is {partial("spk", 2) / partial("spk", 1)|pct} of the note and the third
+      {partial("spk", 3) / partial("spk", 1)|pct}. Pushed, the third grows to
+      {partial("spk", 3, "compare") / partial("spk", 1, "compare")|pct}.
+    try: Look at the top and bottom of the wave played gently. They aren't quite the same shape.
+    after:
+      - title: Then it clips
+        text: >
+          Push it hard and the tube runs out of room both ways, and the wave flattens top and bottom. That's odd
+          harmonics, the third and fifth, the rougher sound of an amp fully broken up.
+
+  - id: volume
+    nav: Flat out
+    title: The volume knob is the whole sound
+    parts: [VOLUME]
+    controls: [VOLUME]
+    set: { VOLUME: 1 }
+    compare: { labels: [Flat out, On 3], settings: { VOLUME: 0.3 } }
+    scope: { show: [spk] }
+    lead: >
+      With no master volume, the only way to get the Champ to break up is to turn it up, and everything after the
+      knob breaks up together: the second 12AX7 stage, the 6V6, the transformer and the supply. That's why players
+      love it flat out. It's only 5 watts, so flat out is a sound you can live with in a room.
+    now: >
+      From 3 to flat out, the knob gives the amp {change(1000)|dbabs} more to work with, but the speaker's peaks only
+      grow from {high("spk", "compare")|volts} to {high("spk")|volts}. The amp squashes the rest.
+    try: Play the lead riff flat out, then compare it with the volume on 3.
+
+  - id: feedback
+    nav: Feedback
+    title: A touch of feedback
+    parts: [RNF, RK2]
+    controls: [VOLUME]
+    set: { VOLUME: 0.3 }
+    compare: { labels: [With feedback, Without], settings: { RNF: 1G } }
+    lead: >
+      The 22k resistor takes a little of the speaker's signal back to the second stage's cathode. The speaker's signal
+      is upside down compared with that stage's grid, so it works against the signal coming in. It costs gain, and it
+      buys a flatter, tighter amp: the transformer's weak bass and peaky top are partly evened out.
+    now: >
+      Taking the feedback out makes it {change(1000)|dbabs} louder.
+    try: Compare with and without the feedback, and listen to the bass.
+    engineer:
+      - title: Why at the cathode
+        text: >
+          The second stage amplifies the difference between its grid and its cathode. Feedback that lifts the cathode
+          in step with the grid shrinks that difference, so less comes out. With 1.5k to ground and 22k from the
+          speaker, about {RK2 / (RK2 + RNF)|pct} of the speaker's swing reaches the cathode.
+
+drawing:
+  size: [1240, 790]
+  grounds: [[100, 300], [150, 300], [340, 350], [400, 350], [490, 300], [630, 370], [760, 310], [840, 360], [950, 360], [1080, 140], [1140, 150], [130, 650], [310, 580], [490, 750], [670, 750], [830, 750]]
+  wires:
+    - [100, 240, 100, 210, 200, 210]
+    - [200, 180, 200, 240]
+    - [280, 180, 280, 240]
+    - [280, 210, 290, 210]
+    - [340, 110, 340, 160]
+    - [340, 130, 380, 130]
+    - [440, 130, 490, 130, 490, 160]
+    - [340, 260, 340, 280]
+    - [340, 270, 400, 270, 400, 290]
+    - [630, 110, 630, 180]
+    - [630, 150, 680, 150]
+    - [630, 280, 630, 300]
+    - [630, 290, 670, 290, 670, 420]
+    - [740, 150, 760, 150, 760, 240]
+    - [760, 220, 780, 220]
+    - [840, 270, 840, 290]
+    - [840, 280, 950, 280, 950, 300]
+    - [900, 200, 940, 200]
+    - [840, 150, 840, 80, 1000, 80]
+    - [1000, 140, 1000, 170]
+    - [1080, 80, 1140, 80, 1140, 90]
+    - [1140, 80, 1180, 80, 1180, 420, 750, 420]
+    - [130, 560, 130, 550, 190, 550]
+    - [190, 610, 190, 650, 130, 650, 130, 620]
+    - [270, 580, 310, 580]
+    - [270, 640, 330, 640, 330, 580, 350, 580]
+    - [270, 520, 490, 520, 490, 580, 450, 580]
+    - [400, 630, 400, 670, 550, 670]
+    - [630, 670, 710, 670]
+    - [790, 670, 870, 670]
+  dots: [[150, 210], [200, 210], [280, 210], [340, 130], [340, 270], [630, 150], [630, 290], [760, 220], [840, 280], [1140, 80], [270, 580], [490, 670], [670, 670], [830, 670]]
+  labels: [[340, 40, "B+3", above], [630, 40, "B+3", above], [940, 200, "B+2", start], [1000, 170, "B+1", start], [450, 670, "B+1", above], [670, 670, "B+2", above], [870, 670, "B+3", start]]
+  parts:
+    IN: { from: [100, 240], to: [100, 300], short: Guitar, label: [-28, 0, end] }
+    RIN: { from: [150, 210], to: [150, 300], short: RIN }
+    RS1: { from: [200, 180], to: [280, 180], short: RS1, label: [0, -30, middle] }
+    RS2: { from: [200, 240], to: [280, 240], short: RS2, label: [0, 32, middle] }
+    V1A: { at: [340, 210], short: V1a }
+    RK1: { from: [340, 280], to: [340, 350], short: RK1, label: [-16, 0, end] }
+    CK1: { from: [400, 290], to: [400, 350], short: CK1 }
+    RA1: { from: [340, 40], to: [340, 110], short: RA1 }
+    C1: { from: [380, 130], to: [440, 130], short: C1, label: [0, -30, middle] }
+    VOLUME: { from: [490, 300], to: [490, 160], short: Volume, wiper: { side: right, reach: 530, then: [[530, 230], [580, 230]] }, label: [-14, 0, end] }
+    V1B: { at: [630, 230], short: V1b }
+    RA2: { from: [630, 40], to: [630, 110], short: RA2 }
+    RK2: { from: [630, 300], to: [630, 370], short: RK2, label: [-16, 0, end] }
+    C2: { from: [680, 150], to: [740, 150], short: C2, label: [0, -30, middle] }
+    RG3: { from: [760, 240], to: [760, 310], short: RG3, label: [-16, 0, end] }
+    V2: { at: [840, 210], short: V2 }
+    RK3: { from: [840, 290], to: [840, 360], short: RK3 }
+    CK3: { from: [950, 300], to: [950, 360], short: CK3 }
+    OT: { at: [1040, 110], short: OT, tags: [], label: [0, -50, middle] }
+    SPK: { from: [1140, 90], to: [1140, 150], short: Speaker }
+    RNF: { from: [750, 420], to: [670, 420], short: Feedback, label: [0, 32, middle] }
+    WALL: { from: [130, 560], to: [130, 620], short: Wall, label: [-28, 0, end] }
+    PT: { at: [230, 580], short: PT, tags: [120 V, 340 V, 340 V] }
+    RECT: { at: [400, 580], short: Rectifier, label: [0, -52, middle] }
+    CF1: { from: [490, 670], to: [490, 750], short: CF1 }
+    RD1: { from: [550, 670], to: [630, 670], short: RD1, label: [0, 32, middle] }
+    CF2: { from: [670, 670], to: [670, 750], short: CF2 }
+    RD2: { from: [710, 670], to: [790, 670], short: RD2, label: [0, 32, middle] }
+    CF3: { from: [830, 670], to: [830, 750], short: CF3 }

@@ -58,7 +58,7 @@ def test_course_plan_reads():
 
 def test_the_course_is_in_numbered_modules():
     plan = lesson.course()
-    assert [m["title"] for m in plan["modules"]] == ["How pedals work", "On the bench", "Amplifiers"]
+    assert [m["title"] for m in plan["modules"]] == ["How pedals work", "On the bench", "Amplifiers", "Classic amps"]
     for m in plan["modules"]:
         assert [item["number"] for item in m["lessons"]] == list(range(1, len(m["lessons"]) + 1))
         assert all(item["module"] == m["number"] for item in m["lessons"])

@@ -301,6 +301,12 @@ transformer:
   290BX:
     model: 290BX
     description: "Power transformer: 660 V centre tapped at 138 mA, 50 V bias, 6.3 V and 5 V (Fender Deluxe Reverb)"
+  1750C:
+    model: 1750C
+    description: Output transformer, single-ended, 8k to 3.2 ohms, 5 W (Fender Champ)
+  290AX:
+    model: 290AX
+    description: "Power transformer: 650 V centre tapped at 100 mA, 6.3 V and 5 V (Fender Champ)"
   194A:
     model: 194A
     description: Filter choke, 4 H at 50 mA (Fender Deluxe Reverb)
