@@ -36,7 +36,7 @@ SUPPLY = circuit.check({
 })
 
 
-@pytest.mark.parametrize("tube", ("5AR4", "5Y3GT"))
+@pytest.mark.parametrize("tube", ("5AR4", "5Y3GT", "EZ81"))
 def test_a_tube_rectified_supply_matches_ngspice(tube):
     got, want = scope_run(SUPPLY, {"RECT.model": tube}, .5, f"rect_{tube}", points=("bplus", "ra"))
     assert np.max(abs(got["bplus"] - want["bplus"])) < .005 * want["bplus"].max()  # B+, at every moment
@@ -60,3 +60,33 @@ def test_the_5y3_makes_the_supply_sag_more():
     sag = {tube: bplus(tube, 47e3) - bplus(tube, 4.7e3) for tube in ("5AR4", "5Y3GT")}
     print({t: f"{s:.1f} V" for t, s in sag.items()})
     assert sag["5Y3GT"] > sag["5AR4"] + 20
+
+
+EZ81_SUPPLIES = [(250, 150, .160, 245), (350, 230, .150, 352), (450, 310, .100, 497)]  # JJ's datasheet, capacitor input
+
+
+@pytest.mark.parametrize("volts, ohms, amps, dc", EZ81_SUPPLIES)
+def test_the_ez81_gives_its_datasheets_supplies(volts, ohms, amps, dc):
+    """JJ gives the EZ81 as typical supplies, not a curve: 2 x volts through ohms each, into 50 µF at 50 Hz, drawing
+    amps, gives dc. The model is fitted to all three."""
+    import json, subprocess
+    from engine.sim import ROOT
+    script = """const C=require('./site/circuit.js');let t='';process.stdin.on('data',d=>t+=d).on('end',()=>{const j=JSON.parse(t);
+      const doc={title:'EZ81',output:'out',parts:{
+        WA:{kind:'mains',value:j.volts,freq:50,pins:['sa','gnd']},WB:{kind:'mains',value:j.volts,freq:50,pins:['gnd','sb']},
+        RA:{kind:'resistor',value:j.ohms,pins:['sa','pa']},RB:{kind:'resistor',value:j.ohms,pins:['sb','pb']},
+        D:{kind:'rectifier',model:j.model,pins:{plate1:'pa',plate2:'pb',cathode:'out'}},
+        C:{kind:'capacitor',value:50e-6,pins:['out','gnd']},L:{kind:'resistor',value:j.dc/j.amps,pins:['out','gnd']}}};
+      let out=j.dc;
+      for (let pass=0;pass<4;pass++){doc.parts.L.value=out/j.amps;const r=C.run(doc,{},new Float64Array(48000),24000,1,null,['out']);
+        const w=r.watched.out.slice(-960);out=w.reduce((a,b)=>a+b,0)/w.length;}
+      process.stdout.write(JSON.stringify(out));});"""
+    m = {"name": "EZ81", **models()["rectifier"]["EZ81"]}
+    job = {"volts": volts, "ohms": ohms, "amps": amps, "dc": dc, "model": {"name": "EZ81", "k": m["k"], "ex": m["ex"]}}
+    got = json.loads(subprocess.run(["node", "-e", script], input=json.dumps(job), text=True, capture_output=True, check=True, cwd=ROOT).stdout)
+    assert got == pytest.approx(dc, rel=.01)
+
+
+def test_the_ez81_sits_between_the_5ar4_and_the_5y3():
+    drop = {t: (.125 / models()["rectifier"][t]["k"]) ** (1 / models()["rectifier"][t]["ex"]) for t in ("5AR4", "EZ81", "5Y3GT")}
+    assert drop["5AR4"] < drop["EZ81"] < drop["5Y3GT"], drop

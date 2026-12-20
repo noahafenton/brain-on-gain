@@ -1,0 +1,402 @@
+title: A Vox AC15 (1960)
+about: >
+  The Vox AC15 of 1960 (JMI's circuit No. 3), its Normal channel: an EF86 pentode first stage, a Brilliance switch
+  and a volume knob, a long-tailed pair phase inverter with the Top Cut control across its outputs, and a pair of
+  EL84s sharing one cathode resistor, with no negative feedback. An EZ81, a choke and two filter capacitors run it.
+  The Vib-Trem channel isn't here: its volume is down, which leaves its side of the phase inverter grounded through
+  a capacitor. Values are Vox's, except the electrolytics, which are today's 22 and 47 µF in place of 25 and 50, and the
+  Top Cut capacitor, 4.7 nF for Vox's 0.005 µF.
+  Vox ran it from Britain's 240 V; this one is wired for 120.
+
+parts:
+  IN:
+    kind: input
+    pins: [guitar, gnd]
+    name: Your guitar, in the Normal channel
+    why: The Normal channel's high input.
+
+  RS1:
+    kind: resistor
+    value: 68k
+    pins: [guitar, g1]
+    name: Grid stopper
+    why: Keeps radio and the EF86's own tendency to oscillate out of its grid.
+
+  RG1:
+    kind: resistor
+    value: 1M
+    pins: [g1, gnd]
+    name: Grid leak
+    why: The 1M your pickups see, and the grid's path to ground.
+
+  V1:
+    kind: pentode
+    model: EF86
+    pins: { plate: a1, screen: s1, grid: g1, cathode: k1 }
+    name: First stage (EF86 pentode)
+    why: >
+      A pentode where most amps use a triode. Its screen grid shields the grid from the plate, so it can drive a much
+      bigger plate resistor and gain far more: about as much as two triode stages, from one tube.
+
+  RK1:
+    kind: resistor
+    value: 2.2k
+    pins: [k1, gnd]
+    name: Cathode resistor (EF86)
+    why: Biases the EF86, about 2 volts.
+
+  CK1:
+    kind: capacitor
+    value: 22u
+    type: electrolytic
+    pins: [k1, gnd]
+    name: Cathode bypass capacitor (EF86)
+    why: Holds the cathode still, for full gain.
+
+  RA1:
+    kind: resistor
+    value: 220k
+    pins: [b1, a1]
+    name: Plate resistor (EF86)
+    why: >
+      A big load, 220k, for a pentode's big gain. Its current is small, so the plate sits low, about 90 volts.
+
+  RSC:
+    kind: resistor
+    value: 1M
+    pins: [b1, s1]
+    name: Screen resistor (EF86)
+    why: >
+      Feeds the screen a little current, which drops the screen to about 100 volts. The screen's voltage sets how
+      hard the tube works.
+
+  CSC:
+    kind: capacitor
+    value: 100n
+    type: high voltage
+    pins: [s1, gnd]
+    name: Screen bypass capacitor (EF86)
+    why: >
+      Holds the screen still. If the screen followed the signal, it would fight it, as an unbypassed cathode does.
+
+  RF1:
+    kind: resistor
+    value: 22k
+    type: 2 W
+    pins: [bplus, b1]
+    name: Supply filter resistor (EF86)
+    why: With the capacitor below, a filter that keeps hum out of the stage with the most gain.
+
+  CF1:
+    kind: capacitor
+    value: 8u
+    type: high voltage electrolytic
+    pins: [b1, gnd]
+    name: Supply filter capacitor (EF86)
+    why: The EF86's own supply, filtered once more.
+
+  C1:
+    kind: capacitor
+    value: 10n
+    type: high voltage
+    pins: [a1, cb]
+    name: Coupling capacitor (to the volume knob)
+    why: Passes the EF86's signal on and keeps its plate voltage off the volume knob.
+
+  CBR:
+    kind: capacitor
+    value: 250p
+    type: silver mica
+    pins: [cb, vt]
+    name: Brilliance capacitor
+    why: >
+      With the Brilliance switch on, the signal has to get through this tiny capacitor too, and only treble can. Off,
+      the switch shorts it out.
+
+  SBR:
+    kind: resistor
+    value: 1
+    pins: [cb, vt]
+    name: Brilliance switch (stand-in)
+    stand_in: The Brilliance switch, closed
+    why: >
+      The switch, drawn as the resistance of its closed contacts. Switching Brilliance on opens it, and the 250 pF
+      capacitor is left in the signal's path.
+
+  VOL:
+    kind: pot
+    value: 500k
+    taper: audio
+    position: 0.5
+    pins: [gnd, vw, vt]
+    name: Volume
+    why: How much of the EF86's signal reaches the phase inverter, and so how hard the EL84s are pushed.
+
+  CPI:
+    kind: capacitor
+    value: 10n
+    type: high voltage
+    pins: [vw, pg1]
+    name: Coupling capacitor (to the phase inverter)
+    why: Passes the volume knob's signal to the phase inverter's first grid.
+
+  V2A:
+    kind: triode
+    model: 12AX7
+    pins: { plate: pa, grid: pg1, cathode: pk }
+    name: Phase inverter, first half (12AX7)
+    why: The signal drives this grid. Its plate gives the upside-down copy.
+
+  V2B:
+    kind: triode
+    model: 12AX7
+    pins: { plate: pb, grid: pg2, cathode: pk }
+    name: Phase inverter, second half
+    why: >
+      Its grid is held still, so it's driven only through the shared cathode: as the first half draws more current,
+      the cathode rises and this half draws less. Its plate gives the upright copy.
+
+  RGP1:
+    kind: resistor
+    value: 220k
+    pins: [pg1, pt]
+    name: Grid leak (phase inverter, first half)
+    why: Goes to the top of the tail, not to ground, so the grid sits just below its cathode.
+
+  RGP2:
+    kind: resistor
+    value: 220k
+    pins: [pg2, pt]
+    name: Grid leak (phase inverter, second half)
+    why: The same for the second half.
+
+  CGB:
+    kind: capacitor
+    value: 10n
+    type: high voltage
+    pins: [pg2, gnd]
+    name: The Vib-Trem channel's coupling capacitor
+    why: >
+      In the AC15 the second half's grid takes the Vib-Trem channel. With that channel's volume down, this capacitor
+      grounds the grid for the signal, which is what a long-tailed pair needs.
+
+  RPK:
+    kind: resistor
+    value: 1.2k
+    pins: [pk, pt]
+    name: Bias resistor (phase inverter)
+    why: Both halves' current through it sets their bias, about 1.5 volts.
+
+  RTAIL:
+    kind: resistor
+    value: 47k
+    pins: [pt, gnd]
+    name: Tail resistor (phase inverter)
+    why: >
+      The long tail. Its current hardly changes, so whatever one half draws more, the other draws less: two equal,
+      opposite copies.
+
+  RPA:
+    kind: resistor
+    value: 100k
+    pins: [b2, pa]
+    name: Plate resistor (phase inverter, first half)
+    why: The first half's load.
+
+  RPB:
+    kind: resistor
+    value: 100k
+    pins: [b2, pb]
+    name: Plate resistor (phase inverter, second half)
+    why: The second half's load.
+
+  RF2:
+    kind: resistor
+    value: 22k
+    type: 2 W
+    pins: [bplus, b2]
+    name: Supply filter resistor (phase inverter)
+    why: With the capacitor below, the phase inverter's own filtered supply, about 220 volts at its plates.
+
+  CF2:
+    kind: capacitor
+    value: 8u
+    type: high voltage electrolytic
+    pins: [b2, gnd]
+    name: Supply filter capacitor (phase inverter)
+    why: The phase inverter's supply.
+
+  CCUT:
+    kind: capacitor
+    value: 4.7n
+    type: high voltage
+    pins: [pa, cc]
+    name: Top Cut capacitor
+    why: >
+      With the Top Cut knob, a path between the two plates for treble only. The two plates swing opposite ways, so
+      treble that crosses between them cancels.
+
+  CUT:
+    kind: pot
+    value: 250k
+    taper: audio
+    position: 0.5
+    pins: [cc, cc, pb]
+    name: Top Cut
+    why: >
+      A variable resistor in series with the 4.7 nF capacitor, between the phase inverter's two plates. Turned up, its
+      resistance falls and more treble cancels. It's after the volume knob and the EF86, so it shapes the sound
+      without changing how hard the preamp is driven.
+
+  CPA:
+    kind: capacitor
+    value: 10n
+    type: high voltage
+    pins: [pa, ga]
+    name: Coupling capacitor (to the first EL84)
+    why: The upside-down copy, to the first EL84's grid. Small, so the deepest bass never reaches the power tubes.
+
+  CPB:
+    kind: capacitor
+    value: 10n
+    type: high voltage
+    pins: [pb, gb]
+    name: Coupling capacitor (to the second EL84)
+    why: The upright copy, to the second EL84's grid.
+
+  RGA:
+    kind: resistor
+    value: 220k
+    pins: [ga, gnd]
+    name: Grid leak (first EL84)
+    why: Holds the grid at 0 volts; the shared cathode resistor sets the bias.
+
+  RGB:
+    kind: resistor
+    value: 220k
+    pins: [gb, gnd]
+    name: Grid leak (second EL84)
+    why: The same for the second.
+
+  RSA:
+    kind: resistor
+    value: 1.5k
+    pins: [ga, sa]
+    name: Grid stopper (first EL84)
+    why: EL84s are quick to oscillate. This keeps it from happening.
+
+  RSB:
+    kind: resistor
+    value: 1.5k
+    pins: [gb, sb]
+    name: Grid stopper (second EL84)
+    why: The same for the second.
+
+  V3:
+    kind: pentode
+    model: EL84
+    pins: { plate: a3, screen: c3, grid: sa, cathode: kc }
+    name: First power tube (EL84)
+    why: One half of the push-pull pair. A small tube, run close to its limits.
+
+  V4:
+    kind: pentode
+    model: EL84
+    pins: { plate: a4, screen: c4, grid: sb, cathode: kc }
+    name: Second power tube (EL84)
+    why: The other half, sharing the cathode.
+
+  RC3:
+    kind: resistor
+    value: 100
+    pins: [bplus, c3]
+    name: Screen resistor (first EL84)
+    why: A small resistor in the screen's lead, to stop it oscillating.
+
+  RC4:
+    kind: resistor
+    value: 100
+    pins: [bplus, c4]
+    name: Screen resistor (second EL84)
+    why: The same for the second.
+
+  RKC:
+    kind: resistor
+    value: 130
+    type: 5 W
+    pins: [kc, gnd]
+    name: Shared cathode resistor (EL84s)
+    why: >
+      Both EL84s' current, about 75 mA, lifts the cathode about 10 volts. That's a hot bias: each tube conducts
+      for nearly the whole wave, which is why the AC15 is often called class A.
+
+  CKC:
+    kind: capacitor
+    value: 47u
+    type: electrolytic
+    pins: [kc, gnd]
+    name: Shared cathode bypass capacitor (EL84s)
+    why: Holds the shared cathode steady, until the tubes are pushed hard enough to move it.
+
+  OT:
+    kind: transformer
+    model: 1750Y
+    pins: [a3, bplus, bplus, a4, spk, gnd]
+    name: Output transformer (Hammond 1750Y)
+    why: Each EL84 drives half the primary, from the centre tap. It matches the speaker to the pair.
+
+  SPK:
+    kind: resistor
+    value: 8
+    pins: [spk, gnd]
+    name: The speaker (stand-in)
+    stand_in: An 8 ohm speaker
+    why: The AC15's 12 inch speaker, as the resistor the transformer expects. Nothing comes back from it.
+
+  WALL:
+    kind: mains
+    value: 120
+    pins: [line, gnd]
+    name: The wall socket
+    why: 120 volts AC, 60 times a second.
+
+  PT:
+    kind: transformer
+    model: AC15-PT
+    windings: [primary, high1, high2]
+    pins: [line, gnd, ra, gnd, gnd, rb]
+    name: Power transformer (stand-in)
+    why: Steps the wall up to about 290 volts each side of a grounded centre tap.
+
+  RECT:
+    kind: rectifier
+    model: EZ81
+    pins: { plate1: rb, plate2: ra, cathode: res }
+    name: Rectifier tube (EZ81)
+    why: A 9-pin rectifier, softer than a 5AR4 and stiffer than a 5Y3, so the AC15 sags a little when it is pushed.
+
+  CR:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [res, gnd]
+    name: Reservoir capacitor
+    why: Charged by the rectifier sixty times a second, and drained by the amp in between.
+
+  CH:
+    kind: transformer
+    model: AC15-choke
+    pins: [res, bplus]
+    name: Filter choke (stand-in)
+    why: Smooths the supply for everything after it. In the AC15 even the output transformer is fed after the choke.
+
+  CS:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [bplus, gnd]
+    name: Smoothing capacitor
+    why: The main supply, about 315 volts, for the EL84s and the two filtered supplies.
+
+output: spk
+oversample: 3
