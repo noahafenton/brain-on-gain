@@ -175,3 +175,19 @@ def test_the_6v6_matches_its_datasheet():
     for i, (vp, vs, vg, plate, screen) in enumerate(points):
         assert (vp - got[f"p{i}"]) / SENSE == pytest.approx(plate, rel=.03), f"plate current at {vp} V, {vg} V"
         assert (vs - got[f"s{i}"]) / SENSE == pytest.approx(screen, rel=.26), f"screen current at {vp} V, {vg} V"
+
+
+def test_the_12ay7_matches_its_datasheet():
+    """Fitted, not from Koren's table, so held to the RCA datasheet's typical operation: 250 V, -4 V grid, 3 mA,
+    1750 µmho and 25k plate resistance."""
+    def current(vp, vg):
+        parts = {"IN": {"kind": "input", "pins": ["inp", "gnd"]}, "RIN": {"kind": "resistor", "value": 1e3, "pins": ["inp", "gnd"]},
+                 "VP": {"kind": "source", "value": vp, "pins": ["ps", "gnd"]}, "RP": {"kind": "resistor", "value": SENSE, "pins": ["ps", "p"]},
+                 "VG": {"kind": "source", "value": vg, "pins": ["g", "gnd"]},
+                 "V1": {"kind": "triode", "model": "12AY7", "pins": {"plate": "p", "grid": "g", "cathode": "gnd"}}}
+        got = operating(circuit.for_browser({"title": "12AY7 datasheet point", "parts": parts, "output": "inp"}))
+        return (vp - got["p"]) / SENSE
+    assert current(250, -4) == pytest.approx(3e-3, rel=.02)
+    gm = (current(250, -3.9) - current(250, -4.1)) / .2
+    rp = 10 / (current(255, -4) - current(245, -4))
+    assert gm == pytest.approx(1.75e-3, rel=.03) and rp == pytest.approx(25e3, rel=.05)

@@ -325,7 +325,7 @@ def test_the_lesson_list_marks_where_you_are_and_takes_you_anywhere(page, site):
     assert nav.locator("[aria-current=page]").inner_text().startswith("4")
     assert nav.locator("details[open]").count() == 1 and nav.locator("details[open]").get_attribute("data-module") == "3"
     assert "Soon" in nav.locator("details[data-module='3'] li.later").first.inner_text()  # not built yet: no link
-    assert page.evaluate("document.body.getBoundingClientRect().left + parseFloat(getComputedStyle(document.body).paddingLeft)") >= 300  # beside, not over
+    page.wait_for_function("parseFloat(getComputedStyle(document.body).paddingLeft) >= 300")  # beside, not over (once it has slid in)
     nav.locator("details[data-module='1'] summary").click()
     assert nav.locator("details[data-module='1'] a[href*='guitar-knobs'] .mark.done").count() == 1
     nav.locator("a[href*='lesson=fuzz']").click()

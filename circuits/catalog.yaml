@@ -190,6 +190,16 @@ triode:
       4: Heater
       5: Heater
       9: "Heater centre tap. Pins 4 and 5 joined, against pin 9, take 6.3 V; pins 4 and 5 alone take 12.6 V."
+  12AY7:
+    model: 12AY7
+    channels: 2
+    description: Twin triode, low gain, 9-pin (tweed Fender inputs)
+    package: noval
+    pins: { plate: [6, 1], grid: [7, 2], cathode: [8, 3] }
+    other:
+      4: Heater
+      5: Heater
+      9: "Heater centre tap. Pins 4 and 5 joined, against pin 9, take 6.3 V; pins 4 and 5 alone take 12.6 V."
   12AT7:
     model: 12AT7
     channels: 2
@@ -307,6 +317,12 @@ transformer:
   290AX:
     model: 290AX
     description: "Power transformer: 650 V centre tapped at 100 mA, 6.3 V and 5 V (Fender Champ)"
+  1750E:
+    model: 1750E
+    description: Output transformer, 8.5k centre tapped to 8 ohms, 15 W (Fender tweed Deluxe)
+  290BBX:
+    model: 290BBX
+    description: "Power transformer: 710 V centre tapped at 115 mA, 6.3 V and 5 V (Fender tweed Deluxe)"
   194A:
     model: 194A
     description: Filter choke, 4 H at 50 mA (Fender Deluxe Reverb)

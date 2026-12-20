@@ -1,0 +1,404 @@
+title: A tweed Fender Deluxe (5E3)
+about: >
+  The tweed Fender Deluxe, model 5E3: two channels on one 12AY7 sharing a cathode, their volume knobs wired straight
+  together, one tone knob, a 12AX7 gain stage and a cathodyne phase inverter, and a pair of 6V6s in push-pull sharing
+  one cathode resistor, with no negative feedback at all. A 5Y3GT and three filter stages run it from the wall. The
+  guitar is in the Normal channel; the Bright channel's inputs are empty. Values are Fender's, except the
+  electrolytics, which are today's 22 µF in place of 25, and the power tubes' cathode resistor, 270 ohms in place of
+  Fender's 250, the nearest value made today.
+
+parts:
+  IN:
+    kind: input
+    pins: [guitar, gnd]
+    name: Your guitar, in the Normal channel
+    why: The Normal channel's first input. The Bright channel sits beside it, empty.
+
+  RIN:
+    kind: resistor
+    value: 1M
+    pins: [guitar, gnd]
+    name: Input resistor (Normal)
+    why: The 1M your pickups see, and the grid's path to ground.
+
+  RN1:
+    kind: resistor
+    value: 68k
+    pins: [guitar, gn]
+    name: Grid stopper (Normal input 1)
+    why: With input 2's 68k beside it while input 2 is empty, keeps radio and oscillation out of the grid.
+
+  RN2:
+    kind: resistor
+    value: 68k
+    pins: [guitar, gn]
+    name: Grid stopper (Normal input 2)
+    why: Input 2's resistor, joined to input 1 by its jack's switch while nothing is plugged into it.
+
+  RB1:
+    kind: resistor
+    value: 68k
+    pins: [gb, gnd]
+    name: Grid stopper (Bright input 1)
+    why: >
+      The Bright channel's inputs are empty, and an empty input's jack grounds it, so its grid sits on these two 68k
+      to ground. Its half of the tube still runs, and that matters: it shares the cathode.
+
+  RB2:
+    kind: resistor
+    value: 68k
+    pins: [gb, gnd]
+    name: Grid stopper (Bright input 2)
+    why: The Bright channel's other input resistor, also to ground through its empty jack.
+
+  V1A:
+    kind: triode
+    model: 12AY7
+    pins: { plate: an, grid: gn, cathode: k1 }
+    name: Normal channel's first stage (half a 12AY7)
+    why: >
+      A 12AY7, with less than half a 12AX7's gain, so the first stage stays clean and the tweed's grit comes from
+      further on.
+
+  V1B:
+    kind: triode
+    model: 12AY7
+    pins: { plate: ab, grid: gb, cathode: k1 }
+    name: Bright channel's first stage (the other half)
+    why: The Bright channel's stage, sharing the Normal channel's cathode resistor and capacitor.
+
+  RK1:
+    kind: resistor
+    value: 820
+    pins: [k1, gnd]
+    name: Shared cathode resistor
+    why: >
+      Both halves' current flows through it, so it's half the usual value: each half sees about 1.6k, as if it had
+      its own.
+
+  CK1:
+    kind: capacitor
+    value: 22u
+    type: electrolytic
+    pins: [k1, gnd]
+    name: Shared cathode bypass capacitor
+    why: Holds the shared cathode still, for full gain from both halves.
+
+  RAN:
+    kind: resistor
+    value: 100k
+    pins: [b3, an]
+    name: Plate resistor (Normal)
+    why: The Normal stage's load.
+
+  RAB:
+    kind: resistor
+    value: 100k
+    pins: [b3, ab]
+    name: Plate resistor (Bright)
+    why: The Bright stage's load.
+
+  CN:
+    kind: capacitor
+    value: 100n
+    type: high voltage
+    pins: [an, vn]
+    name: Coupling capacitor (Normal)
+    why: Passes the Normal channel's signal to its volume knob.
+
+  CB:
+    kind: capacitor
+    value: 100n
+    type: high voltage
+    pins: [ab, vb]
+    name: Coupling capacitor (Bright)
+    why: Passes the Bright channel's signal to its volume knob.
+
+  VOLN:
+    kind: pot
+    value: 1M
+    taper: audio
+    position: 0.5
+    pins: [gnd, mix, vn]
+    name: Normal volume
+    why: >
+      Its wiper is wired straight to the Bright volume's wiper, with no mixing resistors. So each volume knob also
+      loads the other channel: turning the Bright volume changes how the Normal channel sounds.
+
+  VOLB:
+    kind: pot
+    value: 1M
+    taper: audio
+    position: 0.5
+    pins: [gnd, mix, vb]
+    name: Bright volume
+    why: >
+      With nothing plugged into the Bright channel, its knob is just a resistor from the mixing point to ground, and
+      turning it down drags the Normal channel down with it. Players use that: the Bright volume becomes a second
+      knob for the Normal channel.
+
+  CTB:
+    kind: capacitor
+    value: 500p
+    type: silver mica
+    pins: [vb, tt]
+    name: Bright capacitor (to the tone knob)
+    why: >
+      Lets treble from the top of the Bright volume through to the tone knob's top end. With the tone up, that's a
+      path for treble around the volume knobs.
+
+  TONE:
+    kind: pot
+    value: 1M
+    taper: audio
+    position: 0.5
+    pins: [tb, mix, tt]
+    name: Tone knob
+    why: >
+      Its wiper sits on the mixing point. Turned up, it joins the mixing point to the 500 pF cap, and treble from the
+      Bright channel's side leaks in. Turned down, it joins it to the 4.7 nF cap to ground, which drains treble away.
+      One knob, two jobs.
+
+  CTG:
+    kind: capacitor
+    value: 4.7n
+    type: high voltage
+    pins: [tb, gnd]
+    name: Treble-cut capacitor (tone knob to ground)
+    why: The tone knob's bottom end, to ground. Turned down, the knob drains treble through it.
+
+  V2A:
+    kind: triode
+    model: 12AX7
+    pins: { plate: a2, grid: mix, cathode: k2 }
+    name: Second gain stage (half a 12AX7)
+    why: The mixed channels' gain stage. Turned up, this is where the tweed Deluxe starts to break up.
+
+  RK2:
+    kind: resistor
+    value: 1.5k
+    pins: [k2, gnd]
+    name: Cathode resistor (second stage)
+    why: Biases the second stage, about 1.2 volts.
+
+  CK2:
+    kind: capacitor
+    value: 22u
+    type: electrolytic
+    pins: [k2, gnd]
+    name: Cathode bypass capacitor (second stage)
+    why: Full gain from the second stage.
+
+  RA2:
+    kind: resistor
+    value: 100k
+    pins: [b3, a2]
+    name: Plate resistor (second stage)
+    why: The second stage's load.
+
+  CPI:
+    kind: capacitor
+    value: 22n
+    type: high voltage
+    pins: [a2, gp]
+    name: Coupling capacitor (to the phase inverter)
+    why: Passes the signal to the phase inverter's grid.
+
+  V2B:
+    kind: triode
+    model: 12AX7
+    pins: { plate: pa, grid: gp, cathode: kp }
+    name: Phase inverter (the other half of the 12AX7)
+    why: >
+      A cathodyne, or split-load, phase inverter: one triode with equal resistors on its plate and its cathode. The
+      same current flows through both, so the plate swings down exactly as far as the cathode swings up: two opposite
+      copies from one tube, each the same size as what came in.
+
+  RPP:
+    kind: resistor
+    value: 56k
+    pins: [b3, pa]
+    name: Plate load (phase inverter)
+    why: One of the two equal loads. The plate's copy of the signal is the upside-down one.
+
+  RPK:
+    kind: resistor
+    value: 1.5k
+    pins: [kp, kt]
+    name: Bias resistor (phase inverter)
+    why: Sets the phase inverter's bias, between the cathode and the grid leak's end.
+
+  RPT:
+    kind: resistor
+    value: 56k
+    pins: [kt, gnd]
+    name: Cathode load (phase inverter)
+    why: The other equal load. The cathode's copy is the right way up.
+
+  RPG:
+    kind: resistor
+    value: 1M
+    pins: [gp, kt]
+    name: Grid leak (phase inverter)
+    why: >
+      Goes to the bottom of the bias resistor, not to ground, so the grid sits just below the cathode's 40-odd volts,
+      and the signal lifts both ends of it together: hardly any current flows through it, so it barely loads the
+      stage before.
+
+  CPA:
+    kind: capacitor
+    value: 100n
+    type: high voltage
+    pins: [pa, ga]
+    name: Coupling capacitor (to the first power tube)
+    why: The upside-down copy, to the first 6V6's grid.
+
+  CPB:
+    kind: capacitor
+    value: 100n
+    type: high voltage
+    pins: [kp, gbb]
+    name: Coupling capacitor (to the second power tube)
+    why: The upright copy, to the second 6V6's grid.
+
+  RGA:
+    kind: resistor
+    value: 220k
+    pins: [ga, gnd]
+    name: Grid leak (first power tube)
+    why: Holds the first 6V6's grid at 0 volts; the shared cathode resistor sets the bias.
+
+  RGB:
+    kind: resistor
+    value: 220k
+    pins: [gbb, gnd]
+    name: Grid leak (second power tube)
+    why: The same for the second 6V6.
+
+  RSA:
+    kind: resistor
+    value: 1.5k
+    pins: [ga, sa]
+    name: Grid stopper (first power tube)
+    why: Keeps the power tube from oscillating at radio frequencies.
+
+  RSB:
+    kind: resistor
+    value: 1.5k
+    pins: [gbb, sb]
+    name: Grid stopper (second power tube)
+    why: The same for the second.
+
+  V3:
+    kind: pentode
+    model: 6V6GT
+    pins: { plate: a5, screen: b2, grid: sa, cathode: kc }
+    name: First power tube (6V6GT)
+    why: One half of the push-pull pair, sharing its cathode with the other.
+
+  V4:
+    kind: pentode
+    model: 6V6GT
+    pins: { plate: a6, screen: b2, grid: sb, cathode: kc }
+    name: Second power tube (6V6GT)
+    why: The other half. Each pulls the transformer its own way, in turn.
+
+  RKC:
+    kind: resistor
+    value: 270
+    type: 5 W
+    pins: [kc, gnd]
+    name: Shared cathode resistor (power tubes)
+    why: >
+      Both 6V6s' current, about 80 mA, lifts the cathode about 20 volts: cathode bias for the pair, as in the Champ,
+      but shared. Fender used 250 ohms; 270 is the nearest made today.
+
+  CKC:
+    kind: capacitor
+    value: 22u
+    type: electrolytic
+    pins: [kc, gnd]
+    name: Shared cathode bypass capacitor (power tubes)
+    why: Holds the shared cathode steady, until the tubes are pushed hard enough to move it.
+
+  OT:
+    kind: transformer
+    model: 1750E
+    pins: [a5, bplus, bplus, a6, spk, gnd]
+    name: Output transformer (Hammond 1750E)
+    why: Each 6V6 drives half the primary, from the centre tap at B+1. It matches the 8 ohm speaker to the pair.
+
+  SPK:
+    kind: resistor
+    value: 8
+    pins: [spk, gnd]
+    name: The speaker (stand-in)
+    stand_in: An 8 ohm speaker
+    why: The Deluxe's 12 inch speaker, as the resistor the transformer expects. There's no feedback from it.
+
+  WALL:
+    kind: mains
+    value: 120
+    pins: [line, gnd]
+    name: The wall socket
+    why: 120 volts AC, 60 times a second.
+
+  PT:
+    kind: transformer
+    model: 290BBX
+    windings: [primary, high1, high2]
+    pins: [line, gnd, ra, gnd, gnd, rb]
+    name: Power transformer (Hammond 290BBX)
+    why: Steps the wall up to about 370 volts each side of a grounded centre tap. Its heater windings aren't drawn.
+
+  RECT:
+    kind: rectifier
+    model: 5Y3GT
+    pins: { plate1: rb, plate2: ra, cathode: bplus }
+    name: Rectifier tube (5Y3GT)
+    why: >
+      The soft rectifier again. A class AB pair draws much more current when it's played hard, so here the 5Y3 sags a
+      lot more than in the Champ.
+
+  CF1:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [bplus, gnd]
+    name: First filter capacitor
+    why: The reservoir, feeding the output transformer's centre tap.
+
+  RD1:
+    kind: resistor
+    value: 4.7k
+    type: 2 W
+    pins: [bplus, b2]
+    name: Dropping resistor (to the screens)
+    why: Feeds both 6V6s' screens. When they draw more, it drops more, and the screens sag first.
+
+  CF2:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [b2, gnd]
+    name: Filter capacitor (screens)
+    why: Holds the screens steady.
+
+  RD2:
+    kind: resistor
+    value: 22k
+    type: 2 W
+    pins: [b2, b3]
+    name: Dropping resistor (to the preamp)
+    why: Drops the supply for the preamp and phase inverter, and filters it again.
+
+  CF3:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [b3, gnd]
+    name: Filter capacitor (preamp)
+    why: The quietest point in the supply, for both 12AY7 halves, the 12AX7 and the phase inverter.
+
+output: spk
+oversample: 3

@@ -114,6 +114,21 @@ triode:
     ccg: 2.3e-12
     cgp: 2.4e-12
     ccp: 0.9e-12
+  12AY7:
+    about: >
+      A low-gain twin triode, a gentler first stage than a 12AX7: Fender's choice for the tweed Deluxe and Bassman
+      inputs. Not in Koren's table: these numbers are fitted to the same equations from the RCA datasheet's typical
+      operation (250 V plate, -4 V grid: 3 mA, µ 44, 25k plate resistance, 1750 µmho), which they match within 1%.
+      tests/test_tubes.py checks the fit.
+    ccg: 1.3e-12
+    ccp: 6.0e-13
+    cgp: 1.3e-12
+    ex: 1.317
+    kg1: 1682
+    kp: 383.9
+    kvb: 9000
+    mu: 43.66
+    rgi: 2000
   12AT7:
     about: A medium-gain twin triode, often the phase inverter or reverb driver. Also ECC81.
     mu: 60
@@ -336,6 +351,33 @@ transformer:
       primary: { turns: 1, ohms: 5 }
       high1: { turns: 2.84375, ohms: 120 }
       high2: { turns: 2.84375, ohms: 120 }
+      heater: { turns: 0.055125, ohms: 0.12 }
+      rectifier: { turns: 0.04375, ohms: 0.2 }
+  1750E:
+    about: >
+      Hammond's replacement output transformer for the tweed Deluxe (5E3) and Princeton Reverb: 8500 ohms plate to
+      plate, centre tapped, to an 8 ohm speaker, 15 W, for a pair of 6V6s. From Hammond's drawing: 150 ohms each half
+      of the primary, 0.45 ohms secondary and 24 H across the whole primary (1 kHz). The drawing's leakage figure is
+      printed too unclearly to use, so the coupling is the 1750H's, a transformer of the same family: a fair guess
+      at its top end, not a measurement.
+    henries: 24
+    coupling: 0.999684
+    windings:
+      plate1: { turns: 0.5, ohms: 150 }
+      plate2: { turns: 0.5, ohms: 150 }
+      speaker: { turns: 0.0306786, ohms: 0.45 }
+  290BBX:
+    about: >
+      Hammond's replacement power transformer for the tweed Deluxe (5E3), standing in for Fender's Triad 6452. Hammond
+      rates it 120 V in; 710 V centre tapped at 115 mA; 6.3 V at 1.65 A for the heaters and 5 V at 2 A for a rectifier
+      tube. As with the 290BX, only those full-load ratings are published, so the turns are 5% above them and the
+      resistances and coupling are typical for a transformer this size: a fair guess at its sag, not a measurement.
+    henries: 7
+    coupling: 0.997
+    windings:
+      primary: { turns: 1, ohms: 4 }
+      high1: { turns: 3.10625, ohms: 110 }
+      high2: { turns: 3.10625, ohms: 110 }
       heater: { turns: 0.055125, ohms: 0.12 }
       rectifier: { turns: 0.04375, ohms: 0.2 }
   194A:
