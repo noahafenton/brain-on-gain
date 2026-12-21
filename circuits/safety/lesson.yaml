@@ -111,6 +111,40 @@ steps:
           0.5 * CC3 * when("b3", 6) ^ 2 + 0.5 * CD4 * when("b4", 6) ^ 2|n} joules. It isn't the energy that kills, it's the
           current it can push through you; but it's plenty to keep pushing while your muscles lock on.
 
+    deeper:
+      - title: The charge stays; the voltages share it
+        text: >
+          A capacitor holds a charge Q = C × V, and the energy it took to put it there:
+
+          = W = ½ C V²
+
+          Just after the plug comes out, the capacitors sit at different voltages: A and B at
+          {when("bplus", 1.05)|volts} (the choke between them is only 150 ohms, so they move together), C at
+          {when("b3", 1.05)|volts} and D at {when("b4", 1.05)|volts}. With nothing drawing current, charge can only move
+          from one capacitor to another through the dropping resistors; it can't leave. So they end up at one voltage,
+          the total charge over the total capacitance:
+
+          = V = (C A V A + C B V B + C C V C + C D V D) ÷ (C A + C B + C C + C D)
+
+          That works out to {((CA1 + CA2 + CB2) * when("bplus", 1.05) + CC3 * when("b3", 1.05) + CD4 * when("b4", 1.05)) / (CA1 + CA2 + CB2 + CC3 + CD4)|volts},
+          which is where the scope's lines meet. The energy doesn't make the trip quite whole: the charge warms the
+          dropping resistors on its way, so {0.5 * (CA1 + CA2 + CB2) * when("bplus", 1.05) ^ 2 + 0.5 * CC3 * when("b3", 1.05) ^ 2 + 0.5 * CD4 * when("b4", 1.05) ^ 2|n}
+          joules becomes {0.5 * (CA1 + CA2 + CB2 + CC3 + CD4) * when("b4", 6) ^ 2|n}. Very little is lost, because the
+          voltages started close together. Now they're all at one voltage, each holds energy in proportion to its
+          capacitance, so A, with 32 of the 80 µF, holds the most.
+        table:
+          head: [Point, Capacitance, Holds, Energy (joules)]
+          rows:
+            - [A, '{(CA1 + CA2)|farads}', '{when("bplus", 6)|volts}', '{0.5 * (CA1 + CA2) * when("bplus", 6) ^ 2|n}']
+            - [B, '{CB2|farads}', '{when("b2", 6)|volts}', '{0.5 * CB2 * when("b2", 6) ^ 2|n}']
+            - [C, '{CC3|farads}', '{when("b3", 6)|volts}', '{0.5 * CC3 * when("b3", 6) ^ 2|n}']
+            - [D, '{CD4|farads}', '{when("b4", 6)|volts}', '{0.5 * CD4 * when("b4", 6) ^ 2|n}']
+        checks:
+          - claim: ((CA1 + CA2 + CB2) * when("bplus", 1.05) + CC3 * when("b3", 1.05) + CD4 * when("b4", 1.05)) / (CA1 + CA2 + CB2 + CC3 + CD4)
+            sim: when("b4", 6)
+            agree: 0.01
+        sources: [rdh-capacitors]
+
   - id: bleeder
     nav: Bleeder
     title: A bleeder resistor drains it on its own
@@ -154,6 +188,41 @@ steps:
         {check|n}. Close, because the dropping resistors and choke are small next to 220k, so all five capacitors drain
         almost as one. Over half a minute, either way: long enough to forget about.
 
+    deeper:
+      - title: Five time constants
+        text: >
+          Through a resistor, a capacitor's current is its voltage over the resistance, so it drains fastest at the
+          start and slows as the voltage falls. The voltage t seconds in is
+
+          = V = V₀ × e^(−t ÷ RC)
+
+          In each time constant, RC, it falls to 1 ÷ e, 36.8%, of where it was. After five it's down to e⁻⁵,
+          {exp(-5)|pct} of where it started, which is where the rule of thumb that a capacitor is drained after 5 RC
+          comes from. That rule is about circuits settling, not fingers: from {when("bplus", 1)|volts}, five time
+          constants still leaves {when("bplus", 1) * exp(-5)|volts}. Getting below 5 volts takes RC × ln(V₀ ÷ 5),
+          {RBL * (CA1 + CA2 + CB2 + CC3 + CD4) * ln(when("bplus", 1) / 5)|n} seconds with {RBL|ohms}.
+
+          Choosing a bleeder trades the two things in the table: a smaller one drains faster, and burns V² ÷ R the whole
+          time the amp is on. With 220k, the formula puts A at {when("bplus", 1) * exp(-44 / (220000 * (CA1 + CA2 + CB2 + CC3 + CD4)))|volts}
+          after 44 seconds, and the simulation at {when("bplus", 45)|volts}: close, but not the same, because C and D
+          drain into A through the dropping resistors rather than all at once.
+        table:
+          head: [Bleeder, Time constant (s), 5 RC (s), Burns at 420 V (W)]
+          rows:
+            - [470k, '{470000 * (CA1 + CA2 + CB2 + CC3 + CD4)|n}', '{5 * 470000 * (CA1 + CA2 + CB2 + CC3 + CD4)|n}', '{420 ^ 2 / 470000|n}']
+            - [220k, '{220000 * (CA1 + CA2 + CB2 + CC3 + CD4)|n}', '{5 * 220000 * (CA1 + CA2 + CB2 + CC3 + CD4)|n}', '{420 ^ 2 / 220000|n}']
+            - [100k, '{100000 * (CA1 + CA2 + CB2 + CC3 + CD4)|n}', '{5 * 100000 * (CA1 + CA2 + CB2 + CC3 + CD4)|n}', '{420 ^ 2 / 100000|n}']
+        checks:
+          - set: { RBL: 220k }
+            claim: when("bplus", 1) * exp(-44 / (RBL * (CA1 + CA2 + CB2 + CC3 + CD4)))
+            sim: when("bplus", 45)
+            agree: 0.05
+          - set: { RBL: 100k }
+            claim: when("bplus", 1) * exp(-10 / (RBL * (CA1 + CA2 + CB2 + CC3 + CD4)))
+            sim: when("bplus", 11)
+            agree: 0.05
+        sources: [rdh-capacitors, rdh-bleeder]
+
   - id: discharge
     nav: Drain it
     title: Drain it yourself, with the right tool
@@ -185,6 +254,29 @@ steps:
           {when("bplus", 1.99) ^ 2 / RDIS|n} watts. That falls away within seconds, and the whole charge is only a few
           joules, so a 5 watt part shrugs it off. The screwdriver's ohm or so lets {when("bplus", 1.99, "compare")|n}
           amps flow, for a few millionths of a second: that's the bang.
+
+    deeper:
+      - title: Two speeds of draining
+        text: >
+          The tool and the capacitors at A and B make one RC: CA1 and CA2, and CB2 behind the choke's 150 ohms.
+          That's {RDIS|ohms} × {(CA1 + CA2 + CB2)|farads}, a time constant of {RDIS * (CA1 + CA2 + CB2)|n} seconds. If
+          they were alone, A would fall from {when("bplus", 1.99)|volts} to
+          {when("bplus", 1.99) * exp(-1 / (RDIS * (CA1 + CA2 + CB2)))|volts} in the first second. The real supply is
+          still at {when("bplus", 3)|volts}: C and D are full, and push their charge back into A through the 10k
+          dropping resistors as fast as those let them. So the voltage falls at two speeds, fast while A and B empty
+          into the tool, then slowly as C and D empty through the resistors behind it. That slow tail is why you clip
+          onto each capacitor in turn.
+
+          The screwdriver, an ohm in the model, has a time constant of 1 × {(CA1 + CA2 + CB2)|farads}:
+          {(CA1 + CA2 + CB2) * 1e6|n} millionths of a second, against the tool's
+          {RDIS * (CA1 + CA2 + CB2)|n} seconds. The {0.5 * (CA1 + CA2 + CB2) * when("bplus", 1.99) ^ 2|n} joules at A and
+          B leave in a few of those, at a peak of V² ÷ R, {when("bplus", 1.99) ^ 2 / 1000|n} kilowatts. That's the bang.
+        checks:
+          - set: { RD1: 1G }
+            claim: when("bplus", 1.99) * exp(-1 / (RDIS * (CA1 + CA2 + CB2)))
+            sim: when("bplus", 3)
+            agree: 0.01
+        sources: [rdh-capacitors]
 
   - id: habits
     nav: Habits
@@ -223,6 +315,48 @@ steps:
           Your body's resistance from hand to hand is mostly your skin. Dry, it can be 100k or more, letting
           {avg("b4") / 100000 * 1000|n} mA through at D's voltage: enough to make you jump. Wet, or through a cut, it
           can be closer to 1k, and {avg("bplus") / 1000 * 1000|n} mA at A: far past what it takes to stop a heart.
+
+
+    deeper:
+      - title: What the current does
+        text: >
+          It's the current through you that does the harm, and OSHA's guide to electrical hazards lists what each level
+          does, flowing from hand to foot for one second. Its figures come from W. B. Kouwenhoven's 1968 monograph for
+          the Instrument Society of America. The guide also says the harm depends on the current's path, how long it
+          flows and its frequency, so a capacitor's direct current, by another path or for longer, won't match the
+          table exactly. Read it as a guide to the size of the danger, not a safe margin.
+        table:
+          head: [Current, "What it does (OSHA's table, paraphrased)"]
+          rows:
+            - [Below 1 mA, Usually not felt]
+            - [5 mA, A disturbing shock that most people can still let go of]
+            - [6 to 25 mA (women), Painful shock and loss of muscle control]
+            - [9 to 30 mA (men), "The let-go range: you can't let go, though the shock may throw you clear"]
+            - [50 to 150 mA, "Extreme pain, breathing stops, death possible"]
+            - ["1,000 to 4,300 mA", "The heart's rhythmic pumping stops; death likely"]
+        sources: [osha-3075]
+      - title: Ohm's law at each point
+        text: >
+          The current is the voltage over the resistance of the path through you:
+
+          = I = V ÷ R
+
+          So the useful question at each point is how much resistance it takes to keep the current under the 50 mA
+          where OSHA's table starts to list death as possible. Any path through you with less resistance than this
+          column is in that range.
+        table:
+          head: [Point, Voltage, Under 50 mA needs more than]
+          rows:
+            - [A, '{avg("bplus")|volts}', '{avg("bplus") / 0.05|ohms}']
+            - [B, '{avg("b2")|volts}', '{avg("b2") / 0.05|ohms}']
+            - [C, '{avg("b3")|volts}', '{avg("b3") / 0.05|ohms}']
+            - [D, '{avg("b4")|volts}', '{avg("b4") / 0.05|ohms}']
+        sources: [osha-3075]
+
+sources:
+  rdh-capacitors: "F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 4, section 4, capacitance (pages 135 to 137): the energy stored in a capacitor, and its charge and discharge through a resistor"
+  rdh-bleeder: "F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), glossary, page 1398, 'Bleeder resistor'"
+  osha-3075: "OSHA, Controlling Electrical Hazards, publication 3075 (2002, revised), page 7, 'Effects of Electric Current in the Human Body', after W. B. Kouwenhoven, 'Human Safety and Electric Shock' (Instrument Society of America, 1968)"
 
 drawing:
   size: [1110, 520]
