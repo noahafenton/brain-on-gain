@@ -73,6 +73,54 @@ steps:
           For a resistor and a capacitor, the corner is f = 1 ÷ (2π × R × C). It's the pitch where the capacitor's
           opposition to current, its <b>reactance</b>, equals the resistance. Below it the resistor wins; above it
           the capacitor does.
+    deeper:
+      - title: Why 3 dB, and why 71%
+        text: >
+          The Radiotron Designer's Handbook treats this filter as a voltage divider with one arm that isn't a
+          resistor. The capacitor's voltage and the resistor's are a quarter of a cycle out of step, so they add
+          like the sides of a right-angled triangle, not like two numbers. That gives
+
+          = out ÷ in = 1 ÷ √(1 + (f ÷ f<sub>c</sub>)<sup>2</sup>)
+
+          At the corner the reactance equals the resistance, so out ÷ in = 1 ÷ √2 = {1 / sqrt(2)|n}. The handbook calls
+          that practically 3 dB. More exactly, it's {-db(1 / sqrt(2))|n} dB down. It's also where the power falls to half,
+          because power goes as voltage squared and (1 ÷ √2)<sup>2</sup> is ½. The handbook's chapter on decibels
+          counts power as 10 × log<sub>10</sub> of a ratio, works a doubling out to {10 * log10(2)|n} dB, and allows
+          20 × log<sub>10</sub> for voltages only when both sit across the same resistance. Here they do, so the −3 dB
+          point is the half-power point.
+
+          One detail: R2 also hangs across C1, through C2, like the next thing in a chain would. C1 then sees R1 ∥ R2 =
+          {par(R1, R2)|ohms}, the low pitches come through at {(R2 / (R1 + R2))|pct} rather than 100%, and the corner moves to
+          1 ÷ (2π × (R1 ∥ R2) × C1) = {(1 / (2 * pi * par(R1, R2) * C1))|hz}, {(1 / (2 * pi * par(R1, R2) * C1)) * 2 * pi * R1 * C1 - 1|pct} higher than from R1 alone. With that
+          in, the formula matches the simulator at every pitch:
+        table:
+          head: [Pitch, '', Formula, Simulated, Below the low pitches]
+          rows:
+            - ['Half the corner', '{0.5 * (1 / (2 * pi * par(R1, R2) * C1))|hz}', '{(R2 / (R1 + R2)) / sqrt(1 + 0.5 * 0.5)|pct}', '{ratio(0.5 * (1 / (2 * pi * par(R1, R2) * C1)))|pct}', '{db(ratio(0.5 * (1 / (2 * pi * par(R1, R2) * C1))) / (R2 / (R1 + R2)))|db}']
+            - ['The corner', '{1 * (1 / (2 * pi * par(R1, R2) * C1))|hz}', '{(R2 / (R1 + R2)) / sqrt(1 + 1 * 1)|pct}', '{ratio(1 * (1 / (2 * pi * par(R1, R2) * C1)))|pct}', '{db(ratio(1 * (1 / (2 * pi * par(R1, R2) * C1))) / (R2 / (R1 + R2)))|db}']
+            - ['Twice the corner', '{2 * (1 / (2 * pi * par(R1, R2) * C1))|hz}', '{(R2 / (R1 + R2)) / sqrt(1 + 2 * 2)|pct}', '{ratio(2 * (1 / (2 * pi * par(R1, R2) * C1)))|pct}', '{db(ratio(2 * (1 / (2 * pi * par(R1, R2) * C1))) / (R2 / (R1 + R2)))|db}']
+            - ['Ten times the corner', '{10 * (1 / (2 * pi * par(R1, R2) * C1))|hz}', '{(R2 / (R1 + R2)) / sqrt(1 + 10 * 10)|pct}', '{ratio(10 * (1 / (2 * pi * par(R1, R2) * C1)))|pct}', '{db(ratio(10 * (1 / (2 * pi * par(R1, R2) * C1))) / (R2 / (R1 + R2)))|db}']
+        checks:
+          - claim: (R2 / (R1 + R2)) / sqrt(1 + 0.5 * 0.5)
+            sim: ratio(0.5 * (1 / (2 * pi * par(R1, R2) * C1)))
+            agree: 0.005
+          - claim: (R2 / (R1 + R2)) / sqrt(2)
+            sim: ratio((1 / (2 * pi * par(R1, R2) * C1)))
+            agree: 0.005
+          - claim: (R2 / (R1 + R2)) / sqrt(1 + 2 * 2)
+            sim: ratio(2 * (1 / (2 * pi * par(R1, R2) * C1)))
+            agree: 0.005
+          - claim: (R2 / (R1 + R2)) / sqrt(1 + 10 * 10)
+            sim: ratio(10 * (1 / (2 * pi * par(R1, R2) * C1)))
+            agree: 0.005
+          - claim: (1 / (2 * pi * par(R1, R2) * C1))
+            sim: corner()
+            agree: 0.01
+          - set: { R1: 100k, C1: 1n }
+            claim: (R2 / (R1 + R2)) / sqrt(2)
+            sim: ratio((1 / (2 * pi * par(R1, R2) * C1)))
+            agree: 0.005
+        sources: [rdh-filters, rdh-decibels]
     predict:
       ask: With R1 at {R1|ohms} and C1 at {C1|farads}, where's the corner?
       answer: 1 / (2 * pi * R1 * C1)
@@ -98,6 +146,39 @@ steps:
           Far above the corner, each doubling of pitch halves the capacitor's reactance, so half as much voltage gets
           through. Half the voltage is about −6 dB, so a single resistor and capacitor cut at <b>6 dB per octave</b>,
           or 20 dB per decade. Engineers call it a <b>first-order</b> filter.
+    deeper:
+      - title: Straight lines, and the 3 dB they miss
+        text: >
+          Well above the corner, the 1 in 1 ÷ √(1 + (f ÷ f<sub>c</sub>)<sup>2</sup>) hardly matters and out ÷ in is
+          close to f<sub>c</sub> ÷ f. Ten times the pitch, a tenth of the voltage: 20 × log<sub>10</sub>(10) =
+          {20 * log10(10)|dbabs} per decade. Twice the pitch, half the voltage: {20 * log10(2)|dbabs} per octave. On
+          log–log axes that's a straight line, and here the decade from {10 * (1 / (2 * pi * par(R1, R2) * C1))|hz} to {100 * (1 / (2 * pi * par(R1, R2) * C1))|hz} falls
+          {gain(10 * (1 / (2 * pi * par(R1, R2) * C1))) - gain(100 * (1 / (2 * pi * par(R1, R2) * C1)))|dbabs}.
+
+          The Radiotron Designer's Handbook draws the same curve against two straight lines: flat up to the corner,
+          then falling at 6 dB per octave, 20 dB per decade, and notes that the lines are sometimes used in place of
+          the curve. It puts their worst error at 3 dB. That's at the corner, where the lines meet but the real curve is
+          {-db(ratio((1 / (2 * pi * par(R1, R2) * C1))) / (R2 / (R1 + R2)))|dbabs} down. An octave either side, the error is {10 * log10(1.25)|dbabs}: at half the corner
+          the curve is that far below the flat line, and at twice the corner it's {-db(ratio(2 * (1 / (2 * pi * par(R1, R2) * C1))) / (R2 / (R1 + R2)))|dbabs} down
+          against the sloping line's {20 * log10(2)|dbabs}. Past a decade away the lines are within
+          {10 * log10(1.01)|n} dB.
+
+          The handbook also gives the other half of the story, the phase: at the corner the output is 45° out of
+          step with the input.
+        checks:
+          - claim: 10 * log10((1 + 100 * 100) / (1 + 10 * 10))
+            sim: gain(10 * (1 / (2 * pi * par(R1, R2) * C1))) - gain(100 * (1 / (2 * pi * par(R1, R2) * C1)))
+            agree: 0.005
+          - claim: 10 * log10(2)
+            sim: -db(ratio((1 / (2 * pi * par(R1, R2) * C1))) / (R2 / (R1 + R2)))
+            agree: 0.01
+          - claim: 10 * log10(1.25)
+            sim: -db(ratio(0.5 * (1 / (2 * pi * par(R1, R2) * C1))) / (R2 / (R1 + R2)))
+            agree: 0.01
+          - claim: 20 * log10(2) + 10 * log10(1.25)
+            sim: -db(ratio(2 * (1 / (2 * pi * par(R1, R2) * C1))) / (R2 / (R1 + R2)))
+            agree: 0.005
+        sources: [rdh-filters]
     predict:
       ask: How many dB lower should 16 kHz be than 8 kHz? (Half the voltage, in decibels.)
       answer: 20 * log10(2)
@@ -124,6 +205,77 @@ steps:
           Two stages make a <b>second-order</b> filter: 12 dB per octave. The pickup and cable in lessons 1 and 2 were
           second-order too, which is why their treble fell away so fast above the peak. The second stage also loads
           the first a little, so the corners don't sit exactly where each one's formula says.
+    deeper:
+      - title: Q, the number that sets a second-order curve's shape
+        text: >
+          Two stages give a curve with a squared term in it. Write a = R1 × C1, b = R3 × C3 and c = R1 × C3 (C3
+          charging through R1 too: that's the loading). Then the output is
+
+          = out ÷ in = 1 ÷ (1 + jω(a + b + c) − ω<sup>2</sup>ab),  with ω = 2πf
+
+          and any curve of this kind has two numbers that describe it: a natural pitch,
+          f<sub>0</sub> = 1 ÷ (2π√(ab)), and a <b>Q</b> = √(ab) ÷ (a + b + c). At f<sub>0</sub> the squared term cancels the 1, and what's
+          left is out ÷ in = Q. It's the same Q the Radiotron Designer's Handbook gives for a coil and capacitor at
+          resonance, where the voltage across the capacitor is Q times what's applied.
+
+          For two equal stages, as in this step, a, b and c are all {(R1 * C1) * 1000|n} ms, so f<sub>0</sub> is
+          one stage's corner, {(1 / (2 * pi * R1 * C1))|hz}, and Q = ⅓: the output there is {db(1 / 3)|db}. A single stage is only
+          {-db(1 / sqrt(2))|dbabs} down there, so two stages cost more than twice the decibels, as the handbook notes. Without the c
+          term, two stages kept apart (say by a buffer between them) would cost exactly twice: {2 * db(1 / sqrt(2))|db}. The
+          −3 dB point of two equal stages sits where ω<sup>4</sup>a<sup>4</sup> + 7ω<sup>2</sup>a<sup>2</sup> = 1, at
+          {sqrt((sqrt(53) - 7) / 2) * (1 / (2 * pi * R1 * C1))|hz}, {sqrt((sqrt(53) - 7) / 2)|pct} of one stage's corner.
+
+          Bigger R3 and smaller C3, keeping their product, shrink c and push Q up, but never to ½: √(ab) is at most
+          the average of a and b, so Q stays below ½ however the parts are chosen.
+        table:
+          head: [R3 ÷ R1, R3 and C3, Q, Level at f<sub>0</sub>]
+          rows:
+            - ['1', '{R1 * 1|ohms} and {C1 / 1|farads}', '{1 / (2 + 1 / 1)|n}', '{db(1 / (2 + 1 / 1))|db}']
+            - ['10', '{R1 * 10|ohms} and {C1 / 10|farads}', '{1 / (2 + 1 / 10)|n}', '{db(1 / (2 + 1 / 10))|db}']
+            - ['100', '{R1 * 100|ohms} and {C1 / 100|farads}', '{1 / (2 + 1 / 100)|n}', '{db(1 / (2 + 1 / 100))|db}']
+        checks:
+          - set: { R3: 10k, C3: 100n, R2: 1e12 }
+            claim: 1 / 3
+            sim: ratio((1 / (2 * pi * R1 * C1)))
+            agree: 0.005
+          - set: { R3: 100k, C3: 10n, R2: 1e12 }
+            claim: 1 / (2 + 1 / 10)
+            sim: ratio((1 / (2 * pi * R1 * C1)))
+            agree: 0.005
+          - set: { R3: 1M, C3: 1n, R2: 1e12 }
+            claim: 1 / (2 + 1 / 100)
+            sim: ratio((1 / (2 * pi * R1 * C1)))
+            agree: 0.005
+          - set: { R3: 10k, C3: 100n, R2: 1e12 }
+            claim: 1 / sqrt(2)
+            sim: ratio(sqrt((sqrt(53) - 7) / 2) * (1 / (2 * pi * R1 * C1)))
+            agree: 0.005
+          - claim: db(1 / 3)
+            sim: gain((1 / (2 * pi * R1 * C1)))
+            agree: 0.01
+        sources: [rdh-resonance, rdh-filters]
+      - title: Where peaking starts
+        text: >
+          Above Q = ½ the two corners of a second-order curve stop being separate pitches, and the curve bends more
+          sharply at the knee. At Q = 1 ÷ √2 = {1 / sqrt(2)|n} it's as wide and flat as it can be without rising
+          anywhere. The Radiotron Designer's Handbook calls that <b>maximal flatness</b>. Above it, the curve rises to a
+          peak before falling:
+
+          = peak = Q ÷ √(1 − 1 ÷ (4Q<sup>2</sup>)),  at  f<sub>0</sub> × √(1 − 1 ÷ (2Q<sup>2</sup>))
+
+          Resistors and capacitors alone stay below Q = ½, as above. Getting past 1 ÷ √2 takes a coil (the pickup and
+          cable in lessons 1 and 2 peaked this way) or feedback. The handbook works the feedback case for two equal
+          amplifier stages, each rolling off like one resistor and capacitor. It notes that the maximally flat pair
+          overshoots a sudden step by 4.3%, which is what a second-order curve does at that Q:
+          e<sup>−π ÷ √(4Q<sup>2</sup> − 1)</sup> = {exp(-pi)|pct}. Feeding back enough to cut the gain by a factor F
+          works out to Q = √F ÷ 2, and the handbook's table gives the F for each shape:
+        table:
+          head: [Handbook's shape, F, Q = √F ÷ 2, Peak from the formula]
+          rows:
+            - ['Maximal flatness', '2', '{sqrt(2) / 2|n}', '{db(sqrt(2) / 2 / sqrt(1 - 1 / (4 * 2 / 4)))|db}']
+            - ['1 dB rise', '3.7', '{sqrt(3.7) / 2|n}', '{db(sqrt(3.7) / 2 / sqrt(1 - 1 / (4 * 3.7 / 4)))|db}']
+            - ['3 dB rise', '6.8', '{sqrt(6.8) / 2|n}', '{db(sqrt(6.8) / 2 / sqrt(1 - 1 / (4 * 6.8 / 4)))|db}']
+        sources: [rdh-flatness]
     predict:
       ask: With two stages, how many dB lower should 16 kHz be than 8 kHz?
       answer: 2 * 20 * log10(2)
@@ -169,6 +321,12 @@ steps:
       this before or after their clipping.
     now: The bass cut starts around {bass()|hz} and the treble cut around {corner()|hz}.
     try: Make a band from about 300 Hz to 3 kHz, the range of an old telephone, and listen to the riff.
+
+sources:
+  rdh-decibels: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 19, section 1 (i) and (ii), pages 806 and 807
+  rdh-filters: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 4, section 8 (ii), Resistance-capacitance filters, pages 172 to 174
+  rdh-flatness: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 7, section 3 (vii) (B), Method of C. F. Brockelsby, pages 382 and 383
+  rdh-resonance: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 9, section 3, Series resonance, page 409
 
 drawing:
   size: [640, 260]
