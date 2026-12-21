@@ -182,7 +182,7 @@ Numbers are never typed in. Anything in `{braces}` is worked out from the circui
 The formulas can use part names and `sqrt`, `pi`, `par()` (resistors side by side), `share()`,
 `below()` and `above()` (a knob's track), plus measurements of the circuit: `gain(f)` and `ratio(f)`
 (optionally at a named point, like `ratio(1000, "c")`), `dc("c")` (a point's voltage at rest),
-`change(f)`, `swing()`, `peak()`, `peakgain()`, `corner()` and `bass()`. `corner("x")` measures only the
+`change(f)`, `swing()`, `peak()`, `peakgain()`, `dip(lo, hi)` (where the curve is lowest between two pitches, like a mid scoop), `corner()` and `bass()`. `corner("x")` measures only the
 part of the circuit after point x, and `corner("x", "y")` the part between x and y. See `site/lessonkit.js`.
 
 A step (or a whole lesson) with `tone: 200`, or `tone: [200, 300]` for two notes, sends a steady tone

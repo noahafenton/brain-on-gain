@@ -189,6 +189,11 @@
       swing: (id, a, b, f) => 20 * Math.log10(at({ ...settings, [id]: b }, f) / at({ ...settings, [id]: a }, f)),
       // the loudest pitch, and how loud; peak("compare") and peakgain("compare") for the comparison
       peak: (which) => { const g = sweep(which === "compare" ? compare : settings); let k = 0; for (let j = 1; j < g.length; j++) if (g[j] > g[k]) k = j; return SWEEP[k]; },
+      dip: (lo, hi, which) => { // the pitch, between lo and hi, where the curve is lowest: a tone stack's mid scoop
+        const g = sweep(which === "compare" ? compare : settings); let k = -1;
+        for (let j = 0; j < g.length; j++) if (SWEEP[j] >= lo && SWEEP[j] <= hi && (k < 0 || g[j] < g[k])) k = j;
+        return SWEEP[k];
+      },
       peakgain: (which) => 20 * Math.log10(Math.max(...sweep(which === "compare" ? compare : settings))),
       bass: (node) => { // where the bass has fallen 3 dB below the level at 1 kHz; bass("x") at point x instead of the output
         const g = node ? (curve["at" + node + JSON.stringify(settings)] ??= C.response(doc, settings, SWEEP, node)) : sweep(), ref = at(settings, 1000, node) / Math.SQRT2;

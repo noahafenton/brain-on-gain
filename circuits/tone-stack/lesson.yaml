@@ -48,6 +48,25 @@ steps:
           the bottom, each one's bottom end feeding the next one's top. The order matters: everything that reaches
           the treble pot's bottom has passed through the bass and middle pots below it.
 
+    deeper:
+      - title: One circuit, many amps
+        text: >
+          Fender, Marshall and Vox amps nearly all use this same network with different values. When David Yeh and Julius
+          Smith worked out its equations at Stanford's CCRMA, their code carried a table of the parts for each amp. Bigger
+          bass and mid capacitors move the scoop lower; a bigger slope resistor makes the whole stack lose more; a bigger
+          treble capacitor brings the treble path in at a lower pitch. The '59 Bassman's stack, copied into the first
+          Marshalls, has a 1M bass pot, a much smaller slope resistor and capacitors a fifth the size of a blackface
+          Fender's.
+        table:
+          head: [Amp, Treble pot, Bass pot, Middle, Slope, Treble cap, Bass cap, Mid cap]
+          rows:
+            - [Fender '59 Bassman 5F6-A, 250k, 1M, 25k, 56k, 250 pF, 20 nF, 20 nF]
+            - [Fender '64 Princeton AA1164, 250k, 250k, 4.8k, 100k, 250 pF, 100 nF, 47 nF]
+            - [Fender '69 Twin Reverb AA270, 250k, 250k, 10k, 100k, 120 pF, 100 nF, 47 nF]
+            - [Marshall JCM800 2203, 220k, 1M, 22k, 33k, 470 pF, 22 nF, 22 nF]
+            - [This lesson, '{TREBLE.track|ohms}', '{BASS.track|ohms}', '{MID.track|ohms}', '{RT|ohms}', '{CT|farads}', '{CB|farads}', '{CM|farads}']
+        sources: [yeh-code, yeh-smith]
+
   - id: treble
     nav: Treble
     title: The treble knob is a blend
@@ -74,6 +93,20 @@ steps:
           250 pF capacitor, it starts to pass at about 1 ÷ (2π × 250k × 250 pF), roughly
           {1 / (2 * pi * 250e3 * CT)|hz}. Only the highs take this path; the rest comes through the slope resistor.
 
+    deeper:
+      - title: The stack loads the tube, unevenly
+        text: >
+          The tube stage isn't a perfect voltage source. Looking back into its plate, the stack sees the plate resistor in
+          parallel with the tube's own plate resistance: {RA|ohms} ∥ {rp("V1", dc("a") - dc("k"), -dc("k"))|ohms}, about
+          {par(RA, rp("V1", dc("a") - dc("k"), -dc("k")))|ohms}. And the stack's own resistance changes with pitch, because its capacitors do.
+          So the tube's gain changes a little with pitch too: on this setting the plate swings {ratio(100, "a")|times} the guitar at
+          100 Hz, {ratio(1000, "a")|times} at 1 kHz and {ratio(4000, "a")|times} at 4 kHz.
+
+          That's why a tone stack's curve depends on what drives it, and why the same stack sounds different in different
+          amps. The '59 Bassman, and the Marshalls copied from it, drive the stack from a cathode follower, a stage whose
+          output resistance is far lower, so the stack shapes the sound on its own terms.
+        sources: [ge-12ax7, yeh-smith]
+
   - id: bass
     nav: Bass
     title: The bass knob
@@ -89,6 +122,20 @@ steps:
       treble pot can collect them.
     now: The bass at 80 Hz is at {gain(80)|db}. The treble at 4 kHz is at {gain(4000)|db}.
     try: Turn the bass all the way down and all the way up. It works almost only on the lows.
+
+    deeper:
+      - title: What 5 means on an audio-taper pot
+        text: >
+          An audio-taper pot isn't half its resistance at half its rotation. Its track is made so the resistance grows slowly
+          at first and quickly near the top, roughly like a logarithm, because that's how loudness sounds to us. In this
+          model, on 5 the bass pot has {below("BASS")|ohms} of its {BASS.track|ohms} below the wiper, {share("BASS")|pct}.
+          Real pots follow their maker's published curve, and audio tapers put somewhere around a tenth to a fifth of the
+          track below the midpoint.
+
+          So "5" on a tone knob means a lot less resistance than its label suggests, and the knob does most of its work in
+          its upper half. That's worth knowing when you compare amps: the same circuit with a different maker's pots can sound
+          different at the same numbers.
+        sources: [yeh-smith]
 
   - id: mid
     nav: Middle
@@ -111,6 +158,18 @@ steps:
           travel. From 0 to 5 it barely changes the sound. That's why the Deluxe Reverb could replace it with a fixed
           resistor and few players missed it.
 
+    deeper:
+      - title: Where the scoop lands
+        text: >
+          The lowest point of the curve, between 100 Hz and 5 kHz, is at {dip(100, 5000)|hz} on this setting, where the stack
+          passes {gain(dip(100, 5000))|db} against the guitar. The middle knob mostly sets how deep the scoop is, but it moves
+          it too. With all three on 5, the scoop sits at {dip(100, 5000, "compare")|hz}.
+
+          Turning the middle down shorts out more of the mid capacitor's path to ground, which deepens the scoop; turning it up
+          lifts it, and with it everything else. The bass and treble knobs decide how steep the walls on either side are, so
+          the scoop's pitch moves whenever they do.
+        sources: [yeh-smith]
+
   - id: interact
     nav: Together
     title: Why the knobs change each other
@@ -132,6 +191,18 @@ steps:
           Because the knobs interact, "turn the bass down" can mean different things at different treble settings. Techs
           and players set all three to 5, or to what the player uses, before judging an amp's sound, so they're
           comparing like with like.
+
+    deeper:
+      - title: Why no knob works alone
+        text: >
+          Three capacitors make the tone stack a third-order filter: the highest power of frequency in its formula is the
+          third, so on its own it can't roll off faster than 18 dB per octave. Yeh and Smith wrote out its transfer function in full, the ratio of output to input as a formula in
+          frequency, and found each knob's position multiplying the others' in its coefficients. Turning one knob changes the
+          terms the others act on, so the controls aren't independent. Engineers call that not <b>orthogonal</b>.
+
+          A "graphic" equalizer avoids this with an active circuit for each band, which costs parts and power. The tone stack
+          trades independence for being a handful of passive parts that need no power at all.
+        sources: [yeh-smith]
 
   - id: loss
     nav: The cost
@@ -161,6 +232,23 @@ steps:
         With no current through it, the slope resistor drops nothing, so its far end sits at the plate's
         {answer|volts}, while the middle pot holds the capacitor's other side at ground. The simulation says
         {check|volts}. A 63 V pedal capacitor here would fail.
+
+    deeper:
+      - title: The loss, in decibels
+        text: >
+          With every knob on 10, the stack passes {ratio(1000) / ratio(1000, "a")|pct} of the plate's signal at 1 kHz, a loss of
+          {db(ratio(1000) / ratio(1000, "a"))|db}. On the settings players actually use, it loses more: at the bottom of the
+          scoop, on 5, it can be well over 20 dB. A 12AX7 stage gains around 30 to 35 dB, so the stack can throw away most of
+          one stage's gain, which is why the amp needs the next one.
+
+          The plate also has the full high-voltage supply on it, so the stack's capacitors sit at {dc("a")|volts} with no signal.
+          Every tone capacitor in a tube amp has to be rated for the plate voltage, not just the signal.
+        sources: [yeh-smith, ge-12ax7]
+
+sources:
+  yeh-smith: D. T. Yeh and J. O. Smith, "Discretization of the '59 Fender Bassman tone stack", Proceedings of DAFx-06 (2006)
+  yeh-code: D. T. Yeh, tone stack emulation code (CCRMA, Stanford), with its table of Fender and Marshall part values
+  ge-12ax7: General Electric 12AX7 twin triode datasheet (ET-T509B)
 
 drawing:
   size: [840, 520]
