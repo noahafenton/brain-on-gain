@@ -64,6 +64,50 @@ steps:
         Q comes out at {answer|n}, and the simulated peak is {check|n} times the level of the low notes. That's a
         lot of ringing: nearly {peakgain()|db}.
 
+    deeper:
+      - title: The cable that rings hardest
+        text: >
+          Lesson 1 worked out this pickup's Q with the Handbook's equation 22. Its section 5 gives another way to see the
+          same thing: at resonance, a resistance R across the capacitance does what a resistance L ÷ (CR) in series with
+          the coil would. So all the loss can be counted as one series resistance, and Q is the coil's reactance over it:
+
+          = r′ = r + L ÷ (CR)      Q = √(L ÷ C) ÷ r′
+
+          A longer cable pulls Q two ways. More C makes √(L ÷ C), the reactance on top, smaller. It also makes L ÷ (CR)
+          smaller, so the amp's share of the loss shrinks. The wire's share, {PUR|ohms}, never moves. Written as lesson
+          1 wrote it, 1 ÷ Q = r ÷ √(L ÷ C) + √(L ÷ C) ÷ R: two parts that always multiply to r ÷ R, whatever the
+          cable. A sum like that is smallest, and Q highest, where its two parts are equal, which is r = L ÷ (CR):
+
+          = C = L ÷ (rR)      Q<sub>max</sub> = ½√(R ÷ r)
+
+          Into the {AMP|ohms} amp alone, that's {PUL / (PUR * AMP)|farads}: {PUL / (PUR * AMP) - PUC|farads} of cable
+          on top of the pickup's {PUC|farads}. There Q reaches {0.5 * sqrt(AMP / PUR)|n}, {db(0.5 * sqrt(AMP / PUR))|db}.
+          This step's {CABLE|farads} is already past that top, so here a longer cable rings a little less, not more:
+        table:
+          head: [Cable, The amp's share, f0, Q]
+          rows:
+            - ['{100e-12|farads}', '{PUL / ((100e-12 + PUC) * AMP)|ohms}', '{1 / (2 * pi * sqrt(PUL * (100e-12 + PUC)))|hz}', '{sqrt(PUL / (100e-12 + PUC)) / (PUR + PUL / ((100e-12 + PUC) * AMP))|n}']
+            - ['{PUL / (PUR * AMP) - PUC|farads}, the top', '{PUL / ((PUL / (PUR * AMP)) * AMP)|ohms}', '{1 / (2 * pi * sqrt(PUL * PUL / (PUR * AMP)))|hz}', '{sqrt(PUR * AMP) / (2 * PUR)|n}']
+            - ["{CABLE|farads}, this step's", '{PUL / ((CABLE + PUC) * AMP)|ohms}', '{1 / (2 * pi * sqrt(PUL * (CABLE + PUC)))|hz}', '{sqrt(PUL / (CABLE + PUC)) / (PUR + PUL / ((CABLE + PUC) * AMP))|n}']
+            - ['{2e-9|farads}', '{PUL / ((2e-9 + PUC) * AMP)|ohms}', '{1 / (2 * pi * sqrt(PUL * (2e-9 + PUC)))|hz}', '{sqrt(PUL / (2e-9 + PUC)) / (PUR + PUL / ((2e-9 + PUC) * AMP))|n}']
+        checks:
+          - set: { CABLE: 100p }
+            claim: sqrt(PUL / (100e-12 + PUC)) / (PUR + PUL / ((100e-12 + PUC) * AMP))
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+          - set: { CABLE: 316.667p }
+            claim: 0.5 * sqrt(AMP / PUR)
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+          - claim: sqrt(PUL / (CABLE + PUC)) / (PUR + PUL / ((CABLE + PUC) * AMP))
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+          - set: { CABLE: 2n }
+            claim: sqrt(PUL / (2e-9 + PUC)) / (PUR + PUL / ((2e-9 + PUC) * AMP))
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+        sources: [rdh]
+
   - id: knobs
     nav: The knobs
     title: The knobs tame it
@@ -128,6 +172,72 @@ steps:
       explain: >
         The formula gives {answer|hz}; the simulated guitar peaks at {check|hz}, pulled down slightly by the damping.
 
+    deeper:
+      - title: A cable on paper
+        text: >
+          Cable makers list capacitance by length. Mogami's sheet for its guitar cables gives 155 pF/m (47.3 pF/ft) for
+          W2319 and 130 pF/m (39.7 pF/ft) for W2524, measured at 1 kHz and 20 °C. Canare lists 160 pF/m for its GS-6,
+          {160e-12 * 0.3048|farads} a foot. This lesson's length slider counts {1 / 33333333333|farads} a foot, a little
+          under all three. Here's each cable at 10 and 20 feet behind this lesson's pickup and 250k knobs, with f0 and the
+          Q from the Handbook's formula:
+        table:
+          head: [Cable, Length, Capacitance, f0, Q]
+          rows:
+            - [Mogami W2524, 10 ft, '{10 * 39.7e-12|farads}', '{1 / (2 * pi * sqrt(PUL * (10 * 39.7e-12 + PUC)))|hz}', '{sqrt(PUL / (10 * 39.7e-12 + PUC)) / (PUR + PUL / ((10 * 39.7e-12 + PUC) * par(VOL.track, TONE.track, AMP)))|n}']
+            - [Mogami W2524, 20 ft, '{20 * 39.7e-12|farads}', '{1 / (2 * pi * sqrt(PUL * (20 * 39.7e-12 + PUC)))|hz}', '{sqrt(PUL / (20 * 39.7e-12 + PUC)) / (PUR + PUL / ((20 * 39.7e-12 + PUC) * par(VOL.track, TONE.track, AMP)))|n}']
+            - [Mogami W2319, 10 ft, '{10 * 47.3e-12|farads}', '{1 / (2 * pi * sqrt(PUL * (10 * 47.3e-12 + PUC)))|hz}', '{sqrt(PUL / (10 * 47.3e-12 + PUC)) / (PUR + PUL / ((10 * 47.3e-12 + PUC) * par(VOL.track, TONE.track, AMP)))|n}']
+            - [Mogami W2319, 20 ft, '{20 * 47.3e-12|farads}', '{1 / (2 * pi * sqrt(PUL * (20 * 47.3e-12 + PUC)))|hz}', '{sqrt(PUL / (20 * 47.3e-12 + PUC)) / (PUR + PUL / ((20 * 47.3e-12 + PUC) * par(VOL.track, TONE.track, AMP)))|n}']
+            - [Canare GS-6, 10 ft, '{10 * 160e-12 * 0.3048|farads}', '{1 / (2 * pi * sqrt(PUL * (10 * 160e-12 * 0.3048 + PUC)))|hz}', '{sqrt(PUL / (10 * 160e-12 * 0.3048 + PUC)) / (PUR + PUL / ((10 * 160e-12 * 0.3048 + PUC) * par(VOL.track, TONE.track, AMP)))|n}']
+            - [Canare GS-6, 20 ft, '{20 * 160e-12 * 0.3048|farads}', '{1 / (2 * pi * sqrt(PUL * (20 * 160e-12 * 0.3048 + PUC)))|hz}', '{sqrt(PUL / (20 * 160e-12 * 0.3048 + PUC)) / (PUR + PUL / ((20 * 160e-12 * 0.3048 + PUC) * par(VOL.track, TONE.track, AMP)))|n}']
+        checks:
+          - set: { CABLE: 397p }
+            claim: sqrt(PUL / (10 * 39.7e-12 + PUC)) / (PUR + PUL / ((10 * 39.7e-12 + PUC) * par(VOL.track, TONE.track, AMP)))
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+          - set: { CABLE: 794p }
+            claim: sqrt(PUL / (20 * 39.7e-12 + PUC)) / (PUR + PUL / ((20 * 39.7e-12 + PUC) * par(VOL.track, TONE.track, AMP)))
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+          - set: { CABLE: 473p }
+            claim: sqrt(PUL / (10 * 47.3e-12 + PUC)) / (PUR + PUL / ((10 * 47.3e-12 + PUC) * par(VOL.track, TONE.track, AMP)))
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+          - set: { CABLE: 946p }
+            claim: sqrt(PUL / (20 * 47.3e-12 + PUC)) / (PUR + PUL / ((20 * 47.3e-12 + PUC) * par(VOL.track, TONE.track, AMP)))
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+          - set: { CABLE: 487.68p }
+            claim: sqrt(PUL / (10 * 160e-12 * 0.3048 + PUC)) / (PUR + PUL / ((10 * 160e-12 * 0.3048 + PUC) * par(VOL.track, TONE.track, AMP)))
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+          - set: { CABLE: 975.36p }
+            claim: sqrt(PUL / (20 * 160e-12 * 0.3048 + PUC)) / (PUR + PUL / ((20 * 160e-12 * 0.3048 + PUC) * par(VOL.track, TONE.track, AMP)))
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+        sources: [mogami-guitar, canare-gs6, rdh]
+      - title: Only a capacitor
+        text: >
+          A cable has resistance and inductance too, and Mogami lists both for W2524: 0.033 Ω/m for the centre conductor
+          and 0.014 Ω/m for the shield, and 0.2 µH/m. Twenty feet is {20 * 0.3048|n} m, so that's
+          {(0.033 + 0.014) * 20 * 0.3048|n} Ω in series with the pickup's {PUR|ohms}, and {0.2 * 20 * 0.3048|n} µH
+          beside its {PUL|henries}. Neither is worth drawing. To a guitar, a cable is its capacitance.
+        sources: [mogami-guitar]
+      - title: Why taller, and how far
+        text: >
+          The top of Q from the first step, C = L ÷ (rR), moves with what's across the output. With the amp alone it was
+          {PUL / (PUR * AMP)|farads}. The knobs bring R down to {par(VOL.track, TONE.track, AMP)|ohms}, which moves it up to
+          {PUL / (PUR * par(VOL.track, TONE.track, AMP))|farads}: {PUL / (PUR * par(VOL.track, TONE.track, AMP)) - PUC|farads}
+          of cable, about {(PUL / (PUR * par(VOL.track, TONE.track, AMP)) - PUC) / 39.7e-12|ft} of W2524. That's more than this
+          lesson's longest cable, {2.4e-9|farads}, so on this guitar each extra foot makes the peak a little taller. It tops out at
+          Q = ½√(R ÷ r) = {0.5 * sqrt(par(VOL.track, TONE.track, AMP) / PUR)|n}, {db(0.5 * sqrt(par(VOL.track, TONE.track, AMP) / PUR))|db},
+          by which point f0 has fallen to {1 / (2 * pi * sqrt(PUL * PUL / (PUR * par(VOL.track, TONE.track, AMP))))|hz}.
+        checks:
+          - set: { CABLE: 3.65n }
+            claim: 0.5 * sqrt(par(VOL.track, TONE.track, AMP) / PUR)
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+        sources: [rdh, mogami-guitar]
+
   - id: pots
     nav: 500k pots
     title: Why humbucker guitars use 500k pots
@@ -147,6 +257,39 @@ steps:
           The coil and capacitance set where the peak is. The resistances set how tall it is. Swapping 250k pots for 500k
           leaves the peak where it is and makes it taller, so the guitar gets more sparkle without moving it.
 
+    deeper:
+      - title: A ceiling set by two resistances
+        text: >
+          The tallest a peak can get, Q<sub>max</sub> = ½√(R ÷ r), has no inductance in it. The coil only decides how much
+          capacitance it takes to get there, C = L ÷ (rR). So the ceiling is the wire against the load: the humbucker's
+          extra wire lowers it, and 500k pots raise it. Here are this lesson's two pickups on each set of pots, with the
+          {AMP|ohms} amp:
+        table:
+          head: [Pickup and pots, R across the output, Q<sub>max</sub>, Total C to reach it]
+          rows:
+            - ['Single coil, 250k', '{par(250000, 250000, AMP)|ohms}', '{0.5 * sqrt(par(250000, 250000, AMP) / 6000)|n}', '{2.5 / (6000 * par(250000, 250000, AMP))|farads}']
+            - ['Single coil, 500k', '{par(500000, 500000, AMP)|ohms}', '{0.5 * sqrt(par(500000, 500000, AMP) / 6000)|n}', '{2.5 / (6000 * par(500000, 500000, AMP))|farads}']
+            - ['Humbucker, 250k', '{par(250000, 250000, AMP)|ohms}', '{0.5 * sqrt(par(250000, 250000, AMP) / 8000)|n}', '{4.5 / (8000 * par(250000, 250000, AMP))|farads}']
+            - ['Humbucker, 500k', '{par(500000, 500000, AMP)|ohms}', '{0.5 * sqrt(par(500000, 500000, AMP) / 8000)|n}', '{4.5 / (8000 * par(500000, 500000, AMP))|farads}']
+        checks:
+          - set: { PUL: 2.5, PUR: 6k, PUC: 100p, VOL.track: 250k, TONE.track: 250k, CABLE: 3.65n }
+            claim: 0.5 * sqrt(par(250000, 250000, AMP) / 6000)
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+          - set: { PUL: 2.5, PUR: 6k, PUC: 100p, VOL.track: 500k, TONE.track: 500k, CABLE: 1.98333n }
+            claim: 0.5 * sqrt(par(500000, 500000, AMP) / 6000)
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+          - set: { PUL: 4.5, PUR: 8k, PUC: 150p, VOL.track: 250k, TONE.track: 250k, CABLE: 4.9125n }
+            claim: 0.5 * sqrt(par(250000, 250000, AMP) / 8000)
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+          - set: { PUL: 4.5, PUR: 8k, PUC: 150p, VOL.track: 500k, TONE.track: 500k, CABLE: 2.6625n }
+            claim: 0.5 * sqrt(par(500000, 500000, AMP) / 8000)
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+        sources: [rdh]
+
   - id: design
     nav: Design
     title: Your rig
@@ -158,6 +301,11 @@ steps:
     now: >
       Peak: {peak()|hz}, {peakgain()|db}. Q by the formula: {1 / (PUR * sqrt((CABLE + PUC) / PUL) + sqrt(PUL / (CABLE + PUC)) / par(VOL.track, TONE.track, AMP))|n}.
     try: Find the brightest rig you can, then the darkest. Which change moved the sound the most?
+
+sources:
+  canare-gs6: Canare, Guitar / Instrument cable, GS-6 specifications (canare.com)
+  mogami-guitar: Mogami, Bulk Guitar Cables W2319 and W2524, Specifications and Electrical & Mechanical Characteristics (mogamicable.com, printed 2020)
+  rdh: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 9, sections 3 to 5
 
 drawing:
   size: [760, 320]
