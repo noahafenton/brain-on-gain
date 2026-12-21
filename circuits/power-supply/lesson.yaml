@@ -45,6 +45,28 @@ steps:
           current the diodes pull in short bursts drops voltage in the windings' own resistance: here each half swings to
           {high("ra") / high("line")|n} times the wall's peak.
 
+    deeper:
+      - title: RMS, peak and the transformer's label
+        text: >
+          A wave that swings to a peak V spends most of its time below it. What heats a resistor is the average of the
+          voltage squared, and for a sine wave the average of sin² is exactly one half. So the steady voltage that heats
+          the same, the RMS value, is the peak ÷ √2:
+
+          = V RMS = V peak ÷ √2
+
+          The wall here peaks at {high("line")|volts}, and {high("line")|volts} ÷ √2 is {high("line") / sqrt(2)|volts}.
+
+          Hammond's label for this transformer, a 290DX, says 650 V centre-tapped at 230 mA: RMS, and at full load. Off
+          load it gives more. The model winds each half {PT.high1.turns|n} times the primary's turns, so with nothing
+          drawn a half would peak at 120 × √2 × {PT.high1.turns|n}, {120 * sqrt(2) * PT.high1.turns|volts}. Loaded the
+          way this step loads it, it reaches {high("ra")|volts}. The difference is the transformer's <b>regulation</b>,
+          and it's where sag starts.
+        checks:
+          - claim: WALL
+            sim: high("line") / sqrt(2)
+            agree: 0.01
+        sources: [hammond-290, rdh-transformers]
+
   - id: rectify
     nav: Rectifier
     title: Diodes make it push one way
@@ -64,6 +86,20 @@ steps:
           Many classic amps use a rectifier tube instead, two diodes in one bottle with a heater, like a 5AR4. It drops more
           voltage, more so the harder the amp is played, which softens the attack of loud notes. Players call that
           <b>sag</b>.
+
+    deeper:
+      - title: What each diode has to hold off
+        text: >
+          While D1 conducts, its end of the winding is at the top of its swing and the other end is at the bottom,
+          {high("rb")|volts} below ground. D2 sits between B+, at {high("bplus")|volts}, and that bottom, so it has to
+          block both added together: {high("bplus") + high("rb")|volts}, about twice the peak of one half.
+
+          That's the figure a rectifier's datasheet calls its peak repetitive reverse voltage. The 1N4007, the usual choice,
+          is rated for 1000 V, so here it runs at {(high("bplus") + high("rb")) / 1000|pct} of its rating, and a high wall
+          voltage or a spike on the mains would push it over. That's too close. The original Bassman used a tube rectifier,
+          rated far higher; techs who fit silicon to a supply this big put two 1N4007s in series in each leg, so each one
+          holds off half. The 1N4001 to 1N4006 are the same family rated for lower voltages, and none of them belongs here.
+        sources: [1n4007, rdh-rectification]
 
   - id: reservoir
     nav: Reservoir
@@ -93,6 +129,28 @@ steps:
           The real ripple, {ripple("bplus")|volts}, is less, because the diodes start refilling it before the gap is over.
           The rule is a worst case, which is the right way round for a designer.
 
+    deeper:
+      - title: Why the diodes work in bursts
+        text: >
+          A diode only conducts while its end of the winding is above B+. B+ never falls below {low("bplus")|volts}, and
+          the winding only rises above that near the top of each swing. On an ideal transformer, the winding is above
+          {low("bplus")|volts} for the last part of its climb to {high("bplus")|volts}, an angle of
+
+          = θ = arccos(V low ÷ V peak)
+
+          {acos(low("bplus") / high("bplus")) / pi * 180|n} degrees of each 180, or {acos(low("bplus") / high("bplus")) / pi|pct}
+          of the time. Into that sliver the diodes must put back everything the amp drew all the way round: {(avg("bplus") / POWER + avg("pre") / PREAMP + avg("bplus") / RBL)|ma}. So
+          while they conduct they carry about π ÷ θ times that, {(avg("bplus") / POWER + avg("pre") / PREAMP + avg("bplus") / RBL) * pi / acos(low("bplus") / high("bplus"))|ma} on
+          average, more at the peak.
+
+          The real transformer spreads the bursts out. Its windings' resistance and leakage hold back the current, so the
+          winding's top is flattened and the diodes conduct for longer at less current. Work back from the ripple: the
+          capacitor falls {ripple("bplus")|volts} at {(avg("bplus") / POWER + avg("pre") / PREAMP + avg("bplus") / RBL)|ma}, which takes ripple × C ÷ I,
+          {ripple("bplus") * C1 / (avg("bplus") / POWER + avg("pre") / PREAMP + avg("bplus") / RBL) * 1000|n} ms of each {1000 / 120|n} ms half-cycle. The diodes are conducting for
+          the rest, {(1 / 120 - ripple("bplus") * C1 / (avg("bplus") / POWER + avg("pre") / PREAMP + avg("bplus") / RBL)) * 120|pct} of the time: gentler on the diodes, but those
+          same resistances are what make the supply sag.
+        sources: [rdh-rectification]
+
   - id: sag
     nav: Sag
     title: Playing loud makes the supply sag
@@ -112,6 +170,25 @@ steps:
         text: >
           Less voltage on the plates means less headroom, so a sagging amp clips sooner on loud notes and recovers as they
           fade. A solid-state rectifier like this one sags a little; a tube rectifier, more.
+
+    deeper:
+      - title: Where the sagging volts go
+        text: >
+          With nothing drawn, each half of the winding would peak at {120 * sqrt(2) * PT.high1.turns|volts}. Idling,
+          B+ sits at {avg("bplus", "compare")|volts}; flat out on this setting, {avg("bplus")|volts}. Three things take the
+          difference.
+
+          The windings' copper: each half of the secondary has {PT.high1.ohms|ohms}, and the primary's
+          {PT.primary.ohms|ohms} looks {PT.high1.turns^2|n} times bigger from the secondary (impedance scales with the
+          turns ratio squared, as with the Champ's output transformer), so the diodes look back into about
+          {PT.high1.ohms + PT.primary.ohms * PT.high1.turns^2|ohms}. They carry their current in bursts, several times
+          the average, so that resistance costs far more than the average current times it would suggest.
+
+          The reservoir's droop between bursts: B+ averages about half the ripple below its peak.
+
+          And the diodes' own drop, about a volt for silicon. A tube rectifier drops tens of volts, more as the current
+          rises, which is why a tube-rectified amp sags so much more.
+        sources: [hammond-290, rdh-rectification]
 
   - id: filter
     nav: Smoothing
@@ -143,6 +220,26 @@ steps:
         2π × 120 × {RD|ohms} × {C2|farads} is {answer|n}. The simulation says {check|n}. It's not exact, because the
         ripple isn't a pure 120 Hz wave and the preamp draws current too.
 
+    deeper:
+      - title: Decoupling, by Ohm's law
+        text: >
+          The preamp's whole current flows through {RD|ohms}, so it drops a steady voltage there as well as smoothing the
+          ripple: {avg("pre") / PREAMP|ma} × {RD|ohms} is {RD * avg("pre") / PREAMP|volts}, which is exactly the gap between
+          B+ at {avg("bplus")|volts} and the preamp's {avg("pre")|volts}. Designers pick the resistor for both jobs at
+          once: big enough to filter, small enough to leave the preamp the voltage it needs.
+
+          The ripple rule of thumb, 2π × 120 × R × C, treats the ripple as a pure 120 Hz sine. It's really closer to a
+          sawtooth, slow droops and fast refills, and a sawtooth also carries 240 Hz, 360 Hz and up. The filter cuts those
+          twice, three times as hard, which is why the real improvement, {ripple("bplus") / ripple("pre")|n} times, beats the
+          rule's {2 * pi * 120 * RD * C2|n}. The same resistors also keep one stage's current swings out of the next stage's
+          supply, which is what stops a high-gain amp from oscillating through its own power rail. That's why they're
+          called <b>decoupling</b> resistors.
+        checks:
+          - claim: RD * avg("pre") / PREAMP
+            sim: avg("bplus") - avg("pre")
+            agree: 0.01
+        sources: [rdh-filtering]
+
   - id: switch-off
     nav: Switching off
     title: The charge stays after you switch off
@@ -170,6 +267,37 @@ steps:
           {RBL * (C1 + C2)|n} seconds. It takes five time constants, about {5 * RBL * (C1 + C2)|n} seconds, to drain below
           1% of the {when("bplus", 0.49)|volts} it started at. Without a working bleeder it can take hours. Either way, you
           measure before you touch.
+
+    deeper:
+      - title: The energy, and the bleeder's job
+        text: >
+          A capacitor stores ½ × C × V² of energy. With the amp switched off, the two capacitors hold
+          ½ × ({C1|farads} + {C2|farads}) × {when("bplus", 0.49)|volts}², {0.5 * (C1 + C2) * when("bplus", 0.49)^2|n} joules:
+          enough, delivered at that voltage, to stop a heart.
+
+          The bleeder drains them exponentially. Each time constant, R × C = {RBL * (C1 + C2)|n} s, takes the voltage down
+          to 1/e, about 37%, of where it was:
+
+          = V(t) = V0 × e^(−t ÷ RC)
+
+          So 4 seconds after the B+ reading of {when("bplus", 1)|volts} at one second in, it should be
+          {when("bplus", 1) * exp(-4 / (RBL * (C1 + C2)))|volts}; the simulation says {when("bplus", 5)|volts}.
+
+          A bleeder is a compromise. A smaller one drains faster but burns power all the time the amp is on: this one
+          dissipates V² ÷ R, {when("bplus", 0.49)^2 / RBL|n} W, so it needs a 2 W part to run cool. That steady heat is why
+          bleeders eventually fail, usually open, and why you measure rather than trust one.
+        checks:
+          - claim: when("bplus", 1) * exp(-4 / (RBL * (C1 + C2)))
+            sim: when("bplus", 5)
+            agree: 0.03
+        sources: [rdh-filtering]
+
+sources:
+  hammond-290: Hammond 290 series power transformers, 290DX listing (650 V centre-tapped at 230 mA)
+  1n4007: onsemi and Vishay 1N4001–1N4007 rectifier datasheets
+  rdh-transformers: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 5 (transformers and iron-cored inductors)
+  rdh-rectification: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 30 (rectification)
+  rdh-filtering: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 31 (filtering and hum)
 
 drawing:
   size: [1090, 270]
