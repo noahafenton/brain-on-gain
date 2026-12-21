@@ -6,7 +6,7 @@ from functools import lru_cache
 
 import yaml
 
-from engine.circuit import CIRCUITS, CircuitError, models, number, opamp_parts, transformer, tube
+from engine.circuit import CIRCUITS, CircuitError, models, number, opamp_model, transformer, tube
 
 SEMICONDUCTORS = ("diode", "transistor", "opamp")
 NUMBERED = SEMICONDUCTORS + ("triode", "pentode", "rectifier", "transformer")  # bought by part number, each tied to a simulation model
@@ -238,7 +238,7 @@ def simulation(kind, model):
     """How the browser's solver models a part: the same numbers circuit.for_browser gives it."""
     m = models()[kind][str(model)]
     if kind == "opamp":
-        return {"name": str(model), **opamp_parts(m)}
+        return opamp_model(model, m)
     if kind in ("triode", "pentode", "rectifier"):
         return tube(kind, model)
     if kind == "transformer":

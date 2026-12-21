@@ -46,6 +46,35 @@ steps:
           Gain, clipping, filter, like the RAT in lesson 9, but arranged differently: the clipping happens inside the first op
           amp's feedback loop instead of after it, and the filtering is split between that loop and a separate tone stage.
 
+    deeper:
+      - title: What the real pedal has that this one leaves out
+        text: >
+          This is the heart of the circuit, not the whole box. The TS808 schematic puts a transistor buffer in front of
+          it and another after it. Both are emitter followers: one transistor whose emitter copies its base, so the signal
+          comes out the same size but able to drive whatever comes next. The input buffer's base is held up by a 510k
+          resistor, which mostly decides how hard the pedal loads your pickups. The output buffer lets it drive a long
+          cable without losing treble.
+
+          Between them sit JFETs, transistors used as electronic switches, so a soft-touch footswitch can flip the pedal in
+          and out. Your signal still passes through both buffers when the pedal is off, which is why a Tube Screamer isn't
+          "true bypass".
+
+          The half-battery reference is two 10k resistors across the battery, with a 47 µF capacitor holding the middle
+          steady. Here it's drawn as a perfect {BIAS|volts} source, which is what that capacitor makes it at any pitch you
+          can hear.
+        sources: [ts808]
+      - title: The op amp the original used, and how hard it works
+        text: >
+          The original used a JRC4558D: two op amps in one 8-pin package, one for the clipping and one for the tone. The
+          model here follows its datasheet: {10^(U1.gain_db/20)|n} times gain with no feedback, a gain-bandwidth of
+          {U1.bandwidth_hz/1e6|n} MHz, and a slew rate (the fastest its output can move) of {U1.slew_v_per_us|n} V/µs.
+
+          This circuit asks little of it. A 5 kHz note swinging a volt each way needs the output to move at
+          2π × 5000 × 1 V, {2*pi*5000*1/1e6|n} V/µs: {U1.slew_v_per_us/(2*pi*5000*1/1e6)|n} times slower than the chip can
+          manage. With every 4558 running that far inside its limits, it's hard to hear one maker's from another's in this
+          stage.
+        sources: [njm4558]
+
   - id: boost
     nav: Boost
     title: The Drive knob
@@ -83,6 +112,40 @@ steps:
         1 + {RF|ohms} ÷ {RG|ohms} is {answer|times}. The simulated op amp boosts 5 kHz by {check|times}; the bass capacitor and
         the feedback capacitor each take a little.
 
+    deeper:
+      - title: The op amp's real gain, and why feedback tames it
+        text: >
+          On its own, the 4558 amplifies the difference between its two inputs about {10^(U1.gain_db/20)|n} times.
+          Feedback trades almost all of that for a gain set by two resistors. If A is the op amp's own gain and β the
+          share of its output the resistors send back, the stage gains
+
+          = A ÷ (1 + A × β)
+
+          which is just 1 ÷ β whenever A × β is big. Here β is {RG|ohms} ÷ ({RG|ohms} + {RF + below("DRIVE")|ohms}), so
+          1 ÷ β is {1 + (RF + below("DRIVE")) / RG|n}: the formula from the Engineer box.
+
+          The catch is that A shrinks as the pitch rises. A gain-bandwidth of {U1.bandwidth_hz/1e6|n} MHz means that at
+          2 kHz the 4558 has only {U1.bandwidth_hz/2000|n} times to give. Divide by the {1 + (RF + below("DRIVE")) / RG|n}
+          times you're asking for and {U1.bandwidth_hz/2000/(1 + (RF + below("DRIVE")) / RG)|n} times are left over: the
+          loop gain. The bigger it is, the closer the real stage comes to the ideal formula.
+        sources: [horowitz-hill, njm4558]
+      - title: The feedback capacitor's moving corner
+        text: >
+          The {CF|farads} capacitor sits across the whole feedback resistance, so it sets a treble corner of its own:
+
+          = f = 1 ÷ (2π × (RF + Drive) × CF)
+
+          With the Drive on 0 that's {1/(2*pi*RF*CF)|hz}, far above anything you can hear. On {DRIVE|knob} it's
+          {1/(2*pi*(RF + below("DRIVE"))*CF)|hz}, and flat out {1/(2*pi*(RF + DRIVE.track)*CF)|hz}. The more Drive, the lower
+          the treble starts to roll off: the pedal trims its own fizz as it gets dirtier, part of why it stays smooth when
+          it's dimed.
+        checks:
+          - set: { DRIVE: 1 }
+            claim: 1 / sqrt(2)
+            sim: ratio(1 / (2*pi*(RF + DRIVE.track)*CF), "o1") / ratio(1500, "o1")
+            agree: 0.05
+        sources: [ts808, horowitz-hill]
+
   - id: hump
     nav: Mid hump
     title: The famous mid hump
@@ -117,6 +180,28 @@ steps:
         higher. The gain stage never cuts the bass below the guitar's own level, because its gain is 1 + something and can't
         drop under 1. That flattens the hump's low side and tips its peak upward.
 
+    deeper:
+      - title: Two time constants, matched
+        text: >
+          A resistor and a capacitor together have a time constant, R × C, and their corner is 1 ÷ (2π × R × C). The bass
+          cut's {RG|ohms} × {CG|farads} is {RG*CG*1000|n} ms. The treble cut's {R7|ohms} × {C5|farads} is {R7*C5*1000|n} ms.
+          Two pairs of ordinary stock values land within a percent of each other, which puts both corners near
+          {1/(2*pi*RG*CG)|hz}. That's what centres the hump.
+        sources: [ts808]
+      - title: The shelf under the hump
+        text: >
+          The ground leg is {RG|ohms} in series with {CG|farads}, and a capacitor's opposition grows as the pitch falls:
+
+          = |Z| = √(R² + (1 ÷ (2π × f × C))²)
+
+          At 1 kHz the leg is {sqrt(RG^2 + (1/(2*pi*1000*CG))^2)|ohms}, mostly resistor, and nearly the whole boost applies.
+          At 82 Hz, your low E, it's {sqrt(RG^2 + (1/(2*pi*82*CG))^2)|ohms}, mostly capacitor. Below the corner the boost
+          falls by half for every octave down, until it reaches the "1" in the gain formula and can't fall further.
+
+          On {DRIVE|knob}, the first op amp boosts 1 kHz {ratio(1000, "o1")|times}, the A string's 110 Hz
+          {ratio(110, "o1")|times}, and the low E {ratio(82, "o1")|times}.
+        sources: [horowitz-hill]
+
   - id: clip
     nav: Soft clipping
     title: Diodes in the feedback loop
@@ -142,6 +227,48 @@ steps:
           The gain is 1 + R<sub>feedback</sub> ÷ R<sub>ground</sub>. Once the diodes open, the feedback part collapses, but the "1"
           is still there. So the output is always the guitar itself plus at most about half a volt of boosted signal. The dry signal
           rides through clean, and the clipped part sits on top of it, which keeps notes clear even when they're driven hard.
+
+    deeper:
+      - title: The diode law
+        text: >
+          A diode's current grows exponentially with the voltage across it. This is the Shockley diode equation:
+
+          = I = Is × (e^(V ÷ (n × VT)) − 1)
+
+          Is is a tiny leakage current, n is a factor for the material, and VT, the thermal voltage, is {VT*1000|n} mV at
+          room temperature. The diodes fitted now are modelled with Is = {D1.is*1e9|n} nA and n = {D1.n|n}.
+
+          Turned around, the voltage a diode drops is V = n × VT × ln(I ÷ Is). At 10 µA these drop
+          {D1.n*VT*ln(1e-5/D1.is)|volts}; at 1 mA, {D1.n*VT*ln(1e-3/D1.is)|volts}. A hundred times the current for only
+          {D1.n*VT*ln(100)*1000|n} mV more. That slow, logarithmic climb is the "soft" in soft clipping: there's no voltage
+          where a diode suddenly switches on.
+        sources: [shockley, 1n914, horowitz-hill]
+      - title: How much current the diodes carry
+        text: >
+          Only the feedback current flows through the diodes, and the ground leg sets it: the op amp pushes whatever it
+          takes through {RG|ohms} and {CG|farads} to make its minus input follow the guitar. At 200 Hz that leg is
+          {sqrt(RG^2 + (1/(2*pi*200*CG))^2)|ohms}, so a {input_volts|volts} note gives the diodes at most about
+          {input_volts / sqrt(RG^2 + (1/(2*pi*200*CG))^2) * 1e6|n} µA.
+
+          At that current they drop {D1.n*VT*ln(input_volts / sqrt(RG^2 + (1/(2*pi*200*CG))^2) / D1.is)|volts}, less than
+          the {D1.n*VT*ln(1e-3/D1.is)|volts} they'd drop at the milliamp datasheets usually quote. Diodes in a feedback loop
+          work at a gentler spot on their curve than diodes clipping to ground, which take whatever current the resistor feeding them can deliver.
+        sources: [ts808, shockley]
+      - title: Symmetry, and the missing even harmonics
+        text: >
+          D1 and D2 are the same part facing opposite ways, so the top and bottom of the wave are rounded off identically.
+          A wave whose bottom half is its top half turned over contains only odd harmonics: here the 3rd is
+          {harmonic(3)|pct} of the note and the 2nd only {harmonic(2)|pct}.
+
+          A common mod puts two diodes in series on one side, so one half of the wave clips later than the other. The
+          lopsided wave gains even harmonics, the octave-up kind a single-ended tube amp makes (see the Champ, in module 4).
+        sources: [rdh]
+      - title: Room to swing
+        text: >
+          The 4558 can't drive its output closer than {U1.headroom|volts} to either battery rail. Riding on {BIAS|volts},
+          that leaves {BIAS - U1.headroom|volts} of room each way. The diodes stop the wave long before that, at
+          {top()|volts} here, so in this stage it's always the diodes that clip, never the op amp.
+        sources: [njm4558]
 
   - id: tone
     nav: Tone
@@ -173,6 +300,26 @@ steps:
         {par(R7, R8)|ohms} and {C5|farads} give {answer|hz}. The simulated filter, from the first op amp's output to the second's
         input, is 3 dB down at {check|hz}. With R7 alone you'd say {1 / (2 * pi * R7 * C5)|hz}, the figure usually quoted.
 
+    deeper:
+      - title: How far the knob can lift the treble
+        text: >
+          Turned fully bright, the treble drain hangs off the second op amp's minus input. To keep that input following
+          the plus input, the op amp has to push extra signal through {R11|ohms} to make up for whatever the drain takes,
+          and that extra is a boost. For high notes, {C6|farads} is nearly a short, leaving {R9|ohms}, so the boost tops
+          out at
+
+          = 1 + R11 ÷ R9
+
+          {1 + R11/R9|times}, or {db(1 + R11/R9)|db}. "High" starts where the capacitor's opposition falls below the
+          resistor's: 1 ÷ (2π × {R9|ohms} × {C6|farads}), {1/(2*pi*R9*C6)|hz}. Turned fully dark, the same drain pulls
+          treble off the plus input instead, and the knob becomes a second treble cut.
+        checks:
+          - set: { TONE: 1 }
+            claim: 1 + R11 / R9
+            sim: ratio(20000, "o") / ratio(20000, "a")
+            agree: 0.03
+        sources: [ts808, horowitz-hill]
+
   - id: design
     nav: Design
     title: Set it your way
@@ -182,6 +329,14 @@ steps:
     lead: Crunch on its own, or a mid-heavy push for an amp that's already breaking up.
     now: The pedal boosts its loudest pitch, around {peak()|hz}, by {peakgain()|db}.
     try: Find a setting that adds mids without much extra grit, the way players use it to push an amp.
+
+sources:
+  ts808: Ibanez TS808 Tube Screamer schematic (Maxon, 1979)
+  njm4558: New Japan Radio, NJM4558 dual operational amplifier datasheet
+  1n914: 1N914 small-signal diode datasheet, and the 1N914 SPICE model in circuits/parts.lib
+  shockley: W. Shockley, "The Theory of p-n Junctions in Semiconductors and p-n Junction Transistors", Bell System Technical Journal, 1949
+  horowitz-hill: P. Horowitz and W. Hill, The Art of Electronics, 3rd edition (2015), chapters 1, 2 and 4
+  rdh: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 14 (distortion)
 
 drawing:
   size: [1010, 480]

@@ -145,13 +145,37 @@
       const set = which === "compare" ? compare : settings;
       return (spec[JSON.stringify(set)] ??= spectrum(doc, set, tones, extra.input_volts ?? 1));
     };
-    const vars = { pi: Math.PI, ...more };
+    const vars = { pi: Math.PI, VT: 0.025865, ...more }; // VT: a diode's thermal voltage, kT/q at room temperature, as the solver uses
     for (const id in doc.parts) if (doc.parts[id].kind !== "opamp" && doc.parts[id].kind !== "input" && doc.parts[id].kind !== "diode") vars[id] = value(id);
     for (const id in doc.parts) if (doc.parts[id].kind === "pot") vars[id + ".track"] = track(id);
     for (const id in doc.parts) if (doc.parts[id].kind === "input") vars[id] = settings?.[id] ?? 1;      // how hard the input pushes
     for (const id in doc.parts) if (doc.parts[id].kind === "transistor") vars[id + ".bf"] = doc.parts[id].model.bf; // its current gain
+    // a part's model, by name: "D1.is" and "D1.n" (a diode's law), "V2.mu", "U1.headroom", "OT.speaker.turns". A part
+    // swapped for another model in this setting (D1.model: red-led) reads the one fitted.
+    const library = { diode: doc.diodes, transistor: doc.transistors, rectifier: doc.tubes?.rectifier, triode: doc.tubes?.triode, pentode: doc.tubes?.pentode };
+    for (const id in doc.parts) {
+      const p = doc.parts[id], swap = settings?.[id + ".model"], m = (swap && library[p.kind]?.[swap]) || p.model;
+      if (!m || typeof m !== "object") continue;
+      for (const [k, v] of Object.entries(m)) if (typeof v === "number") vars[id + "." + k] ??= v;
+      for (const [w, d] of Object.entries(m.windings || {})) for (const [k, v] of Object.entries(d)) if (typeof v === "number") vars[`${id}.${w}.${k}`] = v;
+    }
+    // a tube's own law, from its model (the same equations the solver runs, Koren's): plate("V1A", vpk, vgk) is a
+    // triode's plate current in amps with its plate and grid that many volts from its cathode; a pentode's takes the
+    // screen's voltage too, plate("V2", vpk, vg1k, vg2k). gm() and rp() are its slopes there, as a datasheet
+    // gives them: mA per grid volt (in A/V) and plate volts per amp.
+    const modelOf = (id) => { const p = doc.parts[id], swap = settings?.[id + ".model"]; return (swap && library[p.kind]?.[swap]) || p.model; };
+    const softplus = (z) => (z > 30 ? z : Math.log1p(Math.exp(z)));
+    const plate = (id, vp, vg, vg2) => {
+      const t = modelOf(id), kind = doc.parts[id]?.kind;
+      if (kind === "triode") { const e1 = (vp / t.kp) * softplus(t.kp * (1 / t.mu + vg / Math.sqrt(t.kvb + vp * vp))); return e1 > 0 ? (2 * Math.pow(e1, t.ex)) / t.kg1 : 0; }
+      if (kind === "pentode") { const e1 = (vg2 / t.kp) * softplus(t.kp * (1 / t.mu + vg / vg2)); return e1 > 0 ? ((2 * Math.pow(e1, t.ex)) / t.kg1) * Math.atan(vp / t.kvb) : 0; }
+      throw Error(`${id} isn't a tube`);
+    };
     const funcs = {
-      sqrt: Math.sqrt, log10: Math.log10, abs: Math.abs, min: Math.min, max: Math.max,
+      sqrt: Math.sqrt, log10: Math.log10, ln: Math.log, exp: Math.exp, abs: Math.abs, min: Math.min, max: Math.max,
+      plate,
+      gm: (id, vp, vg, vg2) => (plate(id, vp, vg + 0.01, vg2) - plate(id, vp, vg - 0.01, vg2)) / 0.02,
+      rp: (id, vp, vg, vg2) => 2 / (plate(id, vp + 1, vg, vg2) - plate(id, vp - 1, vg, vg2)),
       par: (...r) => 1 / r.reduce((s, x) => s + 1 / x, 0),            // resistors side by side
       db: (x) => 20 * Math.log10(x),
       share,                                                         // fraction of a knob's track below its wiper

@@ -130,7 +130,8 @@ A pull request cannot pass unless:
 6. for every `circuit.yaml`, ngspice and the browser agree within 0.05 dB, including
    redesigned values, and every part says what it is and why it's there,
 7. every number a lesson states is worked out from the circuit, and every question's
-   textbook answer agrees with the simulated circuit within the margin the lesson allows.
+   textbook answer agrees with the simulated circuit within the margin the lesson allows,
+   as does every figure a "Dig deeper" section checks, and every one cites its sources.
 
 If you meant to change the sound, listen to it, then run
 `python3 -m tests.update_reference` and commit the new reference.
@@ -201,6 +202,32 @@ Settings can also swap a part's model, like `Q1.model: silicon-npn`, and a contr
 
 A lesson can use another lesson's circuit with `circuit: <name>`, and `engineer_only: true` makes
 it an analysis lesson with no Player depth (lesson 2 does both).
+
+### Dig deeper
+
+A step can also carry `deeper:` sections: the datasheet-level layer, folded away under "Dig deeper" at both depths,
+for anyone who wants the physics and the reasoning the original designers worked from. Each one names where it comes
+from (`sources:`, keys into the lesson's own `sources:` list), and can state a table and textbook figures that the
+tests hold to the simulated circuit:
+
+    deeper:
+      - title: The load line
+        text: >
+          A blank line starts a new paragraph.
+
+          = Ip = (B+ − Vplate) ÷ RA        # a paragraph starting "= " is set as a formula
+        table: { head: [Point, Reads], rows: [[V1a plate, '{dc("a1")|volts}']] }
+        checks:
+          - claim: plate("V1A", dc("a1") - dc("k1"), -dc("k1"))   # the textbook says
+            sim: (dc("b3") - dc("a1")) / RA1                      # the circuit does
+            agree: 0.02                                           # or the test fails
+            set: { RNF: 1G }                                      # optional: a setting of its own
+        sources: [rca-12ax7, rdh]
+
+Their formulas can also read a part's model: `D1.is` and `D1.n` (the fitted diode, swaps included), `U1.bandwidth_hz`,
+`U1.slew_v_per_us`, `V1A.mu`, `OT.speaker.turns`; and a tube's own law: `plate("V1A", vpk, vgk)` (a pentode adds its
+screen, `plate("V2", vpk, vg1k, vg2k)`), with its slopes `gm()` and `rp()` at that point, as a datasheet gives them.
+`VT` is the thermal voltage, and `ln()` and `exp()` are there for the diode law. The Tube Screamer and Champ lessons use them.
 
 Add it to a module in `circuits/course.yaml` to put it on the map. Lessons are numbered by
 their place in their module ("Module 1 · Lesson 7"), and a lesson.yaml's `number:` must match.

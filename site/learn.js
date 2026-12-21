@@ -281,7 +281,27 @@ function control(pid) {
     <div class="ends"><span>${c.low ?? ""}</span><span>${c.high ?? ""}</span></div></div>`;
 }
 function fill(text) { try { return K.fill(text, env()); } catch (e) { return text; } }
-function readout() { const el = $("now"), n = current().now; if (el && n) el.innerHTML = fill(n); }
+function readout() {
+  const el = $("now"), n = current().now;
+  if (el && n) el.innerHTML = fill(n);
+  document.querySelectorAll("#panel .deep-body").forEach((b) => (b.innerHTML = deepBody(current().deeper[+b.dataset.i]))); // its numbers follow the knobs
+}
+/* "Dig deeper": the datasheet-level layer, folded away at both depths. A blank line in its text starts a new
+   paragraph, and a paragraph starting "= " is a formula, set on its own line. */
+const opened = new Set(); // which ones are open, so redrawing the panel doesn't fold them again
+function deepBody(d) {
+  let h = String(d.text).split("\n").filter((t) => t.trim()).map((t) => (t.startsWith("= ") ? `<p class="eq">${fill(t.slice(2))}</p>` : `<p>${fill(t)}</p>`)).join("");
+  if (d.table) h += `<div class="scroll"><table><thead><tr>${d.table.head.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>` +
+    d.table.rows.map((r) => `<tr>${r.map((c) => `<td>${fill(String(c))}</td>`).join("")}</tr>`).join("") + `</tbody></table></div>`;
+  return h;
+}
+function deeper(s) {
+  return (s.deeper || []).map((d, i) => {
+    const key = `${s.id}/${i}`, from = d.sources.map((r) => lesson.sources[r]).join("; ");
+    return `<details class="box deeper" data-key="${key}"${opened.has(key) ? " open" : ""}><summary><span><span class="tag">Dig deeper:</span> ${d.title}</span></summary>` +
+      `<div class="deep-body" data-i="${i}">${deepBody(d)}</div><p class="sources">From: ${from}</p></details>`;
+  }).join("");
+}
 function question(s) {
   const q = s.predict, e = K.env(doc, { ...values, ...(q.set || {}) }, null, extra()), a = answers[s.id];
   let h = `<div class="box predict"><p class="tag">Work it out</p><p>${K.fill(q.ask, e)}</p>`;
@@ -305,6 +325,7 @@ function drawPanel() {
   for (const part of s.after || []) h += `<h2>${part.title}</h2><p>${fill(part.text)}</p>`;
   if (eng) for (const part of s.engineer || []) h += `<div class="box engineer"><p class="tag">Engineer</p><h2>${part.title}</h2><p>${fill(part.text)}</p></div>`;
   if (eng && s.predict) h += question(s);
+  h += deeper(s);
   if (!eng && (s.predict || s.engineer)) h += `<div class="box hook"><p>Want to see where these numbers come from, and work one out yourself? <button id="go-engineer">Switch to Engineer</button></p></div>`;
   if (s.free) h += `<p><button id="reset">Back to stock</button></p>`;
   const last = step === steps.length - 1;
@@ -367,6 +388,10 @@ function setDepth(d) {
 }
 
 // ---------- events ----------
+document.addEventListener("toggle", (e) => { // remember which "Dig deeper" sections are open
+  const k = e.target.dataset?.key;
+  if (k) e.target.open ? opened.add(k) : opened.delete(k);
+}, true);
 document.addEventListener("click", (e) => {
   const t = e.target.closest("button,.part");
   if (!t) return;
