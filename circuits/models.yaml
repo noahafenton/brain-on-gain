@@ -369,16 +369,16 @@ transformer:
   1750C:
     about: >
       Hammond's replacement output transformer for the Fender Champ (Fender 125A35A): one 6V6 into a 3.2 ohm speaker,
-      single-ended, 5 W, with primary taps for 5000 and 8000 ohms. This is the 8000 ohm tap. From Hammond's drawing:
-      256 ohms across that tap and 0.295 ohms secondary, 20.4 H primary inductance and 74.5 mH leakage (1 kHz,
-      secondary shorted), and at most 50 mA of standing current. The drawing's layout leaves which tap each figure
-      belongs to a little uncertain; these are the larger of each pair, which goes with the bigger winding. Its core
-      has an air gap, so the tube's standing current doesn't saturate it. That isn't modelled: the core here never
-      saturates at all.
+      single-ended, 5 W, with primary taps for 5000 and 8000 ohms. This is the 8000 ohm tap, red to blue. Hammond's
+      drawing gives the primary's resistance in two pieces, 255.84 ohms red to brown (the 5000 ohm tap) and 73.89 ohms
+      brown to blue, so red to blue is their sum, 329.73 ohms. The rest is the drawing's red-to-blue figures: 20.42 H
+      primary inductance and 74.48 mH leakage (1 kHz, secondary shorted); 0.295 ohms secondary; at most 50 mA of
+      standing current. Its core has an air gap, so the tube's standing current doesn't saturate it. That isn't
+      modelled: the core here never saturates at all.
     henries: 20.42
     coupling: 0.998175
     windings:
-      primary: { turns: 1, ohms: 255.84 }
+      primary: { turns: 1, ohms: 329.73 }       # 255.84 red to brown + 73.89 brown to blue
       speaker: { turns: 0.02, ohms: 0.295 }
   290AX:
     about: >
