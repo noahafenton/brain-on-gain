@@ -54,6 +54,42 @@ steps:
           6V6 plates sit at {dc("a5")|volts} and their shared cathode at {dc("kc")|volts}, against the 362, 317 and 20
           volts builders list as typical.
 
+    deeper:
+      - title: The 12AY7 from its datasheet
+        text: >
+          RCA's 1953 sheet calls the 12AY7 a medium-mu twin triode and gives one typical point: 250 volts on the plate,
+          −4 on the grid, 3 mA. Tung-Sol's 1956 sheet gives the same point with a slightly different µ and plate
+          resistance. This amp runs each half far more gently, with {dc("an") - dc("k1")|volts} from plate to cathode and its
+          grid {dc("k1")|volts} below its cathode. Here are the sheets beside the model's own law at this amp's point:
+        table:
+          head: ['', RCA (1953), Tung-Sol (1956), V1a in this amp]
+          rows:
+            - [Plate to cathode, 250 V, 250 V, '{dc("an") - dc("k1")|volts}']
+            - [Grid to cathode, −4 V, −4 V, '−{dc("k1")|volts}']
+            - [Plate current, 3 mA, 3 mA, '{(dc("b3") - dc("an")) / RAN|ma}']
+            - ['Amplification factor, µ', '40', '44', '{gm("V1A", dc("an") - dc("k1"), -dc("k1")) * rp("V1A", dc("an") - dc("k1"), -dc("k1"))|n}']
+            - [Plate resistance, 22.8k, 25k, '{rp("V1A", dc("an") - dc("k1"), -dc("k1"))|ohms}']
+            - ['Transconductance, mA per volt', '1.75', '1.75', '{gm("V1A", dc("an") - dc("k1"), -dc("k1")) * 1000|n}']
+        sources: [rca-12ay7, tungsol-12ay7]
+      - title: Its gain, worked out
+        text: >
+          µ barely moves with the operating point; the plate resistance climbs as the current falls. With its cathode
+          bypassed, a triode's gain is its µ shared between its own plate resistance and its load:
+
+          = gain = µ × RL ÷ (rp + RL)
+
+          The load is the {RAN|ohms} plate resistor beside the {VOLN.track|ohms} volume knob, {par(RAN, VOLN.track)|ohms}.
+          That predicts {gm("V1A", dc("an") - dc("k1"), -dc("k1")) * rp("V1A", dc("an") - dc("k1"), -dc("k1")) * par(RAN, VOLN.track) / (rp("V1A", dc("an") - dc("k1"), -dc("k1")) + par(RAN, VOLN.track))|n} times, and the simulated amp gives {ratio(1000, "an") / ratio(1000, "gn")|n} from
+          grid to plate.
+
+          It's also easy on itself. RCA rates each half for at most 300 volts and 1.5 watts on its plate. Here each half
+          turns {(dc("b3") - dc("an")) / RAN * (dc("an") - dc("k1"))|n} watts into heat.
+        checks:
+          - claim: gm("V1A", dc("an") - dc("k1"), -dc("k1")) * rp("V1A", dc("an") - dc("k1"), -dc("k1")) * par(RAN, VOLN.track) / (rp("V1A", dc("an") - dc("k1"), -dc("k1")) + par(RAN, VOLN.track))
+            sim: ratio(1000, "an") / ratio(1000, "gn")
+            agree: 0.03
+        sources: [rca-12ay7, 5e3]
+
   - id: knobs
     nav: Two volumes
     title: The two volume knobs fight
@@ -77,6 +113,55 @@ steps:
           The Normal volume's wiper feeds the mixing point through the {above("VOLN")|ohms} of track above it. The
           Bright volume's {below("VOLB")|ohms} below its wiper is a path to ground from the same point. Together
           they're a voltage divider, and the Bright knob sets its bottom half.
+
+    deeper:
+      - title: The divider, worked out
+        text: >
+          At 1 kHz the coupling capacitor is small beside a megohm, so the Normal plate's signal meets two resistances in
+          series: the {above("VOLN")|ohms} of track above the Normal wiper, then everything from the mixing point to
+          ground. That bottom half is four paths side by side: the Normal volume's own {below("VOLN")|ohms} below its
+          wiper, the Bright volume's {below("VOLB")|ohms} below its, the Bright volume's {above("VOLB")|ohms} above
+          its wiper on through to the Bright stage's plate, and the tone knob's {below("TONE")|ohms} with the 4.7 nF
+          capacitor's {1 / (6.2832 * 1000 * CTG)|ohms} at 1 kHz.
+
+          = vmix ÷ vplate = Zlow ÷ (Rabove + Zlow)
+
+          Zlow comes to {par(below("VOLN"), below("VOLB"), above("VOLB") + par(RAB, rp("V1B", dc("ab") - dc("k1"), -dc("k1"))), sqrt(below("TONE")^2 + (1 / (6.2832 * 1000 * CTG))^2))|ohms}, so the mixing point gets {par(below("VOLN"), below("VOLB"), above("VOLB") + par(RAB, rp("V1B", dc("ab") - dc("k1"), -dc("k1"))), sqrt(below("TONE")^2 + (1 / (6.2832 * 1000 * CTG))^2)) / (above("VOLN") + par(below("VOLN"), below("VOLB"), above("VOLB") + par(RAB, rp("V1B", dc("ab") - dc("k1"), -dc("k1"))), sqrt(below("TONE")^2 + (1 / (6.2832 * 1000 * CTG))^2)))|pct} of the Normal plate's
+          swing. The simulated amp gives {ratio(1000, "mix") / ratio(1000, "an")|pct}. With the Bright volume on 10, its
+          wiper sits on the Bright plate itself, and that path drops to the plate resistor beside the triode's own plate
+          resistance, {par(RAB, rp("V1B", dc("ab") - dc("k1"), -dc("k1")))|ohms}.
+        checks:
+          - claim: par(below("VOLN"), below("VOLB"), above("VOLB") + par(RAB, rp("V1B", dc("ab") - dc("k1"), -dc("k1"))), sqrt(below("TONE")^2 + (1 / (6.2832 * 1000 * CTG))^2)) / (above("VOLN") + par(below("VOLN"), below("VOLB"), above("VOLB") + par(RAB, rp("V1B", dc("ab") - dc("k1"), -dc("k1"))), sqrt(below("TONE")^2 + (1 / (6.2832 * 1000 * CTG))^2)))
+            sim: ratio(1000, "mix") / ratio(1000, "an")
+            agree: 0.03
+        sources: [5e3]
+      - title: Two triodes, one cathode
+        text: >
+          Fender gave the 12AY7's two halves one cathode resistor, {RK1|ohms}, and one bypass capacitor. Both halves' current
+          flows through it: {(dc("b3") - dc("an")) / RAN|ma} for the Normal half and {(dc("b3") - dc("ab")) / RAB|ma} for
+          the idle Bright half, read off their plate resistors, against {dc("k1") / RK1|ma} through RK1. So the shared
+          cathode sits at {dc("k1")|volts}, the bias each half would get from twice the resistance on its own.
+
+          It also couples the two channels. The capacitor holds the cathode still for the treble, but in the bass its
+          reactance climbs and the Normal half's signal starts to move the cathode. To the Bright half, whose grid is held
+          at ground, a moving cathode is an input. Two identical triodes sharing a cathode impedance Zk, with only one
+          grid driven, give:
+
+          = vbright ÷ vnormal = −(µ + 1) × Zk ÷ (rp + RL + (µ + 1) × Zk),    Zk = RK1 ∥ CK1
+
+          The minus sign means the Bright plate moves opposite to the Normal plate. At 100 Hz that's
+          {(gm("V1B", dc("ab") - dc("k1"), -dc("k1")) * rp("V1B", dc("ab") - dc("k1"), -dc("k1")) + 1) * RK1 / sqrt(1 + (6.2832 * 100 * RK1 * CK1)^2) / sqrt(((rp("V1B", dc("ab") - dc("k1"), -dc("k1")) + par(RAB, VOLB.track)) + (gm("V1B", dc("ab") - dc("k1"), -dc("k1")) * rp("V1B", dc("ab") - dc("k1"), -dc("k1")) + 1) * (RK1 / (1 + (6.2832 * 100 * RK1 * CK1)^2)))^2 + ((gm("V1B", dc("ab") - dc("k1"), -dc("k1")) * rp("V1B", dc("ab") - dc("k1"), -dc("k1")) + 1) * (RK1 / (1 + (6.2832 * 100 * RK1 * CK1)^2)) * (6.2832 * 100 * RK1 * CK1))^2)|pct} of the Normal plate's swing, and the simulated amp gives
+          {ratio(100, "ab") / ratio(100, "an")|pct}. At 30 Hz it's {ratio(30, "ab") / ratio(30, "an")|pct}, and at 1 kHz
+          only {ratio(1000, "ab") / ratio(1000, "an")|pct}. Through the cathode the channels hardly talk at all; through
+          the volume knobs, they talk all the time.
+        checks:
+          - claim: (gm("V1B", dc("ab") - dc("k1"), -dc("k1")) * rp("V1B", dc("ab") - dc("k1"), -dc("k1")) + 1) * RK1 / sqrt(1 + (6.2832 * 100 * RK1 * CK1)^2) / sqrt(((rp("V1B", dc("ab") - dc("k1"), -dc("k1")) + par(RAB, VOLB.track)) + (gm("V1B", dc("ab") - dc("k1"), -dc("k1")) * rp("V1B", dc("ab") - dc("k1"), -dc("k1")) + 1) * (RK1 / (1 + (6.2832 * 100 * RK1 * CK1)^2)))^2 + ((gm("V1B", dc("ab") - dc("k1"), -dc("k1")) * rp("V1B", dc("ab") - dc("k1"), -dc("k1")) + 1) * (RK1 / (1 + (6.2832 * 100 * RK1 * CK1)^2)) * (6.2832 * 100 * RK1 * CK1))^2)
+            sim: ratio(100, "ab") / ratio(100, "an")
+            agree: 0.05
+          - claim: (dc("b3") - dc("an")) / RAN + (dc("b3") - dc("ab")) / RAB
+            sim: dc("k1") / RK1
+            agree: 0.02
+        sources: [5e3]
 
   - id: tone
     nav: Tone
@@ -152,6 +237,52 @@ steps:
           its gain, its frequency response and its distortion are whatever its tubes and transformer make them. That's
           more gain, a looser low end, and a raw edge that feedback would tidy away.
 
+    deeper:
+      - title: Where the cathode settles
+        text: >
+          Everything both 6V6s draw, plates and screens, leaves through {RKC|ohms}, so the cathode's voltage is that total
+          times the resistor. You can count it with a voltmeter. Each plate's current is the drop across its half of the
+          transformer, {dc("bplus") - dc("a5")|volts} across {OT.plate1.ohms|ohms}, {(dc("bplus") - dc("a5")) / OT.plate1.ohms|ma}.
+          The screens' current is what RD1 carries less what RD2 passes on to the preamp,
+          {(dc("bplus") - dc("b2")) / RD1 - (dc("b2") - dc("b3")) / RD2|ma} for the two.
+
+          = Vk = RKC × (Iplate1 + Iplate2 + Iscreens)
+
+          That gives {RKC * ((dc("bplus") - dc("a5")) / OT.plate1.ohms + (dc("bplus") - dc("a6")) / OT.plate2.ohms + (dc("bplus") - dc("b2")) / RD1 - (dc("b2") - dc("b3")) / RD2)|volts}, and the cathode sits at {dc("kc")|volts}.
+
+          RCA's sheet rates the 6V6GT, in design-maximum values, for 350 volts on the plate, 315 on the screen and 14 watts
+          of plate dissipation. Measured from the cathode, this amp's plates have {dc("a5") - dc("kc")|volts}, its screens
+          {dc("b2") - dc("kc")|volts}, and each plate turns {(dc("bplus") - dc("a5")) / OT.plate1.ohms * (dc("a5") - dc("kc"))|n}
+          watts into heat at rest: {(dc("bplus") - dc("a5")) / OT.plate1.ohms * (dc("a5") - dc("kc")) / 14|pct} of the
+          rating. RCA's own push-pull example at 285 volts idles its two plates at 70 mA together; these two draw
+          {2 * (dc("bplus") - dc("a5")) / OT.plate1.ohms|ma}. The 5E3 runs its 6V6s hot, right at their limits.
+        checks:
+          - claim: RKC * ((dc("bplus") - dc("a5")) / OT.plate1.ohms + (dc("bplus") - dc("a6")) / OT.plate2.ohms + (dc("bplus") - dc("b2")) / RD1 - (dc("b2") - dc("b3")) / RD2)
+            sim: dc("kc")
+            agree: 0.02
+        sources: [rca-6v6gta, 5e3]
+      - title: Why the bias walks
+        text: >
+          In a push-pull pair, one tube's current rises as the other's falls, but not by the same amount: a tube's current
+          climbs faster than its grid voltage and can't fall below zero. So played hard, the pair's average current goes up.
+          RCA's push-pull example at 285 volts, with −19 volts on its grids, draws 70 mA in its plates and 4 in its
+          screens with no signal, and 92 and 13.5 at full signal: {(92 + 13.5) / (70 + 4) - 1|pct} more.
+
+          If those −19 volts come from a fixed bias supply, the extra current changes nothing at the grids. Through a shared cathode resistor it
+          does: the capacitor averages the current, and the cathode rises with it. Flat out, this amp's plates and screens
+          average {(RKC * ((avg("bplus") - avg("a5")) / OT.plate1.ohms + (avg("bplus") - avg("a6")) / OT.plate2.ohms + (avg("bplus") - avg("b2")) / RD1 - (avg("b2") - avg("b3")) / RD2)) / RKC|ma} between them, so the same sum gives {RKC * ((avg("bplus") - avg("a5")) / OT.plate1.ohms + (avg("bplus") - avg("a6")) / OT.plate2.ohms + (avg("bplus") - avg("b2")) / RD1 - (avg("b2") - avg("b3")) / RD2)|volts}, against
+          {avg("kc")|volts} on the scope and {dc("kc")|volts} at rest.
+
+          A higher cathode is a colder bias. Each 6V6's transconductance, the slope that sets its gain, is
+          {gm("V3", dc("a5") - dc("kc"), -dc("kc"), dc("b2") - dc("kc")) * 1000|n} mA per volt at the resting point, and {gm("V3", avg("a5") - avg("kc"), -avg("kc"), avg("b2") - avg("kc")) * 1000|n} at the point the
+          averages settle to flat out, with the sagging plate and screen supplies included. The harder you play, the less
+          gain the pair has where the wave crosses over. That's the compression, and with no feedback, nothing undoes it.
+        checks:
+          - claim: RKC * ((avg("bplus") - avg("a5")) / OT.plate1.ohms + (avg("bplus") - avg("a6")) / OT.plate2.ohms + (avg("bplus") - avg("b2")) / RD1 - (avg("b2") - avg("b3")) / RD2)
+            sim: avg("kc")
+            agree: 0.02
+        sources: [rca-6v6gta]
+
   - id: flat-out
     nav: Flat out
     title: Everything on 10
@@ -168,6 +299,12 @@ steps:
       Flat out, the speaker swings {high("spk")|volts} at its peaks, against {high("spk", "compare")|volts} with the
       Normal volume on 3.
     try: Play the chords flat out, then turn the Bright volume down a little to clean it up.
+
+sources:
+  5e3: Fender 5E3 Deluxe schematic (Fender, 1950s)
+  rca-12ay7: RCA 12AY7 medium-mu twin triode datasheet, tentative data (April 1953)
+  tungsol-12ay7: Tung-Sol 12AY7 double triode datasheet (February 1956)
+  rca-6v6gta: RCA 6V6GTA beam power tube datasheet (1-62), which covers the 6V6GT
 
 drawing:
   size: [1640, 970]
