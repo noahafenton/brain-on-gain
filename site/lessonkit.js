@@ -173,6 +173,7 @@
     };
     const funcs = {
       sqrt: Math.sqrt, log10: Math.log10, ln: Math.log, exp: Math.exp, abs: Math.abs, min: Math.min, max: Math.max,
+      sin: Math.sin, cos: Math.cos, acos: Math.acos, // angles in radians
       plate,
       gm: (id, vp, vg, vg2) => (plate(id, vp, vg + 0.01, vg2) - plate(id, vp, vg - 0.01, vg2)) / 0.02,
       rp: (id, vp, vg, vg2) => 2 / (plate(id, vp + 1, vg, vg2) - plate(id, vp - 1, vg, vg2)),

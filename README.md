@@ -227,7 +227,7 @@ tests hold to the simulated circuit:
 Their formulas can also read a part's model: `D1.is` and `D1.n` (the fitted diode, swaps included), `U1.bandwidth_hz`,
 `U1.slew_v_per_us`, `V1A.mu`, `OT.speaker.turns`; and a tube's own law: `plate("V1A", vpk, vgk)` (a pentode adds its
 screen, `plate("V2", vpk, vg1k, vg2k)`), with its slopes `gm()` and `rp()` at that point, as a datasheet gives them.
-`VT` is the thermal voltage, and `ln()` and `exp()` are there for the diode law. The Tube Screamer and Champ lessons use them.
+`VT` is the thermal voltage, `ln()` and `exp()` are there for the diode law, and `sin()`, `cos()` and `acos()` (radians) for rectifier angles. The Tube Screamer and Champ lessons use them.
 
 Add it to a module in `circuits/course.yaml` to put it on the map. Lessons are numbered by
 their place in their module ("Module 1 · Lesson 7"), and a lesson.yaml's `number:` must match.
