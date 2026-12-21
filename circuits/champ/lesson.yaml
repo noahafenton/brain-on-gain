@@ -118,7 +118,7 @@ steps:
           = Z at the plate = Z speaker ÷ (turns ratio)²
 
           {SPK|n} ohms ÷ {OT.speaker.turns|n}² is {SPK/OT.speaker.turns^2|ohms}. That's the load the 6V6 works into, in the
-          range its datasheet gives (5k to 8.5k, depending on the voltages), from a speaker that on its own would draw far too much current at far too little
+          range Tung-Sol's sheet gives for one 6V6 in class A (5000 to 8500 ohms, depending on the voltages), from a speaker that on its own would draw far too much current at far too little
           voltage for a tube.
 
           Real windings are copper, with resistance: {OT.primary.ohms|ohms} in the primary and {OT.speaker.ohms|n} ohms in the
@@ -139,11 +139,19 @@ steps:
 
           At rest, with {dc("a3") - dc("k3")|volts} on its plate, {dc("b2") - dc("k3")|volts} on its screen and its grid
           {dc("k3")|volts} below its cathode, the 6V6's model gives gm = {gm("V2", dc("a3") - dc("k3"), -dc("k3"), dc("b2") - dc("k3")) * 1000|n} mA per volt and a
-          plate resistance rp of {rp("V2", dc("a3") - dc("k3"), -dc("k3"), dc("b2") - dc("k3"))|ohms}. Tung-Sol's sheet lists 4.1 mA per volt at its own 250 V test
-          point. The load is the reflected speaker plus the primary's copper, {((SPK + OT.speaker.ohms) / OT.speaker.turns^2 + OT.primary.ohms)|ohms}. That predicts
+          plate resistance rp of {rp("V2", dc("a3") - dc("k3"), -dc("k3"), dc("b2") - dc("k3"))|ohms}. Tung-Sol's sheet lists 4.1 mA per volt at its own test point,
+          250 V on plate and screen and −12.5 V on the grid, where
+          it passes 45 mA; the model, set the same way, gives {gm("V2", 250, -12.5, 250) * 1000|n} mA per volt and
+          {plate("V2", 250, -12.5, 250)|ma}. The load is the reflected speaker plus the primary's copper, {((SPK + OT.speaker.ohms) / OT.speaker.turns^2 + OT.primary.ohms)|ohms}. That predicts
           {gm("V2", dc("a3") - dc("k3"), -dc("k3"), dc("b2") - dc("k3")) * par(((SPK + OT.speaker.ohms) / OT.speaker.turns^2 + OT.primary.ohms), rp("V2", dc("a3") - dc("k3"), -dc("k3"), dc("b2") - dc("k3")))|n} times from grid to plate, and the simulated amp gives
           {ratio(1000, "a3") / ratio(1000, "g3")|n}.
         checks:
+          - claim: 4.1e-3
+            sim: gm("V2", 250, -12.5, 250)
+            agree: 0.03
+          - claim: 45e-3
+            sim: plate("V2", 250, -12.5, 250)
+            agree: 0.03
           - claim: gm("V2", dc("a3") - dc("k3"), -dc("k3"), dc("b2") - dc("k3")) * par(((SPK + OT.speaker.ohms) / OT.speaker.turns^2 + OT.primary.ohms), rp("V2", dc("a3") - dc("k3"), -dc("k3"), dc("b2") - dc("k3")))
             sim: ratio(1000, "a3") / ratio(1000, "g3")
             agree: 0.05
@@ -230,8 +238,12 @@ steps:
       - title: Each stage's gain, from the datasheet
         text: >
           A datasheet gives a triode three numbers: µ, how much more a volt on the grid moves the plate than a volt on the
-          plate itself; gm, as above; and rp, its plate resistance. µ = gm × rp. RCA's 12AX7 sheet gives µ 100, gm
-          1.6 mA per volt and rp 62.5k at 250 V and 1.2 mA. V1a idles at less current, where the slopes differ: the model
+          plate itself; gm, as above; and rp, its plate resistance. µ = gm × rp. RCA's 12AX7-A sheet gives µ 100, gm
+          1.6 mA per volt and rp 62.5k at 250 V on the plate, −2 V on the grid and 1.2 mA; 1.6 mA per volt × 62.5k is
+          {1.6e-3 * 62500|n}, as µ = gm × rp says. The model, set to RCA's 250 V and −2 V, gives gm =
+          {gm("V1A", 250, -2) * 1000|n} mA per volt, rp = {rp("V1A", 250, -2)|ohms} and {plate("V1A", 250, -2)|ma}:
+          the slope is close, and the current {plate("V1A", 250, -2) / 1.2e-3|pct} of RCA's.
+          V1a idles at {dc("k1") / RK1|ma}, where the slopes differ again: the model
           gives gm = {gm("V1A", dc("a1") - dc("k1"), -dc("k1")) * 1000|n} mA per volt and rp = {rp("V1A", dc("a1") - dc("k1"), -dc("k1"))|ohms} there.
 
           With its cathode bypassed, a stage gains µ × RL ÷ (RL + rp), where RL is the plate resistor with whatever comes
@@ -246,6 +258,9 @@ steps:
           of drive, and the gain becomes µ × RL ÷ (RL + rp + (µ + 1) × RK). That's one reason the Champ's second stage
           gains so much less than its first.
         checks:
+          - claim: 1.6e-3
+            sim: gm("V1A", 250, -2)
+            agree: 0.05
           - claim: gm("V1A", dc("a1") - dc("k1"), -dc("k1")) * rp("V1A", dc("a1") - dc("k1"), -dc("k1")) * par(RA1, VOLUME.track) / (par(RA1, VOLUME.track) + rp("V1A", dc("a1") - dc("k1"), -dc("k1")))
             sim: ratio(1000, "a1") / ratio(1000, "gi")
             agree: 0.03
@@ -405,12 +420,12 @@ steps:
         sources: [rdh]
 
 sources:
-  5f1: Fender 5F1 Champ schematic and layout (Fender, 1950s)
-  rca-12ax7: RCA 12AX7 twin triode datasheet
-  tungsol-6v6: Tung-Sol 6V6GT beam pentode datasheet
-  hammond-1750c: Hammond 1750C single-ended output transformer drawing
+  5f1: Fender "Champ-Amp" model 5F1 schematic and layout (K-EE)
+  rca-12ax7: RCA 12AX7-A high-mu twin triode datasheet (DATA 1, 10-60)
+  tungsol-6v6: Tung-Sol 6V6, 6V6GT/G beam power amplifier datasheet (plate 1050-2, June 1941)
+  hammond-1750c: Hammond 1750C tube guitar amplifier output transformer drawing (release 2, 02.12.2021)
   koren: N. Koren, "Improved vacuum tube models for SPICE simulations", Glass Audio, 1996
-  rdh: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapters 2, 7, 12 and 13
+  rdh: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapters 2, 5, 7, 12, 13 and 14
 
 drawing:
   size: [1240, 790]
