@@ -78,6 +78,54 @@ steps:
         Half: {answer|n}. The simulation says {check|n}. It's a plain divider, and almost nothing else loads it,
         because the phase inverter's input barely draws any current.
 
+    deeper:
+      - title: The long-tailed pair, by the book
+        text: >
+          Each half of the 12AT7 obeys the triode's law: its current is its µ times the grid-to-cathode voltage, plus the
+          plate-to-cathode voltage, all over its plate resistance rp. Both halves share one cathode and one tail, Rk, which
+          here is the 470 ohm bias resistor, the 22k tail and the 47 ohm feedback resistor in a row,
+          {RKK + RTL + RFB|ohms}. The signal drives only the first grid. Written out, as the Radiotron Designer's Handbook
+          does for its cathode-coupled phase inverter:
+
+          = iA = (µ × vin − (µ + 1) × vk) ÷ (rp + RLA)      iB = −(µ + 1) × vk ÷ (rp + RLB)      vk = (iA + iB) × Rk
+
+          Each plate's load RL is its plate resistor with the next 220k bias feed across it, since the coupling capacitor
+          passes the signal straight through: {par(RPA, RBA)|ohms} for the first half and {par(RPB, RBB)|ohms} for the second.
+
+          At rest each half passes {(dc("b3") - dc("pa")) / RPA|ma}, with {dc("pa") - dc("kk")|volts} from plate to cathode.
+          There the model gives µ = {gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk"))|n} and rp = {rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk"))|ohms}. RCA's 12AT7 sheet lists µ 60 at both its test points, with rp
+          15,000 ohms at 3.7 mA and 10,900 at 10 mA. Solved, the equations give the first power tube's grid {((gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) - (gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + 1) * ((RKK + RTL + RFB) * gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA)) / (1 + (RKK + RTL + RFB) * (gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + 1) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA)) + (RKK + RTL + RFB) * (gm("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) / (rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB))))) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA)) * par(RPA, RBA))|times} the
+          phase inverter's input and the second {((gm("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * ((RKK + RTL + RFB) * gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA)) / (1 + (RKK + RTL + RFB) * (gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + 1) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA)) + (RKK + RTL + RFB) * (gm("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) / (rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB)))) / (rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB)) * par(RPB, RBB))|times}. With the feedback wire lifted, so that nothing else
+          reaches the tail, the simulated amp agrees with both, within 2%.
+
+          The cathodes sit at {dc("kk")|volts}, and the heater beside them is near ground. RCA allows 90 volts between a
+          12AT7's heater and its cathode, so this stage is within it.
+        checks:
+          - set: { RNF: 1G }
+            claim: ((gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) - (gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + 1) * ((RKK + RTL + RFB) * gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA)) / (1 + (RKK + RTL + RFB) * (gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + 1) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA)) + (RKK + RTL + RFB) * (gm("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) / (rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB))))) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA)) * par(RPA, RBA))
+            sim: ratio(1000, "xa") / ratio(1000, "ga")
+            agree: 0.02
+          - set: { RNF: 1G }
+            claim: ((gm("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * ((RKK + RTL + RFB) * gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA)) / (1 + (RKK + RTL + RFB) * (gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + 1) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA)) + (RKK + RTL + RFB) * (gm("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) / (rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB)))) / (rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB)) * par(RPB, RBB))
+            sim: ratio(1000, "xb") / ratio(1000, "ga")
+            agree: 0.02
+        sources: [rdh, rca-12at7]
+      - title: Why 82k and 100k
+        text: >
+          The second half is driven only through the tail, and the tail lets a little of the signal go, so with equal plate
+          resistors its output comes out short. The handbook's fix is to make the first plate resistor slightly smaller
+          than the second, and that's what Fender did: 82k and 100k.
+
+          Here the second power tube's grid gets {ratio(1000, "xb") / ratio(1000, "xa") - 1|pct} more than the first, so Fender's pair
+          overshoots a little the other way. With two 100k resistors the same equations leave the second half
+          {1 - (((gm("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * ((RKK + RTL + RFB) * gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(100000, RBA)) / (1 + (RKK + RTL + RFB) * (gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + 1) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(100000, RBA)) + (RKK + RTL + RFB) * (gm("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) / (rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB)))) / (rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB)) * par(RPB, RBB))) / (((gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) - (gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + 1) * ((RKK + RTL + RFB) * gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(100000, RBA)) / (1 + (RKK + RTL + RFB) * (gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + 1) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(100000, RBA)) + (RKK + RTL + RFB) * (gm("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) / (rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB))))) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(100000, RBA)) * par(100000, RBA)))|pct} short instead.
+        checks:
+          - set: { RPA: 100k }
+            claim: (((gm("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * ((RKK + RTL + RFB) * gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA)) / (1 + (RKK + RTL + RFB) * (gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + 1) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA)) + (RKK + RTL + RFB) * (gm("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) / (rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB)))) / (rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB)) * par(RPB, RBB))) / (((gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) - (gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + 1) * ((RKK + RTL + RFB) * gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA)) / (1 + (RKK + RTL + RFB) * (gm("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + 1) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA)) + (RKK + RTL + RFB) * (gm("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) / (rp("V4", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB))))) / (rp("V3", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA)) * par(RPA, RBA)))
+            sim: ratio(1000, "xb") / ratio(1000, "xa")
+            agree: 0.02
+        sources: [rdh, ab763]
+
   - id: volume
     nav: Volume
     title: The volume knob is a drive knob
@@ -216,6 +264,51 @@ steps:
       explain: >
         47 ÷ 867 is {answer|n}, about a twentieth. The simulation agrees: {check|n}.
 
+    deeper:
+      - title: How much the loop takes back
+        text: >
+          Feedback is a loop: the amp's gain A forward, a fraction β of the output sent back to subtract from the input.
+          Here β is the divider the 820 and 47 ohm resistors make, {RFB / (RNF + RFB)|n}, and A is the gain from the phase inverter's
+          grid to the speaker with the loop open, {(compared(1000, "spk") / compared(1000, "ga"))|times}. Their product, Aβ, is the loop gain, and the gain with the
+          loop closed is:
+
+          = gain with feedback = A ÷ (1 + Aβ)
+
+          Aβ is {(compared(1000, "spk") / compared(1000, "ga")) * RFB / (RNF + RFB)|n}, so the formula gives {(compared(1000, "spk") / compared(1000, "ga")) / (1 + (compared(1000, "spk") / compared(1000, "ga")) * RFB / (RNF + RFB))|times}, and the simulated amp gives
+          {(ratio(1000) / ratio(1000, "ga"))|times}. A loop gain under 1 is light feedback. Only the phase inverter and power amp are inside this loop; the preamp's distortion passes
+          through untouched.
+        checks:
+          - claim: (compared(1000, "spk") / compared(1000, "ga")) / (1 + (compared(1000, "spk") / compared(1000, "ga")) * RFB / (RNF + RFB))
+            sim: (ratio(1000) / ratio(1000, "ga"))
+            agree: 0.02
+        sources: [rdh, ab763]
+      - title: Damping factor
+        text: >
+          Any amplifier looks, from its output, like a perfect source behind a resistance: its output resistance. A speaker
+          driven from a low one is held tight; driven from a high one, it's free to ring at its own resonance. The ratio of
+          the speaker's 8 ohms to the amp's output resistance is called its <b>damping factor</b>.
+
+          Pentodes make that resistance high. Their current hardly depends on their plate voltage: each 6V6's plate
+          resistance at rest is {rp("V5", dc("a1"), dc("g1"), dc("s1"))|ohms} in this model, against 50k to 80k at GE's busier operating points. Seen
+          through the transformer, with its copper, that's {((rp("V5", dc("a1"), dc("g1"), dc("s1")) + rp("V6", dc("a2"), dc("g2"), dc("s2")) + OT.plate1.ohms + OT.plate2.ohms) * OT.speaker.turns^2 + OT.speaker.ohms)|ohms} at the speaker, a damping factor of
+          {SPK / ((rp("V5", dc("a1"), dc("g1"), dc("s1")) + rp("V6", dc("a2"), dc("g2"), dc("s2")) + OT.plate1.ohms + OT.plate2.ohms) * OT.speaker.turns^2 + OT.speaker.ohms)|n}: with no feedback this amp drives its speaker almost as a current source.
+
+          The handbook shows feedback divides the output resistance by 1 + µβ, where µ is the amp's gain with no load at all.
+          You can measure the result the way you'd measure a battery's: the output voltage with two different loads,
+          8 and 16 ohms. If the voltage rises by a factor k,
+
+          = Rout = R1 × R2 × (1 − k) ÷ (k × R1 − R2)
+
+          Here k is {10^(swing("SPK", 8, 16, 1000) / 20)|n}, so the output resistance with feedback is {(8 * 16 * (1 - 10^(swing("SPK", 8, 16, 1000) / 20)) / (10^(swing("SPK", 8, 16, 1000) / 20) * 8 - 16))|ohms}, a damping factor of
+          {SPK / (8 * 16 * (1 - 10^(swing("SPK", 8, 16, 1000) / 20)) / (10^(swing("SPK", 8, 16, 1000) / 20) * 8 - 16))|n}. The handbook's formula estimates {(((rp("V5", dc("a1"), dc("g1"), dc("s1")) + rp("V6", dc("a2"), dc("g2"), dc("s2")) + OT.plate1.ohms + OT.plate2.ohms) * OT.speaker.turns^2 + OT.speaker.ohms) / (1 + (compared(1000, "spk") / compared(1000, "ga")) * (SPK + ((rp("V5", dc("a1"), dc("g1"), dc("s1")) + rp("V6", dc("a2"), dc("g2"), dc("s2")) + OT.plate1.ohms + OT.plate2.ohms) * OT.speaker.turns^2 + OT.speaker.ohms)) / SPK * RFB / (RNF + RFB)))|ohms}, treating the open-loop output as a pure
+          resistance, which it isn't quite. Still well below 1: a Deluxe Reverb's speaker moves more freely than one on a
+          heavily fed-back hi-fi amp, and its bass is looser for it.
+        checks:
+          - claim: (((rp("V5", dc("a1"), dc("g1"), dc("s1")) + rp("V6", dc("a2"), dc("g2"), dc("s2")) + OT.plate1.ohms + OT.plate2.ohms) * OT.speaker.turns^2 + OT.speaker.ohms) / (1 + (compared(1000, "spk") / compared(1000, "ga")) * (SPK + ((rp("V5", dc("a1"), dc("g1"), dc("s1")) + rp("V6", dc("a2"), dc("g2"), dc("s2")) + OT.plate1.ohms + OT.plate2.ohms) * OT.speaker.turns^2 + OT.speaker.ohms)) / SPK * RFB / (RNF + RFB)))
+            sim: (8 * 16 * (1 - 10^(swing("SPK", 8, 16, 1000) / 20)) / (10^(swing("SPK", 8, 16, 1000) / 20) * 8 - 16))
+            agree: 0.1
+        sources: [rdh, ge-6v6gt, hammond-1750h]
+
   - id: tone
     nav: Tone in context
     title: The tone stack in a whole amp
@@ -230,6 +323,13 @@ steps:
       The bass at 100 Hz comes out at {gain(100)|db} and the treble at 3 kHz at {gain(3000)|db}, the middle at 1 kHz at
       {gain(1000)|db}.
     try: Turn the bass up with the volume high and listen to the low notes break up first. The power tubes clip on whatever is biggest.
+sources:
+  ab763: Fender Deluxe Reverb AB763 schematic (Fender, 1963)
+  rca-12at7: RCA 12AT7 high-mu twin triode datasheet (March 1954)
+  ge-6v6gt: General Electric 6V6-GT/5V6-GT beam pentode datasheet, ET-T914 (March 1955)
+  hammond-1750h: Hammond 1750H output transformer datasheet
+  rdh: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 7
+
 drawing:
   size: [1240, 1500]
   wires:
