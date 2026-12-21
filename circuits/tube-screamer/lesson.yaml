@@ -50,29 +50,44 @@ steps:
       - title: What the real pedal has that this one leaves out
         text: >
           This is the heart of the circuit, not the whole box. The TS808 schematic puts a transistor buffer in front of
-          it and another after it. Both are emitter followers: one transistor whose emitter copies its base, so the signal
-          comes out the same size but able to drive whatever comes next. The input buffer's base is held up by a 510k
-          resistor, which mostly decides how hard the pedal loads your pickups. The output buffer lets it drive a long
-          cable without losing treble.
+          it and another after it, each a 2SC1815. Both are emitter followers: one transistor whose emitter copies its base,
+          so the signal comes out the same size but able to drive whatever comes next. The input buffer's base is held up
+          by a 510k resistor, which mostly decides how hard the pedal loads your pickups. The output buffer lets it drive
+          a long cable without losing treble.
 
-          Between them sit JFETs, transistors used as electronic switches, so a soft-touch footswitch can flip the pedal in
-          and out. Your signal still passes through both buffers when the pedal is off, which is why a Tube Screamer isn't
-          "true bypass".
+          Between them sit two 2SK30A JFETs, transistors used as electronic switches, so a momentary footswitch can flip
+          the pedal in and out. Your signal still passes through both buffers when the pedal is off, which is why a Tube
+          Screamer isn't "true bypass".
 
           The half-battery reference is two 10k resistors across the battery, with a 47 µF capacitor holding the middle
-          steady. Here it's drawn as a perfect {BIAS|volts} source, which is what that capacitor makes it at any pitch you
-          can hear.
+          steady. The capacitor sees the two 10k in parallel, 5k, so it only lets the reference move below
+
+          = f = 1 ÷ (2π × 5k × 47 µF)
+
+          {1/(2*pi*5e3*47e-6)|hz}. Here it's drawn as a perfect {BIAS|volts} source, which is what that capacitor makes it
+          at any pitch you can hear.
         sources: [ts808]
       - title: The op amp the original used, and how hard it works
         text: >
           The original used a JRC4558D: two op amps in one 8-pin package, one for the clipping and one for the tone. The
-          model here follows its datasheet: {10^(U1.gain_db/20)|n} times gain with no feedback, a gain-bandwidth of
-          {U1.bandwidth_hz/1e6|n} MHz, and a slew rate (the fastest its output can move) of {U1.slew_v_per_us|n} V/µs.
+          model here follows the typical figures on its maker's datasheet: {10^(U1.gain_db/20)|n} times gain with no
+          feedback ({U1.gain_db|n} dB), a gain-bandwidth of {U1.bandwidth_hz/1e6|n} MHz, and a slew rate (the fastest its
+          output can move) of {U1.slew_v_per_us|n} V/µs.
 
           This circuit asks little of it. A 5 kHz note swinging a volt each way needs the output to move at
           2π × 5000 × 1 V, {2*pi*5000*1/1e6|n} V/µs: {U1.slew_v_per_us/(2*pi*5000*1/1e6)|n} times slower than the chip can
           manage. With every 4558 running that far inside its limits, it's hard to hear one maker's from another's in this
           stage.
+        checks:  # the model against Nisshinbo's typical figures
+          - claim: 100
+            sim: U1.gain_db
+            agree: 0.01
+          - claim: 3e6
+            sim: U1.bandwidth_hz
+            agree: 0.01
+          - claim: 1
+            sim: U1.slew_v_per_us
+            agree: 0.01
         sources: [njm4558]
 
   - id: boost
@@ -265,7 +280,9 @@ steps:
         sources: [rdh]
       - title: Room to swing
         text: >
-          The 4558 can't drive its output closer than {U1.headroom|volts} to either battery rail. Riding on {BIAS|volts},
+          An op amp's output can't reach its supply rails. On ±15 V, the 4558's datasheet has it swinging ±14 V
+          typically into 10k and ±13 V into 2k: 1 to 2 volts short of each rail. The model keeps it {U1.headroom|volts}
+          from either battery rail. Riding on {BIAS|volts},
           that leaves {BIAS - U1.headroom|volts} of room each way. The diodes stop the wave long before that, at
           {top()|volts} here, so in this stage it's always the diodes that clip, never the op amp.
         sources: [njm4558]
@@ -331,8 +348,8 @@ steps:
     try: Find a setting that adds mids without much extra grit, the way players use it to push an amp.
 
 sources:
-  ts808: Ibanez TS808 Tube Screamer schematic (Maxon, 1979)
-  njm4558: New Japan Radio, NJM4558 dual operational amplifier datasheet
+  ts808: S. Cerutti, "Tube Screamer TS-808" schematic, drawn from the Ibanez TS808 (generalguitargadgets.com/wp-content/uploads/ts-808.jpg)
+  njm4558: Nisshinbo Micro Devices (formerly New Japan Radio, JRC), NJM4558 dual operational amplifier datasheet, Ver. 20260723
   1n914: 1N914 small-signal diode datasheet, and the 1N914 SPICE model in circuits/parts.lib
   shockley: W. Shockley, "The Theory of p-n Junctions in Semiconductors and p-n Junction Transistors", Bell System Technical Journal, 1949
   horowitz-hill: P. Horowitz and W. Hill, The Art of Electronics, 3rd edition (2015), chapters 1, 2 and 4
