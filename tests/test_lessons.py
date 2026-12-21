@@ -91,3 +91,22 @@ def test_a_lesson_numbered_out_of_place_is_caught(monkeypatch):
     monkeypatch.setattr(lesson, "load", misnumbered)
     with pytest.raises(circuit.CircuitError, match="fuzz: its lesson.yaml says lesson 4"):
         lesson.course()
+
+
+def lesson_vars(doc, settings):
+    script = ("const K=require('./site/lessonkit.js');let t='';process.stdin.on('data',d=>t+=d).on('end',()=>{const j=JSON.parse(t);"
+              "process.stdout.write(JSON.stringify(K.env(j.doc,j.settings,null).vars))})")
+    done = subprocess.run(["node", "-e", script], input=json.dumps({"doc": doc, "settings": settings}),
+                          text=True, capture_output=True, check=True, cwd=ROOT)
+    return json.loads(done.stdout)
+
+
+def test_a_swapped_transistor_reads_its_own_gain():
+    """Q1.model: silicon-npn swaps the whole transistor, its current gain Q1.bf included, not just Q1.is and the rest."""
+    doc = lesson.for_browser("fuzz")["circuit"]
+    fitted, silicon = doc["transistors"][doc["parts"]["Q1"]["model"]["name"]], doc["transistors"]["silicon-npn"]
+    assert fitted["bf"] != silicon["bf"]
+    stock, swapped = lesson_vars(doc, {}), lesson_vars(doc, {"Q1.model": "silicon-npn"})
+    assert stock["Q1.bf"] == fitted["bf"] and stock["Q1.is"] == fitted["is"]
+    assert swapped["Q1.bf"] == silicon["bf"] and swapped["Q1.is"] == silicon["is"]
+    assert swapped["Q2.bf"] == fitted["bf"]
