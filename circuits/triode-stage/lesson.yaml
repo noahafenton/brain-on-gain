@@ -50,6 +50,37 @@ steps:
           A 12AX7's <b>amplification factor</b>, μ, is about {100|n}: one volt on the grid does as much to the plate
           current as 100 volts on the plate itself. The circuit around it decides how much of that you actually get.
 
+    deeper:
+      - title: The datasheet, and the model
+        text: >
+          A tube maker's datasheet describes one typical operating point. GE's sheet for the 12AX7 gives it at 250 V on
+          the plate and 2 V of bias: the plate current, and the three numbers that describe the tube's curves there. µ is
+          how many times more a volt on the grid moves the current than a volt on the plate. gm, the transconductance, is how much more current
+          flows per volt on the grid. rp, the plate resistance, is how many volts on the plate it takes to move the current
+          by one amp. They're tied together: µ = gm × rp.
+
+          The simulator doesn't use those numbers directly. It runs Norman Koren's equations, fitted to whole sets of plate
+          curves, and you can ask it the same questions at the same point:
+
+          = Ip = 2 × E1^ex ÷ kg1,  where E1 = (Vp ÷ kp) × ln(1 + e^(kp × (1/µ + Vg ÷ √(kvb + Vp²))))
+
+          The model and the sheet agree on gm within a few percent. The model's tube passes less current and has a lower rp.
+          Real 12AX7s differ from each other by that much and more, which is why datasheets call these "typical" or
+          "design-center" values and why a stage is designed to work with any tube in that range.
+        table:
+          head: [At 250 V and −2 V, GE's datasheet, The model]
+          rows:
+            - [Plate current, 1.2 mA, '{plate("V1", 250, -2)|ma}']
+            - [gm, 1.6 mA per volt, '{gm("V1", 250, -2) * 1000|n} mA per volt']
+            - [rp, 62.5k, '{rp("V1", 250, -2)|ohms}']
+            - [µ = gm × rp, "100", '{gm("V1", 250, -2) * rp("V1", 250, -2)|n}']
+        checks:
+          - set: { V1.model: 12AX7 }
+            claim: 1.6e-3
+            sim: gm("V1", 250, -2)
+            agree: 0.1
+        sources: [ge-12ax7, koren]
+
   - id: pins
     nav: Its pins
     title: Which leg is which
@@ -113,6 +144,28 @@ steps:
         {HT|volts} − {RA|ohms} × {dc("k") / RK|ma} gives {answer|volts}. The simulation says {check|volts}. The
         current through the cathode resistor is the plate current, because the grid draws almost none.
 
+    deeper:
+      - title: The load line, on the plate curves
+        text: >
+          A datasheet's plate curves show the current the tube passes at every plate voltage, one curve for each grid
+          voltage. The plate resistor adds a straight line across them, Ohm's law for the resistor:
+
+          = Ip = (supply − Vplate) ÷ RA
+
+          With {RA|ohms} it runs from {HT|volts} at no current (the plate at the full supply) to {HT / RA|ma} if the
+          tube were a dead short. The cathode resistor adds a second rule: the grid sits −Ip × RK from the cathode.
+          Only one point satisfies the line, that rule and the tube's own curves together: {dc("k") / RK|ma}, with the
+          plate at {dc("a")|volts} and the grid {dc("k")|volts} below the cathode. Read straight off the tube's curves,
+          that point passes {plate("V1", dc("a") - dc("k"), -dc("k"))|ma}.
+
+          As the signal swings the grid, the tube slides up and down this line. A steeper line (a smaller plate resistor)
+          crosses the curves where they're closer to straight and evenly spaced, so the stage is cleaner but gains less.
+        checks:
+          - claim: plate("V1", dc("a") - dc("k"), -dc("k"))
+            sim: (HT - dc("a")) / RA
+            agree: 0.02
+        sources: [ge-12ax7, koren, rdh]
+
   - id: bias
     nav: Bias
     title: Biasing with the cathode resistor
@@ -151,6 +204,23 @@ steps:
       explain: >
         Ohm's law gives {answer|n} mA. Measured at the other end, the current through the plate resistor is
         {check|n} mA: all of the cathode's current reaches the plate.
+
+    deeper:
+      - title: How far it can swing each way
+        text: >
+          Going up, the grid has {dc("k")|volts} to travel before it reaches the cathode and starts drawing current.
+
+          Going down, the current fades out. The usual rule of thumb is that a triode cuts off when the grid is about the
+          plate voltage ÷ µ below the cathode. As the current falls the plate rises toward the {HT|volts} supply, so here
+          that's about {HT / V1.mu|volts}. The model says the fade is well under way there but not finished: with the plate
+          at the supply and the grid that far down it still passes {plate("V1", HT, -HT / V1.mu)|ma}, and a volt further
+          down {plate("V1", HT, -HT / V1.mu - 1)|ma}. Real tubes fade out the same way, which is part of why tube
+          clipping is gradual.
+
+          So with {RK|ohms} the stage has about {dc("k")|volts} of room upward and
+          at least {HT / V1.mu - dc("k")|volts} downward. A bigger cathode resistor moves the resting point
+          toward cutoff: more room upward, less downward. That's the cold clipper.
+        sources: [ge-12ax7, koren, rdh]
 
   - id: bypass
     nav: Bypass cap
@@ -193,6 +263,26 @@ steps:
         measured at 1.2 mA. At this stage's {dc("k") / RK|ma} the tube's plate resistance is a little higher, so the
         real gain is a little lower.
 
+    deeper:
+      - title: Where the bass shelf sits
+        text: >
+          Looking into the cathode, the tube itself looks like a resistance of (rp + RL) ÷ (µ + 1), here
+          {(par(RA, RL) + rp("V1", dc("a") - dc("k"), -dc("k"))) / ((gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) + 1)|ohms}, in parallel with {RK|ohms}. The bypass capacitor has to beat that
+          combination, not RK alone, so the shelf has two corners:
+
+          = f1 = 1 ÷ (2π × RK × CK)        f2 = 1 ÷ (2π × CK × (RK ∥ (rp + RL) ÷ (µ + 1)))
+
+          With {CK|farads}, the gain starts climbing at {1 / (2*pi*RK*CK)|hz} and is nearly all there by {1 / (2*pi*CK*par(RK, (par(RA, RL) + rp("V1", dc("a") - dc("k"), -dc("k"))) / ((gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) + 1)))|hz}. Below the first
+          it's the unbypassed {(gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) * par(RA, RL) / (par(RA, RL) + rp("V1", dc("a") - dc("k"), -dc("k")) + ((gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) + 1) * RK)|n} times; above the second, the full {(gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) * par(RA, RL) / (par(RA, RL) + rp("V1", dc("a") - dc("k"), -dc("k")))|n} times. Halfway between, at
+          √(f1 × f2) = {sqrt((1 / (2*pi*RK*CK)) * (1 / (2*pi*CK*par(RK, (par(RA, RL) + rp("V1", dc("a") - dc("k"), -dc("k"))) / ((gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) + 1)))))|hz}, the gain is the geometric mean of the two,
+          {sqrt(((gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) * par(RA, RL) / (par(RA, RL) + rp("V1", dc("a") - dc("k"), -dc("k")) + ((gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) + 1) * RK)) * ((gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) * par(RA, RL) / (par(RA, RL) + rp("V1", dc("a") - dc("k"), -dc("k")))))|n} times.
+        checks:
+          - set: { CK: 470n }
+            claim: sqrt(((gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) * par(RA, RL) / (par(RA, RL) + rp("V1", dc("a") - dc("k"), -dc("k")) + ((gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) + 1) * RK)) * ((gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) * par(RA, RL) / (par(RA, RL) + rp("V1", dc("a") - dc("k"), -dc("k")))))
+            sim: ratio(sqrt((1 / (2*pi*RK*CK)) * (1 / (2*pi*CK*par(RK, (par(RA, RL) + rp("V1", dc("a") - dc("k"), -dc("k"))) / ((gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) + 1))))), "a") / ratio(sqrt((1 / (2*pi*RK*CK)) * (1 / (2*pi*CK*par(RK, (par(RA, RL) + rp("V1", dc("a") - dc("k"), -dc("k"))) / ((gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) + 1))))), "g")
+            agree: 0.02
+        sources: [rdh]
+
   - id: gain
     nav: Gain
     depth: engineer
@@ -221,6 +311,23 @@ steps:
         r<sub>a</sub> here is about {100 * par(RA, RL) / check - par(RA, RL)|ohms}: higher than the datasheet's
         62.5k, because the tube is running at {dc("k") / RK|ma}, not 1.2 mA.
 
+    deeper:
+      - title: µ, gm and rp where the tube actually sits
+        text: >
+          The question above uses the datasheet's 62.5k for rp, measured at 1.2 mA. This stage runs at
+          {dc("k") / RK|ma}, and the tube's slopes change with current. Read off the model at the stage's real resting
+          point, gm is {gm("V1", dc("a") - dc("k"), -dc("k")) * 1000|n} mA per volt and rp is {rp("V1", dc("a") - dc("k"), -dc("k"))|ohms}, so µ = gm × rp is {(gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k")))|n}.
+
+          Put those into µ × RL ÷ (RL + rp), with RL = {par(RA, RL)|ohms}, and the formula gives {(gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) * par(RA, RL) / (par(RA, RL) + rp("V1", dc("a") - dc("k"), -dc("k")))|n} times. The simulated
+          stage, from its grid to its plate, gives {ratio(1000, "a") / ratio(1000, "g")|n}. The guitar loses a little on
+          the way in, across the grid stopper and the grid leak, which is why the whole stage measures
+          {ratio(1000)|n}.
+        checks:
+          - claim: (gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) * par(RA, RL) / (par(RA, RL) + rp("V1", dc("a") - dc("k"), -dc("k")))
+            sim: ratio(1000, "a") / ratio(1000, "g")
+            agree: 0.02
+        sources: [ge-12ax7, koren, rdh]
+
   - id: swap
     nav: Tube swap
     title: Swapping the tube
@@ -247,6 +354,33 @@ steps:
           A lower-μ tube also has a much lower plate resistance, r<sub>a</sub>, so it loads the plate resistor less.
           It loses gain, but it can drive a heavier load. That's why the 12AU7 turns up in a stage that has to drive
           something, like a reverb tank.
+
+    deeper:
+      - title: Three tubes, three datasheets
+        text: >
+          Each tube's datasheet gives its typical point, and they're far apart. The 12AT7 and 12AU7 are built to pass
+          several times the current of a 12AX7, with a lower µ and a much lower rp.
+
+          In this stage the tube fitted now rests at {dc("k") / RK|ma}, where the model gives µ = {(gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k")))|n},
+          gm = {gm("V1", dc("a") - dc("k"), -dc("k")) * 1000|n} mA per volt and rp = {rp("V1", dc("a") - dc("k"), -dc("k"))|ohms}, for {(gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) * par(RA, RL) / (par(RA, RL) + rp("V1", dc("a") - dc("k"), -dc("k")))|n} times from grid to plate. Models and
+          sheets don't always agree: Koren's fit for the 12AU7 uses a µ of 21.5, where the datasheet quotes 17. Both are
+          fair descriptions of tubes that vary that much from one to the next.
+        table:
+          head: [Tube, µ, gm, rp, At]
+          rows:
+            - [12AX7, "100", 1.6 mA per volt, 62.5k, '250 V, −2 V, 1.2 mA']
+            - [12AT7, "60", 5.5 mA per volt, 10.9k, '250 V, −2 V, 10 mA']
+            - [12AU7, "17", 2.2 mA per volt, 7.7k, '250 V, −8.5 V, 10.5 mA']
+        checks:
+          - set: { V1.model: 12AT7 }
+            claim: (gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) * par(RA, RL) / (par(RA, RL) + rp("V1", dc("a") - dc("k"), -dc("k")))
+            sim: ratio(1000, "a") / ratio(1000, "g")
+            agree: 0.02
+          - set: { V1.model: 12AU7 }
+            claim: (gm("V1", dc("a") - dc("k"), -dc("k")) * rp("V1", dc("a") - dc("k"), -dc("k"))) * par(RA, RL) / (par(RA, RL) + rp("V1", dc("a") - dc("k"), -dc("k")))
+            sim: ratio(1000, "a") / ratio(1000, "g")
+            agree: 0.02
+        sources: [ge-12ax7, jj-ecc81, jj-ecc82, koren]
 
   - id: clip
     nav: Clipping
@@ -276,6 +410,35 @@ steps:
           The {RS|ohms} grid stopper and the grid's own capacitance form a low-pass filter that keeps radio stations and
           oscillation out. When the grid draws current, it also limits how much, which is what softens that side of the clip.
 
+    deeper:
+      - title: The Miller effect
+        text: >
+          There's a tiny capacitance between the grid and the plate inside the tube, {V1.cgp * 1e12|n} pF in this
+          model. But the plate swings {ratio(1000, "a") / ratio(1000, "g")|n} times as far as the grid, the other way,
+          so that capacitance has {1 + ratio(1000, "a") / ratio(1000, "g")|n} times the grid's voltage across it and
+          draws that much more current. To the grid it looks {1 + ratio(1000, "a") / ratio(1000, "g")|n} times bigger:
+
+          = Cin = Cgk + Cgp × (1 + A)
+
+          {V1.ccg * 1e12|n} pF + {V1.cgp * 1e12|n} pF × {1 + ratio(1000, "a") / ratio(1000, "g")|n} =
+          {(V1.ccg + V1.cgp * (1 + ratio(1000, "a") / ratio(1000, "g"))) * 1e12|n} pF. With the {RS|ohms} grid stopper in front of it, that's a treble cut at
+          1 ÷ (2π × RS × Cin), {1 / (2*pi*RS*(V1.ccg + V1.cgp * (1 + ratio(1000, "a") / ratio(1000, "g"))))|hz}. That's the grid stopper's real job: with the Miller capacitance
+          it makes a filter that stops radio and ultrasonic oscillation without touching the guitar. A bigger stopper,
+          or a higher-gain stage, brings the cut down into the top of what you hear.
+        checks:
+          - claim: 1 / sqrt(2)
+            sim: ratio(1 / (2*pi*RS*(V1.ccg + V1.cgp * (1 + ratio(1000, "a") / ratio(1000, "g")))), "g") / ratio(300, "g")
+            agree: 0.05
+        sources: [rdh]
+      - title: Grid current
+        text: >
+          Once the grid passes the cathode it behaves like a diode, and in this model like one behind {V1.rgi|ohms}. The
+          grid stopper's {RS|ohms} is in series with that, so of any drive past the cathode only about
+          {V1.rgi / (RS + V1.rgi)|pct} reaches the grid. The positive peaks are held near the cathode and rounded off,
+          while the negative ones carry on toward cutoff. That's the lopsidedness behind the octave you can see in the
+          harmonics.
+        sources: [rdh, koren]
+
   - id: coupling
     nav: Coupling
     title: On to the next stage
@@ -298,6 +461,27 @@ steps:
           The coupling capacitor and grid leak cut the bass below 1 ÷ (2π × {RL|ohms} × {CO|farads}), about
           {1 / (2 * pi * RL * CO)|hz}. Smaller coupling capacitors between stages are another way amps tighten the low
           end before it reaches the distortion.
+
+    deeper:
+      - title: Blocking distortion
+        text: >
+          The next stage's grid draws current too when it's pushed past its cathode, and that current comes through this
+          coupling capacitor. Each loud peak leaves a little extra charge on {CO|farads}, which pulls the next grid more
+          negative. The only way out is through the {RL|ohms} grid leak, so it drains with a time constant of
+          RL × CO, {RL * CO * 1000|n} ms.
+
+          For that long after a hard chord, the next stage is biased colder than it should be, and if it's pushed hard
+          enough it chokes: a moment of thin, gated or farting-out sound before it recovers. Techs call it <b>blocking
+          distortion</b>. Smaller coupling capacitors and smaller grid leaks drain faster, which is one reason high-gain
+          preamps use them between stages.
+        sources: [rdh]
+
+sources:
+  ge-12ax7: General Electric 12AX7 twin triode datasheet (ET-T509B)
+  jj-ecc81: JJ Electronic ECC81 (12AT7) datasheet
+  jj-ecc82: JJ Electronic ECC82 (12AU7) datasheet
+  koren: N. Koren, "Improved vacuum tube models for SPICE simulations", Glass Audio, 1996
+  rdh: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapters 2 (valve characteristics) and 12 (audio frequency voltage amplifiers)
 
 drawing:
   size: [700, 380]
