@@ -4,8 +4,9 @@ about: >
   together, one tone knob, a 12AX7 gain stage and a cathodyne phase inverter, and a pair of 6V6s in push-pull sharing
   one cathode resistor, with no negative feedback at all. A 5Y3GT and three filter stages run it from the wall. The
   guitar is in the Normal channel; the Bright channel's inputs are empty. Values are Fender's, except the
-  electrolytics, which are today's 22 µF in place of 25, and the power tubes' cathode resistor, 270 ohms in place of
-  Fender's 250, the nearest value made today.
+  electrolytics, which are today's 22 µF in place of 25, and two resistors, each the nearest value made today: the
+  power tubes' cathode resistor, 270 ohms in place of Fender's 250, and the screens' dropping resistor, 4.7k in place
+  of Fender's 5000.
 
 parts:
   IN:

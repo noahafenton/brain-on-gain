@@ -275,8 +275,8 @@ grid goes positive, and the capacitances between the electrodes. The models are 
 The 6V6GT isn't in that table, so its values are fitted to the Tung-Sol datasheet: plate current
 within 3% at the published operating points, plate resistance within 20%, and screen current within
 26% (the screen is the weak point of Koren's pentode model).
-The 12AY7, the tweed Deluxe's gentle first stage, isn't in it either: it's fitted to RCA's datasheet (3 mA at 250 V
-and -4 V, µ 44, 25k plate resistance), within 1%.
+The 12AY7, the tweed Deluxe's gentle first stage, isn't in it either: it's fitted to Tung-Sol's datasheet (3 mA at
+250 V and -4 V, µ 44, 25k plate resistance), within 1%.
 The Vox AC15's EL84 and EF86 are fitted the same way to Philips' figures (the EF86 also to the AC15's own stage,
 which Vox measured at 90 V on the plate), and its EZ81 rectifier to the three typical supplies on JJ's datasheet.
 `tests/test_tubes.py` checks every tube's plate curves, a 12AX7 preamp stage
