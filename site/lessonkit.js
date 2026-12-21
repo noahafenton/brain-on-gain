@@ -220,13 +220,15 @@
       low: (node, which) => Math.min(...settled(node, which)),
       when: (node, t, which) => wave(node, which)[Math.min(scoped(which).n - 1, Math.max(0, Math.round(t * scoped(which).rate)))],
       // partial("x", n): with a steady tone on the scope, the strength of its n-th harmonic at point x, in volts
-      // (n = 1 is the note itself), over the last whole cycles of the run.
+      // (n = 1 is the note itself), over the last whole cycles of the run. partial("x", 0) is its average over those
+      // whole cycles: the steady part, which avg() can blur when its 1/30 s isn't a whole number of the tone's cycles.
       partial: (node, n, which) => {
         if (!scope.tone) throw Error("partial() needs a scope with a tone");
         const w = wave(node, which), r = scoped(which), P = r.rate / scope.tone;
         if (!Number.isInteger(P)) throw Error(`the scope's tone must divide ${r.rate} Hz evenly`);
         const cycles = Math.max(1, Math.min(8, Math.floor(w.length / P) - 1)), from = w.length - cycles * P;
         let mean = 0; for (let i = from; i < w.length; i++) mean += w[i]; mean /= cycles * P;
+        if (n === 0) return mean;
         let re = 0, im = 0;
         for (let i = 0; i < cycles * P; i++) { const v = w[from + i] - mean, a = (2 * Math.PI * n * i) / P; re += v * Math.cos(a); im -= v * Math.sin(a); }
         return (2 * Math.hypot(re, im)) / (cycles * P);
