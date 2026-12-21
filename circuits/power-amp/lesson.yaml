@@ -72,6 +72,47 @@ steps:
           Ripple on the supply reaches both plates the same way, so it cancels in the transformer just like the steady
           currents. That's why a push-pull amp can get away with a less smooth plate supply than its preamp.
 
+    deeper:
+      - title: Why the even harmonics cancel
+        text: >
+          A tube's current climbs faster than its grid voltage, so on its own it swings further one way than the other: it's
+          lopsided, and lopsidedness is even harmonics. Write one tube's current as a series in its grid's swing v. The other
+          tube is handed the same swing upside down, which flips every odd term and none of the even ones:
+
+          = i1 = I0 + a·v + b·v² + c·v³ + …      i2 = I0 − a·v + b·v² − c·v³ + …
+
+          The transformer answers only to the difference between its two halves' currents, so every even term drops out and
+          every odd one doubles:
+
+          = i1 − i2 = 2a·v + 2c·v³ + …
+
+          How lopsided is one tube? The Radiotron Designer's Handbook works out its second harmonic from three readings of
+          its plate current: at the top of the grid's swing, at rest, and at the bottom.
+
+          = D2 = (Imax + Imin − 2 × I0) ÷ (2 × (Imax − Imin))
+
+          Here the first 6V6's grid swings {partial("xa", 1)|volts} either way around {dc("g1")|volts}. Its own law gives
+          {plate("V1", dc("a1"), dc("g1") + partial("xa", 1), dc("s1"))|ma} at the top, {plate("V1", dc("a1"), dc("g1"), dc("s1"))|ma} at rest and {plate("V1", dc("a1"), dc("g1") - partial("xa", 1), dc("s1"))|ma} at the bottom, very nearly off. On its own it would
+          make a second harmonic {(plate("V1", dc("a1"), dc("g1") + partial("xa", 1), dc("s1")) + plate("V1", dc("a1"), dc("g1") - partial("xa", 1), dc("s1")) - 2 * plate("V1", dc("a1"), dc("g1"), dc("s1"))) / (2 * (plate("V1", dc("a1"), dc("g1") + partial("xa", 1), dc("s1")) - plate("V1", dc("a1"), dc("g1") - partial("xa", 1), dc("s1"))))|pct} of the note. The pair leaves
+          {partial("spk", 2) / partial("spk", 1)|pct} at the speaker.
+        sources: [rdh, ge-6v6gt, koren]
+      - title: Only as good as the balance
+        text: >
+          The cancellation needs the two halves to be mirror images, and they never quite are. Here the phase inverter hands
+          the second 6V6 {partial("xb", 1)|volts} of swing and the first {partial("xa", 1)|volts},
+          {partial("xb", 1) / partial("xa", 1) - 1|pct} more, and that difference is nearly all of the second harmonic left
+          at the speaker. In this model a 90k plate resistor in place of RPB's {RPB|ohms} evens the two swings up, and the
+          speaker's second harmonic all but disappears.
+
+          Mismatched power tubes upset the balance from the other end, which is why they're sold in matched pairs: two
+          tubes that draw the same current at the same bias.
+        checks:
+          - set: { RPB: 90k }
+            claim: 1
+            sim: partial("xb", 1) / partial("xa", 1)
+            agree: 0.02
+        sources: [rdh]
+
   - id: transformer
     nav: Transformer
     title: The output transformer
@@ -101,6 +142,41 @@ steps:
       explain: >
         √(6600 ÷ 8) is {answer|n}. The simulation says {check|n}: a little more, because some of the swing is lost in the
         windings' own resistance and the magnetism that leaks out of the core.
+
+    deeper:
+      - title: What each tube really sees
+        text: >
+          Across the whole primary the turns ratio is {1 / OT.speaker.turns|n}, and a transformer multiplies the impedance
+          on its secondary by the square of its turns ratio. So the two plates together see:
+
+          = Zaa = Zspeaker × (Nprimary ÷ Nsecondary)²
+
+          {SPK|n} × {1 / OT.speaker.turns|n}² is {SPK / OT.speaker.turns^2|ohms}, the 6,600 ohms on Hammond's sheet. But
+          neither tube works across the whole primary. Each drives its own half, which has half the turns and so a quarter of
+          the impedance: {SPK * (OT.plate1.turns / OT.speaker.turns)^2|ohms}. Near the tops of the wave, where one tube does
+          all the work, that quarter is the load it sees. Near the middle, where both tubes conduct and each carries half the
+          change, each sees half, {SPK / OT.speaker.turns^2 / 2|ohms}. So a push-pull tube's load line bends partway along,
+          which is why the Radiotron Designer's Handbook draws push-pull stages on the two tubes' curves combined.
+
+          GE's 6V6-GT sheet gives a pair 10,000 ohms plate to plate at 250 V and 8,000 at 285 V. This amp's 6,600, with its
+          plates at {dc("a1")|volts}, is lower again.
+        sources: [hammond-1750h, ge-6v6gt, rdh]
+      - title: Where the copper takes its share
+        text: >
+          The windings are copper, not perfect conductors: Hammond lists {(OT.plate1.ohms + OT.plate2.ohms)|ohms} across the whole primary and
+          {OT.speaker.ohms|n} ohms in the speaker winding. Each takes its share of the swing, the way any resistance in
+          series does. With n the speaker winding's share of the primary's turns, the speaker gets:
+
+          = vspeaker ÷ vplate-to-plate = n × Rspk ÷ (Rspk + Rsec) × Zr ÷ (Zr + Rpri),    Zr = (Rspk + Rsec) ÷ n²
+
+          That's 1/{1 / (OT.speaker.turns * SPK / (SPK + OT.speaker.ohms) * ((SPK + OT.speaker.ohms) / OT.speaker.turns^2) / (((SPK + OT.speaker.ohms) / OT.speaker.turns^2) + (OT.plate1.ohms + OT.plate2.ohms)))|n} of the swing between the plates, rather than the bare turns ratio's
+          1/{1 / OT.speaker.turns|n}. The simulated amp gives 1/{1 / (partial("spk", 1) / (partial("a1", 1) + partial("a2", 1)))|n}. In power, {1 - (SPK / (SPK + OT.speaker.ohms) * ((SPK + OT.speaker.ohms) / OT.speaker.turns^2) / (((SPK + OT.speaker.ohms) / OT.speaker.turns^2) + (OT.plate1.ohms + OT.plate2.ohms)))|pct} of what the
+          tubes deliver warms the transformer instead of moving the speaker.
+        checks:
+          - claim: OT.speaker.turns * SPK / (SPK + OT.speaker.ohms) * ((SPK + OT.speaker.ohms) / OT.speaker.turns^2) / (((SPK + OT.speaker.ohms) / OT.speaker.turns^2) + (OT.plate1.ohms + OT.plate2.ohms))
+            sim: partial("spk", 1) / (partial("a1", 1) + partial("a2", 1))
+            agree: 0.02
+        sources: [hammond-1750h, rdh]
 
   - id: bias
     nav: Bias
@@ -132,6 +208,42 @@ steps:
           gain stage, with a resistor under the power tubes' cathodes. Cathode bias adjusts itself and never needs setting;
           fixed bias gives more power and a firmer sound, but every new pair of tubes means biasing the amp again.
 
+    deeper:
+      - title: Where the 70% comes from
+        text: >
+          Whatever power a tube's plate takes in and doesn't pass on, it turns into heat:
+
+          = Pplate = Vplate × Iplate
+
+          At rest each 6V6 has {dc("a1")|volts} on its plate and passes {(HT - dc("a1")) / OT.plate1.ohms|ma}, so it dissipates
+          {(HT - dc("a1")) / OT.plate1.ohms * dc("a1")|n} watts, {(HT - dc("a1")) / OT.plate1.ohms * dc("a1") / 12|pct} of the 12 watts on GE's 6V6-GT sheet. That's the shunt
+          reading. The tube's own law at the same voltages ({dc("a1")|volts} on the plate, {dc("s1")|volts} on the screen,
+          the grid at {dc("g1")|volts}) gives {plate("V1", dc("a1"), dc("g1"), dc("s1"))|ma}: the meter and the datasheet agree.
+
+          GE calls 12 W a design-centre rating: the limit for an average tube at the mains voltage the equipment was designed
+          for. Real mains run high, which raises both the voltage and the current, and one tube of a pair always runs a little
+          hotter than the other. GE's own push-pull example idles each tube at 35 mA on 285 V, {285 * 0.035|n} watts,
+          {285 * 0.035 / 12|pct} of the rating. This amp is harder on its tubes than that: its plates sit at
+          {dc("a1")|volts} against GE's 315 V maximum, and its screens at {dc("s1")|volts} against 285 V. Biasing to
+          about 70% leaves room for all of that.
+        checks:
+          - claim: plate("V1", dc("a1"), dc("g1"), dc("s1"))
+            sim: (HT - dc("a1")) / OT.plate1.ohms
+            agree: 0.02
+        sources: [ge-6v6gt, koren, rdh]
+      - title: Fixed bias and the grid resistor
+        text: >
+          GE's sheet allows at most 0.1 MΩ in a 6V6's grid circuit with fixed bias, but 0.5 MΩ with cathode bias. This amp
+          feeds each grid through {RBA|ohms}, like the Deluxe Reverb it's based on: more than twice the figure.
+
+          The limit is about runaway. A hot tube's grid passes a tiny current the wrong way: ions from traces of gas, and
+          electrons the grid itself gives off as it warms. Through a big grid resistor, that current pulls the grid less
+          negative, so the tube draws more and runs hotter, and the current grows. The Radiotron Designer's Handbook calls it
+          creeping plate current, and gives the 6V6-GT's two limits as its example. With cathode bias the extra current also raises the cathode, which
+          pulls back; a fixed supply doesn't. With healthy tubes 220k works, as decades of Deluxe Reverbs show. A gassy tube
+          has less room, and a red-hot plate is the sign.
+        sources: [ge-6v6gt, rdh]
+
   - id: crossover
     nav: Too cold
     title: When the bias is too cold
@@ -146,6 +258,38 @@ steps:
       kink where it crosses zero: <b>crossover distortion</b>. It sounds thin and fizzy, worst on quiet notes.
     now: The speaker swings {(high("spk") - low("spk")) / 2|volts} either way, against {(high("spk", "compare") - low("spk", "compare")) / 2|volts} at the stock bias.
     try: Look for the kink in the middle of each swing, then bring the bias up until it smooths out.
+
+    deeper:
+      - title: There's no off switch
+        text: >
+          A 6V6 doesn't switch off at some grid voltage. As its grid goes more negative its current fades, quickly at first,
+          then more and more slowly. A datasheet plots this as the transfer curve: plate current against grid voltage.
+
+          Class A biases the tubes on the steep part, so both conduct the whole way round. Class B biases them at the foot,
+          so each one carries half the wave. Guitar amps sit in between, in class AB: each tube carries a little more than
+          half, and both are on for the hand-off. Here's the curve, read off this tube's own law at this amp's plate and
+          screen voltages, with gm, its slope, beside it:
+        table:
+          head: [Grid, Plate current, 'gm, mA per volt']
+          rows:
+            - ['−30 V', '{plate("V1", dc("a1"), -30, dc("s1"))|ma}', '{gm("V1", dc("a1"), -30, dc("s1")) * 1000|n}']
+            - ['−39 V', '{plate("V1", dc("a1"), -39, dc("s1"))|ma}', '{gm("V1", dc("a1"), -39, dc("s1")) * 1000|n}']
+            - ['−45 V', '{plate("V1", dc("a1"), -45, dc("s1"))|ma}', '{gm("V1", dc("a1"), -45, dc("s1")) * 1000|n}']
+            - ['−50 V', '{plate("V1", dc("a1"), -50, dc("s1"))|ma}', '{gm("V1", dc("a1"), -50, dc("s1")) * 1000|n}']
+            - ['−60 V', '{plate("V1", dc("a1"), -60, dc("s1"))|ma}', '{gm("V1", dc("a1"), -60, dc("s1")) * 1000|n}']
+            - ['−70 V', '{plate("V1", dc("a1"), -70, dc("s1"))|ma}', '{gm("V1", dc("a1"), -70, dc("s1")) * 1000|n}']
+        sources: [ge-6v6gt, koren, rdh]
+      - title: Why the kink is in the middle
+        text: >
+          Where the wave crosses zero, both tubes are at their resting point, and the pair's gain there is their two
+          transconductances added. At {BIAS|volts} each tube's gm at rest is {gm("V1", dc("a1"), BIAS, dc("s1")) * 1000|n} mA per volt, against
+          {gm("V1", dc("a1"), -39, dc("s1")) * 1000|n} at the stock −39 V. So the middle of the wave gets {gm("V1", dc("a1"), BIAS, dc("s1")) / gm("V1", dc("a1"), -39, dc("s1"))|pct} of the
+          gain it gets at the stock bias. Near the tops, where the grid climbs to {BIAS + partial("xa", 1)|volts} and one tube
+          comes on, that tube's gm alone is {gm("V1", dc("a1"), BIAS + partial("xa", 1), dc("s1")) * 1000|n}. A wave
+          amplified less in the middle than at the tops has a flat step at each crossing. A step that's the same on both halves is an
+          odd harmonic: the speaker's third harmonic is {partial("spk", 3) / partial("spk", 1)|pct} of the note here,
+          against {partial("spk", 3, "compare") / partial("spk", 1, "compare")|pct} at the stock bias.
+        sources: [rdh, koren]
 
   - id: clip
     nav: Flat out
@@ -167,6 +311,39 @@ steps:
           Fender rated the Deluxe Reverb at 22 watts, which is about where this pair of 6V6s runs out of room. A square-ish
           wave carries more power than a sine of the same height, so driven past clipping it gets a little louder still,
           and a lot more distorted.
+
+    deeper:
+      - title: How much of the supply reaches the speaker
+        text: >
+          The plates' average current is easy to read even while the amp is playing: the transformer's windings are coils,
+          which drop no steady voltage of their own, so the average drop across each half is its current times its
+          {OT.plate1.ohms|ohms}. Flat out, the two plates draw {(((HT - partial("a1", 0)) + (HT - partial("a2", 0))) / OT.plate1.ohms)|ma}
+          from the {HT|volts} supply, {(HT * ((HT - partial("a1", 0)) + (HT - partial("a2", 0))) / OT.plate1.ohms)|n} watts, against {2 * (HT - dc("a1")) / OT.plate1.ohms * HT|n} watts at rest. The speaker gets
+          {partial("spk", 1)^2 / (2 * SPK)|n} watts of the note itself, {partial("spk", 1)^2 / (2 * SPK) / (HT * ((HT - partial("a1", 0)) + (HT - partial("a2", 0))) / OT.plate1.ohms)|pct} of what the plates take in.
+
+          Theory sets the ceilings. A class A stage can turn at most half of what it draws into signal, because it draws
+          the same current whether it's playing or not. An ideal class B pair draws current only when it's pushing, and its
+          best, with each plate swinging all the way down to zero volts, is:
+
+          = efficiency = π ÷ 4 ≈ 78.5%
+
+          Real tubes never swing to zero, the transformer's copper takes its share, and this pair idles in class AB, so
+          it lands between the two. At the moderate setting it manages only {partial("spk", 1, "compare")^2 / (2 * SPK) / (HT * ((HT - partial("a1", 0, "compare")) + (HT - partial("a2", 0, "compare"))) / OT.plate1.ohms)|pct}: efficiency is
+          something a class AB amp only has when it's working hard.
+        sources: [rdh]
+      - title: Heat at full power
+        text: >
+          What the plates take in and don't deliver, they turn into heat. Flat out, the speaker gets {(partial("spk", 1)^2 + partial("spk", 2)^2 + partial("spk", 3)^2 + partial("spk", 4)^2 + partial("spk", 5)^2 + partial("spk", 6)^2 + partial("spk", 7)^2) / (2 * SPK)|n} watts
+          counting the harmonics, the transformer's copper about {(partial("spk", 1)^2 + partial("spk", 2)^2 + partial("spk", 3)^2 + partial("spk", 4)^2 + partial("spk", 5)^2 + partial("spk", 6)^2 + partial("spk", 7)^2) / (2 * SPK) * (1 / (SPK / (SPK + OT.speaker.ohms) * ((SPK + OT.speaker.ohms) / OT.speaker.turns^2) / (((SPK + OT.speaker.ohms) / OT.speaker.turns^2) + (OT.plate1.ohms + OT.plate2.ohms))) - 1)|n} more, and that leaves
+          {((HT * ((HT - partial("a1", 0)) + (HT - partial("a2", 0))) / OT.plate1.ohms) - (partial("spk", 1)^2 + partial("spk", 2)^2 + partial("spk", 3)^2 + partial("spk", 4)^2 + partial("spk", 5)^2 + partial("spk", 6)^2 + partial("spk", 7)^2) / (2 * SPK) / (SPK / (SPK + OT.speaker.ohms) * ((SPK + OT.speaker.ohms) / OT.speaker.turns^2) / (((SPK + OT.speaker.ohms) / OT.speaker.turns^2) + (OT.plate1.ohms + OT.plate2.ohms)))) / 2|n} watts for each 6V6, against {(HT - dc("a1")) / OT.plate1.ohms * dc("a1")|n} at rest. Playing raises the
+          heat in a class AB amp, which is one more reason the bias is set well below the 12 W rating.
+        sources: [rdh, ge-6v6gt]
+
+sources:
+  ge-6v6gt: General Electric 6V6-GT/5V6-GT beam pentode datasheet, ET-T914 (March 1955)
+  hammond-1750h: Hammond 1750H output transformer datasheet
+  koren: N. Koren, "Improved vacuum tube models for SPICE simulations", Glass Audio, 1996
+  rdh: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapters 5 and 13
 
 drawing:
   size: [1240, 500]
