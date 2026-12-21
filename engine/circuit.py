@@ -341,6 +341,12 @@ def opamp_parts(model):
             "imax": float(model["slew_v_per_us"]) * 1e6 * cc}
 
 
+def opamp_model(name, model):
+    """What the browser gets for an op amp: the solver's numbers, plus the datasheet figures lessons quote
+    (U1.bandwidth_hz). Lessons and the editor share it."""
+    return {"name": str(name), **{k: float(model[k]) for k in ("gain_db", "bandwidth_hz", "slew_v_per_us")}, **opamp_parts(model)}
+
+
 def opamp_subckt(name, model):
     """The same model in ngspice, and the same as OPAMP4558 in parts.lib: a speed limit on the
     input stage, and diodes that stop the output short of each supply rail."""
@@ -373,7 +379,7 @@ def for_browser(doc):
         if p["kind"] == "pot":
             q["position"] = float(p.get("position", 0.5))
         if p["kind"] == "opamp":
-            q["model"] = {"name": str(p["model"]), **opamp_parts(lib[str(p["model"])])}
+            q["model"] = opamp_model(p["model"], lib[str(p["model"])])
         if p["kind"] == "diode":
             q["model"] = {"name": str(p["model"]), **diodes[str(p["model"])]}
         if p["kind"] == "transistor":

@@ -48,6 +48,31 @@ steps:
           {dc("b3")|volts} for the preamp. Builders' layouts of the 5F1 mark about 370, 325 and 275, and real Champs
           wander 10 or 20% from those with the wall, the tubes and the age of the parts.
 
+    deeper:
+      - title: Gain staging, point by point
+        text: >
+          A tech traces a signal through an amp one point at a time, watching it grow and shrink. Here's a quiet
+          20 mV note at 1 kHz, small enough that nothing clips, followed from the input jack to the speaker with the
+          volume on {VOLUME|knob}.
+
+          The first triode multiplies it about {ratio(1000, "a1") / ratio(1000, "gi")|n} times. The volume knob then
+          throws most of that away: on {VOLUME|knob} its wiper passes {ratio(1000, "gv") / ratio(1000, "a1")|pct}. The
+          second triode makes it back, the 6V6 turns a few volts on its grid into a big swing on its plate, and the
+          transformer trades that swing for current, stepping the voltage down {1 / OT.speaker.turns|n} times for the
+          speaker.
+        table:
+          head: [Point, Where it is, The note there, Times the guitar]
+          rows:
+            - [Guitar, The input jack, '{0.02|volts}', 1×]
+            - [V1a's grid, After the 68k grid stoppers, '{0.02 * ratio(1000, "gi")|volts}', '{ratio(1000, "gi")|times}']
+            - [V1a's plate, Where RA1 meets C1, '{0.02 * ratio(1000, "a1")|volts}', '{ratio(1000, "a1")|times}']
+            - [V1b's grid, The volume knob's wiper, '{0.02 * ratio(1000, "gv")|volts}', '{ratio(1000, "gv")|times}']
+            - [V1b's plate, Where RA2 meets C2, '{0.02 * ratio(1000, "a2")|volts}', '{ratio(1000, "a2")|times}']
+            - [6V6 grid, Pin 5, '{0.02 * ratio(1000, "g3")|volts}', '{ratio(1000, "g3")|times}']
+            - [6V6 plate, Pin 3, '{0.02 * ratio(1000, "a3")|volts}', '{ratio(1000, "a3")|times}']
+            - [Speaker, The speaker's tab, '{0.02 * ratio(1000, "spk")|volts}', '{ratio(1000, "spk")|times}']
+        sources: [5f1]
+
   - id: class-a
     nav: Class A
     title: One tube, swinging both ways
@@ -82,6 +107,72 @@ steps:
           The speaker gets {partial("spk", 1) ^ 2 / (2 * SPK)|n} watts of the note itself. A single-ended stage can at
           best turn half its standing power into sound, and real tubes run out of room well before that: the Champ
           is a 5 watt amp.
+
+    deeper:
+      - title: How the transformer makes a small speaker look big
+        text: >
+          The speaker winding has 1/{1 / OT.speaker.turns|n} of the primary's turns. A transformer steps voltage down by its
+          turns ratio and current up by the same, so the impedance it shows the tube is the speaker's divided by the
+          ratio squared:
+
+          = Z at the plate = Z speaker ÷ (turns ratio)²
+
+          {SPK|n} ohms ÷ {OT.speaker.turns|n}² is {SPK/OT.speaker.turns^2|ohms}. That's the load the 6V6 works into, in the
+          range its datasheet gives (5k to 8.5k, depending on the voltages), from a speaker that on its own would draw far too much current at far too little
+          voltage for a tube.
+
+          Real windings are copper, with resistance: {OT.primary.ohms|ohms} in the primary and {OT.speaker.ohms|n} ohms in the
+          speaker winding. Each steals a little, so the speaker gets {OT.speaker.turns * SPK / (SPK + OT.speaker.ohms) *
+          (SPK / OT.speaker.turns^2) / (SPK / OT.speaker.turns^2 + OT.primary.ohms)|n} of the plate's swing rather than
+          {OT.speaker.turns|n}. The simulated amp gives {partial("spk", 1) / partial("a3", 1)|n}.
+        checks:
+          - claim: OT.speaker.turns * SPK / (SPK + OT.speaker.ohms) * (SPK / OT.speaker.turns^2) / (SPK / OT.speaker.turns^2 + OT.primary.ohms)
+            sim: partial("spk", 1) / partial("a3", 1)
+            agree: 0.05
+        sources: [hammond-1750c, tungsol-6v6, rdh]
+      - title: The 6V6's gain, from its own law
+        text: >
+          A pentode's plate current hardly depends on its plate voltage, so it acts as a current source steered by its
+          grid. Its gain is its transconductance, gm (how many amps more it passes per volt on its grid), times the load:
+
+          = gain ≈ gm × (RL ∥ rp)
+
+          At rest, with {dc("a3") - dc("k3")|volts} on its plate, {dc("b2") - dc("k3")|volts} on its screen and its grid
+          {dc("k3")|volts} below its cathode, the 6V6's model gives gm = {gm("V2", dc("a3") - dc("k3"), -dc("k3"), dc("b2") - dc("k3")) * 1000|n} mA per volt and a
+          plate resistance rp of {rp("V2", dc("a3") - dc("k3"), -dc("k3"), dc("b2") - dc("k3"))|ohms}. Tung-Sol's sheet lists 4.1 mA per volt at its own 250 V test
+          point. The load is the reflected speaker plus the primary's copper, {((SPK + OT.speaker.ohms) / OT.speaker.turns^2 + OT.primary.ohms)|ohms}. That predicts
+          {gm("V2", dc("a3") - dc("k3"), -dc("k3"), dc("b2") - dc("k3")) * par(((SPK + OT.speaker.ohms) / OT.speaker.turns^2 + OT.primary.ohms), rp("V2", dc("a3") - dc("k3"), -dc("k3"), dc("b2") - dc("k3")))|n} times from grid to plate, and the simulated amp gives
+          {ratio(1000, "a3") / ratio(1000, "g3")|n}.
+        checks:
+          - claim: gm("V2", dc("a3") - dc("k3"), -dc("k3"), dc("b2") - dc("k3")) * par(((SPK + OT.speaker.ohms) / OT.speaker.turns^2 + OT.primary.ohms), rp("V2", dc("a3") - dc("k3"), -dc("k3"), dc("b2") - dc("k3")))
+            sim: ratio(1000, "a3") / ratio(1000, "g3")
+            agree: 0.05
+        sources: [tungsol-6v6, koren, rdh]
+      - title: Following the current with a voltmeter
+        text: >
+          You can't easily put an ammeter into a live amp, but every resistor is one: measure the volts across it and
+          divide by its ohms. Go round the supply and the currents have to add up, a check on your readings and on the
+          amp.
+
+          RD1 carries everything after it: the 6V6's screen plus the whole preamp. RD2 carries just the preamp's two
+          triodes. The 6V6's cathode resistor carries its plate and screen together, and the plate's share is the drop
+          across the transformer's primary over its {OT.primary.ohms|ohms}. Screen plus preamp,
+          {(dc("k3") / RK3 - (dc("bplus") - dc("a3")) / OT.primary.ohms + (dc("b2") - dc("b3")) / RD2) * 1000|n} mA, against
+          {(dc("bplus") - dc("b2")) / RD1 * 1000|n} mA through RD1.
+        table:
+          head: [Measure across, Volts, Current, Who it feeds]
+          rows:
+            - [RD1, '{dc("bplus") - dc("b2")|volts}', '{(dc("bplus") - dc("b2")) / RD1|ma}', The screen and the preamp]
+            - [RD2, '{dc("b2") - dc("b3")|volts}', '{(dc("b2") - dc("b3")) / RD2|ma}', Both 12AX7 triodes]
+            - [RK1, '{dc("k1")|volts}', '{dc("k1") / RK1|ma}', V1a]
+            - [RK2, '{dc("k2")|volts}', '{dc("k2") / RK2|ma}', V1b]
+            - [The OT primary, '{dc("bplus") - dc("a3")|volts}', '{(dc("bplus") - dc("a3")) / OT.primary.ohms|ma}', The 6V6's plate]
+            - [RK3, '{dc("k3")|volts}', '{dc("k3") / RK3|ma}', The 6V6's plate and screen]
+        checks:
+          - claim: dc("k3") / RK3 - (dc("bplus") - dc("a3")) / OT.primary.ohms + (dc("b2") - dc("b3")) / RD2
+            sim: (dc("bplus") - dc("b2")) / RD1
+            agree: 0.02
+        sources: [5f1, rdh]
 
   - id: bias
     nav: Cathode bias
@@ -118,6 +209,74 @@ steps:
           across the tube: {(dc("a3") - dc("k3")) * (dc("bplus") - dc("a3")) / 255.84|n} watts, at or over the 6V6GT's
           12 watt rating, every moment it's on. Champs are famous for running their 6V6s hard and getting away with it.
 
+    deeper:
+      - title: The load line
+        text: >
+          Every triode stage is two laws meeting. The plate resistor's law, Ohm's, says the more current flows, the further
+          the plate falls below the supply. The cathode resistor turns that same current into the grid's bias. Drawn on
+          the 12AX7's plate curves, the first is a straight line, the load line:
+
+          = Ip = (B+ − Vplate) ÷ RA          Vgk = −Ip × RK
+
+          V1a's ends at {dc("b3")|volts} with no current (the plate at the full supply) and at {dc("b3") / RA1|ma} if the
+          tube were a dead short. The tube's own law, its plate curves, has to agree with both. Only one current does:
+          {dc("k1") / RK1|ma}, with the plate at {dc("a1")|volts} and the grid {dc("k1")|volts} below the cathode. The
+          tube's law, read off the model at that point, gives {plate("V1A", dc("a1") - dc("k1"), -dc("k1"))|ma}.
+        checks:
+          - claim: plate("V1A", dc("a1") - dc("k1"), -dc("k1"))
+            sim: (dc("b3") - dc("a1")) / RA1
+            agree: 0.02
+        sources: [rca-12ax7, koren, rdh]
+      - title: Each stage's gain, from the datasheet
+        text: >
+          A datasheet gives a triode three numbers: µ, how much more a volt on the grid moves the plate than a volt on the
+          plate itself; gm, as above; and rp, its plate resistance. µ = gm × rp. RCA's 12AX7 sheet gives µ 100, gm
+          1.6 mA per volt and rp 62.5k at 250 V and 1.2 mA. V1a idles at less current, where the slopes differ: the model
+          gives gm = {gm("V1A", dc("a1") - dc("k1"), -dc("k1")) * 1000|n} mA per volt and rp = {rp("V1A", dc("a1") - dc("k1"), -dc("k1"))|ohms} there.
+
+          With its cathode bypassed, a stage gains µ × RL ÷ (RL + rp), where RL is the plate resistor with whatever comes
+          next across it: for V1a, {RA1|ohms} and the volume knob's {VOLUME.track|ohms}, {par(RA1, VOLUME.track)|ohms}.
+
+          = A = µ × RL ÷ (RL + rp)
+
+          That predicts {gm("V1A", dc("a1") - dc("k1"), -dc("k1")) * rp("V1A", dc("a1") - dc("k1"), -dc("k1")) * par(RA1, VOLUME.track) / (par(RA1, VOLUME.track) + rp("V1A", dc("a1") - dc("k1"), -dc("k1")))|n}
+          times; the simulated stage gives {ratio(1000, "a1") / ratio(1000, "gi")|n}.
+
+          V1b has no bypass capacitor, so its cathode resistor fights the signal: a volt on the cathode costs (µ + 1) volts
+          of drive, and the gain becomes µ × RL ÷ (RL + rp + (µ + 1) × RK). That's one reason the Champ's second stage
+          gains so much less than its first.
+        checks:
+          - claim: gm("V1A", dc("a1") - dc("k1"), -dc("k1")) * rp("V1A", dc("a1") - dc("k1"), -dc("k1")) * par(RA1, VOLUME.track) / (par(RA1, VOLUME.track) + rp("V1A", dc("a1") - dc("k1"), -dc("k1")))
+            sim: ratio(1000, "a1") / ratio(1000, "gi")
+            agree: 0.03
+          - set: { RNF: 1G }
+            claim: gm("V1B", dc("a2") - dc("k2"), -dc("k2")) * rp("V1B", dc("a2") - dc("k2"), -dc("k2")) * par(RA2, RG3) / (par(RA2, RG3) + rp("V1B", dc("a2") - dc("k2"), -dc("k2")) + (gm("V1B", dc("a2") - dc("k2"), -dc("k2")) * rp("V1B", dc("a2") - dc("k2"), -dc("k2")) + 1) * RK2)
+            sim: ratio(1000, "a2") / ratio(1000, "gv")
+            agree: 0.03
+        sources: [rca-12ax7, koren, rdh]
+      - title: A voltage chart for the bench
+        text: >
+          Write down a working amp's voltages and you can fix a broken one. These are this Champ's resting voltages, red lead
+          on each point, black on the chassis, nothing plugged in and the volume down. Each reading on its own says
+          something about the parts around it.
+
+          These are lethal voltages, and the filter capacitors hold them after the amp is switched off. Don't probe a live
+          amp until you've done the safety lesson in module 2, and then only with one hand.
+        table:
+          head: [Point, Where, This amp, A wrong reading means]
+          rows:
+            - [B+1, The first filter capacitor, '{dc("bplus")|volts}', 'Low everywhere: a tired rectifier, or something downstream drawing too much. Nothing: the fuse, the power transformer or the rectifier']
+            - [B+2, The screen's filter capacitor, '{dc("b2")|volts}', Far below B+1 with RD1 hot to the touch is a leaky capacitor or a shorted screen]
+            - [B+3, The preamp's filter capacitor, '{dc("b3")|volts}', 'As for B+2, one stage further on']
+            - [6V6 plate, Pin 3, '{dc("a3")|volts}', 'B+1 less the primary''s drop. The same as B+1: the tube passes no current. Nothing: an open primary']
+            - [6V6 screen, Pin 4, '{dc("b2")|volts}', Should match B+2]
+            - [6V6 cathode, Pin 8, '{dc("k3")|volts}', 'The bias. High: the tube is drawing too much, or RK3 has drifted up. Near zero: no current, or a shorted bypass capacitor']
+            - [V1a plate, Where RA1 meets C1, '{dc("a1")|volts}', 'Up near B+3: the triode isn''t conducting (a dead tube, or an open cathode resistor). Very low: RA1 has drifted up']
+            - [V1a cathode, Where RK1 meets CK1, '{dc("k1")|volts}', 'Nothing, with the plate up near B+3: no current, so the triode or RK1 is open. Nothing, with the plate low: CK1 has shorted']
+            - [V1b plate, Where RA2 meets C2, '{dc("a2")|volts}', As for V1a]
+            - [V1b cathode, RK2, '{dc("k2")|volts}', As for V1a]
+        sources: [5f1, rdh]
+
   - id: even
     nav: Even harmonics
     title: Single-ended means lopsided
@@ -142,6 +301,33 @@ steps:
           Push it hard and the tube runs out of room both ways, and the wave flattens top and bottom. That's odd
           harmonics, the third and fifth, the rougher sound of an amp fully broken up.
 
+    deeper:
+      - title: Child's law, and why a tube is lopsided
+        text: >
+          In a vacuum tube, current grows faster than the voltage pulling electrons off the cathode: about as its 3/2
+          power, the Child–Langmuir law. Koren's model of the 12AX7, fitted to real plate curves, uses {V1A.ex|n}. Double
+          the voltages on V1a and its current grows {plate("V1A", 2 * (dc("a1") - dc("k1")), -2 * dc("k1")) / plate("V1A", dc("a1") - dc("k1"), -dc("k1"))|n}
+          times, where 2^{V1A.ex|n} predicts {2^V1A.ex|n}.
+
+          A curve that bends upward like that swings further on one side of the note than the other for the same push.
+          The difference between the two halves is the second harmonic.
+        checks:
+          - claim: 2^V1A.ex
+            sim: plate("V1A", 2 * (dc("a1") - dc("k1")), -2 * dc("k1")) / plate("V1A", dc("a1") - dc("k1"), -dc("k1"))
+            agree: 0.03
+        sources: [koren, rdh]
+      - title: Stages that cancel
+        text: >
+          Every triode stage turns the wave upside down as it amplifies it. V1a's lopsidedness leaves its plate with a
+          second harmonic {partial("a1", 2) / partial("a1", 1)|pct} of the note. V1b adds its own, but V1b is handed the
+          wave upside down, so the second harmonic it makes is flipped against the one it was given, and the two partly
+          cancel: at V1b's plate it's down to {partial("a2", 2) / partial("a2", 1)|pct}. The 6V6 then adds its own again,
+          and the speaker gets {partial("spk", 2) / partial("spk", 1)|pct}.
+
+          So how even an amp sounds depends on how many stages it has and which way each one's lopsidedness faces, not
+          just on whether it's single-ended.
+        sources: [rdh]
+
   - id: volume
     nav: Flat out
     title: The volume knob is the whole sound
@@ -158,6 +344,22 @@ steps:
       From 3 to flat out, the knob gives the amp {change(1000)|dbabs} more to work with, but the speaker's peaks only
       grow from {high("spk", "compare")|volts} to {high("spk")|volts}. The amp squashes the rest.
     try: Play the lead riff flat out, then compare it with the volume on 3.
+
+    deeper:
+      - title: How hard everything is pushed, flat out
+        text: >
+          A triode turns off when its grid gets about its plate voltage ÷ µ below its cathode, and starts drawing current
+          from whatever drives it when its grid goes above its cathode. Flat out, V1b's grid swings from
+          {low("gv")|volts} to {high("gv")|volts}. With {dc("a2") - dc("k2")|volts} on its plate it cuts off about
+          {(dc("a2") - dc("k2")) / V1B.mu|volts} below its cathode, so the bottom of each swing is far past that, and its
+          plate's swing flattens against the supply at {high("a2")|volts}, B+3 being {dc("b3")|volts}.
+
+          The 6V6's grid is pushed from {low("g3")|volts} to {high("g3")|volts}, against a cathode averaging
+          {avg("k3")|volts}. On top, the grid draws current as soon as it passes the cathode, which holds it there. On the
+          bottom, a beam tetrode cuts off around its screen voltage ÷ its µ, {(dc("b2") - dc("k3")) / V2.mu|volts} below the
+          cathode, and the grid goes many times past that. Its plate swings from {low("a3")|volts} to {high("a3")|volts}.
+          Every stage after the knob is clipping, which is the sound.
+        sources: [rca-12ax7, tungsol-6v6, rdh]
 
   - id: feedback
     nav: Feedback
@@ -179,6 +381,36 @@ steps:
           The second stage amplifies the difference between its grid and its cathode. Feedback that lifts the cathode
           in step with the grid shrinks that difference, so less comes out. With 1.5k to ground and 22k from the
           speaker, about {RK2 / (RK2 + RNF)|pct} of the speaker's swing reaches the cathode.
+
+    deeper:
+      - title: Feedback by the numbers
+        text: >
+          Negative feedback sends a share β of the output back against the input. If A is the gain from V1b's grid to the
+          speaker with no feedback, the gain with it is
+
+          = A ÷ (1 + A × β)
+
+          Here β is about {RK2|ohms} ÷ ({RK2|ohms} + {RNF|ohms}), {RK2 / (RK2 + RNF)|pct}, and with the feedback taken out
+          A is {compared(1000, "spk") / compared(1000, "gv")|n}. So 1 + A × β predicts the feedback divides the gain by
+          {1 + compared(1000, "spk") / compared(1000, "gv") * RK2 / (RK2 + RNF)|n}; the simulated amp is
+          {compared(1000, "spk") / ratio(1000, "spk")|n} times quieter with it.
+
+          The same sum explains the tighter bass. Without feedback, the transformer's weak low end leaves 80 Hz
+          {abs(compared(80) / compared(1000))|pct} as loud as 1 kHz; the loop pushes back hardest where the amp is
+          strongest, and with it 80 Hz comes out {ratio(80) / ratio(1000)|pct}.
+        checks:
+          - claim: 1 + compared(1000, "spk") / compared(1000, "gv") * RK2 / (RK2 + RNF)
+            sim: compared(1000, "spk") / ratio(1000, "spk")
+            agree: 0.05
+        sources: [rdh]
+
+sources:
+  5f1: Fender 5F1 Champ schematic and layout (Fender, 1950s)
+  rca-12ax7: RCA 12AX7 twin triode datasheet
+  tungsol-6v6: Tung-Sol 6V6GT beam pentode datasheet
+  hammond-1750c: Hammond 1750C single-ended output transformer drawing
+  koren: N. Koren, "Improved vacuum tube models for SPICE simulations", Glass Audio, 1996
+  rdh: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapters 2, 7, 12 and 13
 
 drawing:
   size: [1240, 790]

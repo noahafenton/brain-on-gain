@@ -118,6 +118,33 @@ def check(lesson, doc):
                     raise CircuitError(f"{where(step)}: a question needs {key}")
             if q["unit"] not in UNITS:
                 raise CircuitError(f"{where(step)}: unit must be one of {', '.join(sorted(UNITS))}")
+    sources, cited = lesson.get("sources") or {}, set()
+    for step in lesson["steps"]:  # "Dig deeper": the datasheet-level layer, folded away at both depths
+        for d in step.get("deeper") or []:
+            at = f"{where(step)}, dig deeper {d.get('title', '?')!r}"
+            if not d.get("title") or not d.get("text"):
+                raise CircuitError(f"{at}: needs a title and text")
+            table = d.get("table")
+            if table:
+                if not table.get("head") or any(len(row) != len(table["head"]) for row in table.get("rows") or [[]]):
+                    raise CircuitError(f"{at}: every table row needs one cell per heading")
+            for c in d.get("checks") or []:
+                for key in ("claim", "sim"):
+                    if key not in c:
+                        raise CircuitError(f"{at}: a check needs {key}")
+                for s in (c.get("set") or {}, c.get("compare") or {}):
+                    for pid in s:
+                        if pid not in settable:
+                            raise CircuitError(f"{at}: a check sets {pid}, which isn't in the circuit")
+                        known(pid, s[pid])
+            if not d.get("sources"):
+                raise CircuitError(f"{at}: say where it comes from (sources:)")
+            for ref in d["sources"]:
+                if ref not in sources:
+                    raise CircuitError(f"{at}: cites {ref}, which isn't under the lesson's sources")
+                cited.add(ref)
+    if set(sources) - cited:
+        raise CircuitError(f"sources never cited: {', '.join(sorted(set(sources) - cited))}")
     for pid in (lesson.get("drawing") or {}).get("parts", {}):
         if pid not in parts:
             raise CircuitError(f"drawing: {pid} isn't in the circuit")
@@ -145,6 +172,9 @@ def for_browser(name):
             step["compare"] = {**step["compare"], "settings": nums(step["compare"]["settings"])}
         if (step.get("predict") or {}).get("set"):
             step["predict"] = {**step["predict"], "set": nums(step["predict"]["set"])}
+        if step.get("deeper"):
+            step["deeper"] = [{**d, "checks": [{**c, "set": nums(c.get("set")), "compare": nums(c.get("compare"))}
+                                               for c in d.get("checks") or []]} for d in step["deeper"]]
         out["steps"].append(step)
     out["circuit"] = circuit.for_browser(doc)
     out.setdefault("input_volts", 0.3)

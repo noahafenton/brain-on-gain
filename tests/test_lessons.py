@@ -36,6 +36,23 @@ def test_textbook_answers_agree_with_the_simulator(name):
 
 
 @pytest.mark.parametrize("name", LESSONS)
+def test_dig_deeper_figures_agree_with_the_simulator(name):
+    """A "Dig deeper" section states datasheet and textbook figures. Each one it checks must match the circuit."""
+    for step in filled(name):
+        for c in step.get("checks", []):
+            miss = abs(c["claim"] - c["sim"]) / abs(c["sim"])
+            print(f"{name}/{step['id']}/{c['title']}: textbook {c['claim']:.4g}, simulated {c['sim']:.4g} ({miss:.1%})")
+            assert miss < c["agree"], f"{step['id']}, {c['title']}: textbook {c['claim']:.4g} vs simulated {c['sim']:.4g}"
+
+
+def test_dig_deeper_needs_its_sources():
+    data, doc = lesson.load("tube-screamer")
+    data["steps"][0]["deeper"][0]["sources"] = ["nowhere"]
+    with pytest.raises(circuit.CircuitError, match="nowhere"):
+        lesson.check(data, doc)
+
+
+@pytest.mark.parametrize("name", LESSONS)
 def test_every_part_is_drawn_and_explained(name):
     data, doc = lesson.load(name)
     for pid, p in doc["parts"].items():
