@@ -56,6 +56,52 @@ steps:
         {PUR|ohms} of wire, which soaks up some of the ringing and pulls the peak down. Simple formulas
         rarely match a real circuit exactly, but they tell you where to look.
 
+    deeper:
+      - title: A pickup on paper
+        text: >
+          Fender lists two figures for its pickups: DC resistance, what your meter reads across the leads, and
+          inductance, in henries. For the Custom Shop Fat '50s Strat set it gives 6.26K and 2.49 H for the neck, 6.34K and
+          2.5 H for the middle, and 6.43K and 2.63 H for the bridge. This lesson's pickup is {PUR|ohms} and {PUL|henries}.
+
+          The resistance is the same at every pitch. The coil's opposition to a changing current, its reactance, grows with
+          pitch:
+
+          = XL = 2π × f × L
+
+          The two are equal at f = R ÷ (2πL), here {PUR / (2 * pi * PUL)|hz}. Above that, the coil is most of what the
+          rest of the guitar sees. At 3 kHz it's {2 * pi * 3000 * PUL|ohms}, against {PUR|ohms} of wire. So to the
+          treble, a pickup is a source with tens of thousands of ohms in it, and everything hung across it (the knobs, the
+          cable, the amp) has a say in how much treble arrives.
+        sources: [fender-fat-50s, rdh]
+      - title: How sharp the peak would be
+        text: >
+          The coil and the capacitance across it are a series resonant circuit, with the pickup's wire as its loss. The
+          Radiotron Designer's Handbook calls the ratio of the coil's reactance at resonance to that resistance the
+          <b>magnification factor</b>, Q, because at resonance the voltage across the capacitance is Q times the voltage
+          driving the circuit:
+
+          = f0 = 1 ÷ (2π√(LC))      Q = √(L ÷ C) ÷ r
+
+          With {CABLE + PUC|farads} across it, this pickup's own Q is {sqrt(PUL / (CABLE + PUC)) / PUR|n}: on its own, into nothing but a
+          cable, it would lift {1 / (2 * pi * sqrt(PUL * (CABLE + PUC)))|hz} by {db(sqrt(PUL / (CABLE + PUC)) / PUR)|db}. It never gets the chance. The knobs and the amp hang
+          {par(VOL.track, TONE.track, AMP)|ohms} across the capacitance, and the Handbook adds a resistance R there like
+          this:
+
+          = 1 ÷ Q = √(L ÷ C) ÷ R + r ÷ √(L ÷ C)
+
+          That's {sqrt(PUL / (CABLE + PUC))|ohms} ÷ {par(VOL.track, TONE.track, AMP)|ohms} plus {PUR|ohms} ÷ {sqrt(PUL / (CABLE + PUC))|ohms}, so Q falls to
+          {1 / (sqrt(PUL / (CABLE + PUC)) / par(VOL.track, TONE.track, AMP) + PUR / sqrt(PUL / (CABLE + PUC)))|n}: {db(1 / (sqrt(PUL / (CABLE + PUC)) / par(VOL.track, TONE.track, AMP) + PUR / sqrt(PUL / (CABLE + PUC))))|db} at {1 / (2 * pi * sqrt(PUL * (CABLE + PUC)))|hz}. The load does most of the damping: its share of 1 ÷ Q is {sqrt(PUL / (CABLE + PUC)) / par(VOL.track, TONE.track, AMP)|n}, the wire's {PUR / sqrt(PUL / (CABLE + PUC))|n}. With Q that low the loudest
+          pitch slides a little below f0, to {peak()|hz}, {peakgain()|db} above the strings.
+        checks:
+          - set: { AMP: 1e12, VOL.track: 1e12, TONE.track: 1e12 }
+            claim: sqrt(PUL / (CABLE + PUC)) / PUR
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+          - claim: 1 / (sqrt(PUL / (CABLE + PUC)) / par(VOL.track, TONE.track, AMP) + PUR / sqrt(PUL / (CABLE + PUC)))
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CABLE + PUC))))
+            agree: 0.02
+        sources: [rdh]
+
   - id: volume
     nav: Volume
     title: The volume knob is a divider
@@ -97,6 +143,81 @@ steps:
       explain: >
         The divider gives {answer|pct}. The simulated guitar sends {check|pct}: the amp's input and the pickup's
         resistance take a little more, just as the formula ignored.
+
+    deeper:
+      - title: Why 250k, and why 500k
+        text: >
+          Fender's wiring diagram for its vintage Strat pickups calls for a 250K volume pot and 250K tone pots. Its
+          diagram for the Shawbucker, a humbucker, keeps 250K for the tones but calls for a 500K volume pot. Fender lists
+          the Shawbucker 1 at 7.6K and 4.0 Henries.
+
+          The magnification factor shows what the bigger pot buys. A coil with more turns has more inductance, so √(L ÷ C) is bigger, and the
+          same pots across it take a bigger bite out of Q. Here's each pickup on each volume pot, with this lesson's
+          {CABLE + PUC|farads} of cable and pickup and its {AMP|ohms} amp:
+        table:
+          head: [Pickup and pots, f0, Q, At f0]
+          rows:
+            - ["Fat '50s neck, 250k volume", '{1 / (2 * pi * sqrt(2.49 * (CABLE + PUC)))|hz}', '{1 / (sqrt(2.49 / (CABLE + PUC)) / par(250000, 250000, AMP) + 6260 / sqrt(2.49 / (CABLE + PUC)))|n}', '{db(1 / (sqrt(2.49 / (CABLE + PUC)) / par(250000, 250000, AMP) + 6260 / sqrt(2.49 / (CABLE + PUC))))|db}']
+            - ["Fat '50s neck, 500k volume", '{1 / (2 * pi * sqrt(2.49 * (CABLE + PUC)))|hz}', '{1 / (sqrt(2.49 / (CABLE + PUC)) / par(500000, 250000, AMP) + 6260 / sqrt(2.49 / (CABLE + PUC)))|n}', '{db(1 / (sqrt(2.49 / (CABLE + PUC)) / par(500000, 250000, AMP) + 6260 / sqrt(2.49 / (CABLE + PUC))))|db}']
+            - ["Shawbucker 1, 250k volume", '{1 / (2 * pi * sqrt(4.0 * (CABLE + PUC)))|hz}', '{1 / (sqrt(4.0 / (CABLE + PUC)) / par(250000, 250000, AMP) + 7600 / sqrt(4.0 / (CABLE + PUC)))|n}', '{db(1 / (sqrt(4.0 / (CABLE + PUC)) / par(250000, 250000, AMP) + 7600 / sqrt(4.0 / (CABLE + PUC))))|db}']
+            - ["Shawbucker 1, 500k volume", '{1 / (2 * pi * sqrt(4.0 * (CABLE + PUC)))|hz}', '{1 / (sqrt(4.0 / (CABLE + PUC)) / par(500000, 250000, AMP) + 7600 / sqrt(4.0 / (CABLE + PUC)))|n}', '{db(1 / (sqrt(4.0 / (CABLE + PUC)) / par(500000, 250000, AMP) + 7600 / sqrt(4.0 / (CABLE + PUC))))|db}']
+        checks:
+          - set: { PUL: 2.49, PUR: 6260, VOL.track: 250000 }
+            claim: 1 / (sqrt(2.49 / (CABLE + PUC)) / par(250000, 250000, AMP) + 6260 / sqrt(2.49 / (CABLE + PUC)))
+            sim: ratio(1 / (2 * pi * sqrt(2.49 * (CABLE + PUC))))
+            agree: 0.02
+          - set: { PUL: 2.49, PUR: 6260, VOL.track: 500000 }
+            claim: 1 / (sqrt(2.49 / (CABLE + PUC)) / par(500000, 250000, AMP) + 6260 / sqrt(2.49 / (CABLE + PUC)))
+            sim: ratio(1 / (2 * pi * sqrt(2.49 * (CABLE + PUC))))
+            agree: 0.02
+          - set: { PUL: 4.0, PUR: 7600, VOL.track: 250000 }
+            claim: 1 / (sqrt(4.0 / (CABLE + PUC)) / par(250000, 250000, AMP) + 7600 / sqrt(4.0 / (CABLE + PUC)))
+            sim: ratio(1 / (2 * pi * sqrt(4.0 * (CABLE + PUC))))
+            agree: 0.02
+          - set: { PUL: 4.0, PUR: 7600, VOL.track: 500000 }
+            claim: 1 / (sqrt(4.0 / (CABLE + PUC)) / par(500000, 250000, AMP) + 7600 / sqrt(4.0 / (CABLE + PUC)))
+            sim: ratio(1 / (2 * pi * sqrt(4.0 * (CABLE + PUC))))
+            agree: 0.02
+        sources: [fender-fat-50s, fender-strat-wiring, fender-shawbucker, rdh]
+      - title: What the bigger pot buys
+        text: >
+          On 250k pots the humbucker's Q is {1 / (sqrt(4.0 / (CABLE + PUC)) / par(250000, 250000, AMP) + 7600 / sqrt(4.0 / (CABLE + PUC)))|n}, flatter than the single coil's
+          {1 / (sqrt(2.49 / (CABLE + PUC)) / par(250000, 250000, AMP) + 6260 / sqrt(2.49 / (CABLE + PUC)))|n}. A 500k volume brings it to
+          {1 / (sqrt(4.0 / (CABLE + PUC)) / par(500000, 250000, AMP) + 7600 / sqrt(4.0 / (CABLE + PUC)))|n}, close to what the single coil gets from 250k. On the single coil,
+          the same 500k volume would lift its peak to {1 / (sqrt(2.49 / (CABLE + PUC)) / par(500000, 250000, AMP) + 6260 / sqrt(2.49 / (CABLE + PUC)))|n} times. That's why
+          bigger pots make a single coil brighter.
+        sources: [rdh]
+      - title: Audio taper, and a log law
+        text: >
+          This course draws an audio-taper track with one smooth law: at a turn p from 0 to 1, the share below the wiper is
+
+          = share = (10^(2p) − 1) ÷ 99
+
+          Near the top, each tenth of a turn multiplies the share by 10^0.2, about {10^0.2|n}: a steady
+          {db(10^0.2)|db} a step, which is what a logarithmic law means. The −1 and the 99 bend the bottom so the knob
+          reaches nothing at 0. A pure log law, 100^(p − 1), never does: at 0 it would still pass 1%.
+
+          Pot makers specify their tracks by a point or two instead. CTS's 450G guitar pots come in audio tapers named by their share at
+          half a turn: C 5%, A 10%, B 15%, BD 20%, H 25%, J 30%. Its chart draws each one as a straight run from nothing,
+          after the first 15% or so of the turn, to its half-turn figure, then a steeper climb to the top. Alpha's
+          RV16A01F sheet tests its A taper at 150° of its 300° turn and allows 10 to 25% there, and 6 to 15% for its
+          D (10A) taper. The law here, {(10^(2 * 0.5) - 1) / 99|pct} at half a turn, sits on CTS's A curve.
+        table:
+          head: [Knob, Share below the wiper, Signal, Pure log law]
+          rows:
+            - ['2', '{(10^(2 * 0.2) - 1) / 99|pct}', '{db((10^(2 * 0.2) - 1) / 99)|db}', '{40 * (0.2 - 1)|db}']
+            - ['4', '{(10^(2 * 0.4) - 1) / 99|pct}', '{db((10^(2 * 0.4) - 1) / 99)|db}', '{40 * (0.4 - 1)|db}']
+            - ['5', '{(10^(2 * 0.5) - 1) / 99|pct}', '{db((10^(2 * 0.5) - 1) / 99)|db}', '{40 * (0.5 - 1)|db}']
+            - ['6', '{(10^(2 * 0.6) - 1) / 99|pct}', '{db((10^(2 * 0.6) - 1) / 99)|db}', '{40 * (0.6 - 1)|db}']
+            - ['8', '{(10^(2 * 0.8) - 1) / 99|pct}', '{db((10^(2 * 0.8) - 1) / 99)|db}', '{40 * (0.8 - 1)|db}']
+            - ['10', '{(10^(2 * 1) - 1) / 99|pct}', '{db((10^(2 * 1) - 1) / 99)|db}', '{40 * (1 - 1)|db}']
+        checks:
+          - set: { VOL: 0.5 }
+            compare: { VOL: 1 }
+            claim: (10^(2 * 0.5) - 1) / 99
+            sim: ratio(100) / compared(100)
+            agree: 0.02
+        sources: [cts-450g, alpha-rv16a01f]
 
   - id: sparkle
     nav: Sparkle
@@ -179,6 +300,53 @@ steps:
         The formula gives {answer|hz}. The simulated guitar honks at {check|hz}, pulled down a little by the coil's
         resistance again. Same physics as the sparkle peak, just a bigger capacitor.
 
+    deeper:
+      - title: The honk follows the coil
+        text: >
+          With the tone on 0, the tone capacitor is the resonance's capacitor, and f0 = 1 ÷ (2π√(LC)) puts the honk wherever
+          the pickup's inductance sends it: a coil with twice the henries honks √2 lower. Here's the same {CT|farads}
+          capacitor behind three of Fender's pickups, each with the inductance and resistance Fender lists for it (the
+          low end of its resistance range, for the CuNiFe), and the Q the Handbook's formula gives with the
+          {par(VOL.track, AMP)|ohms} of volume pot and amp across it:
+        table:
+          head: [Pickup, Inductance, f0, Q]
+          rows:
+            - ["Fat '50s neck", '2.49 H', '{1 / (2 * pi * sqrt(2.49 * (CT + CABLE + PUC)))|hz}', '{1 / (sqrt(2.49 / (CT + CABLE + PUC)) / par(VOL.track, AMP) + 6260 / sqrt(2.49 / (CT + CABLE + PUC)))|n}']
+            - ["Shawbucker 1", '4.0 H', '{1 / (2 * pi * sqrt(4.0 * (CT + CABLE + PUC)))|hz}', '{1 / (sqrt(4.0 / (CT + CABLE + PUC)) / par(VOL.track, AMP) + 7600 / sqrt(4.0 / (CT + CABLE + PUC)))|n}']
+            - ["CuNiFe Wide Range bridge", '5.3 H', '{1 / (2 * pi * sqrt(5.3 * (CT + CABLE + PUC)))|hz}', '{1 / (sqrt(5.3 / (CT + CABLE + PUC)) / par(VOL.track, AMP) + 10580 / sqrt(5.3 / (CT + CABLE + PUC)))|n}']
+        checks:
+          - set: { TONE: 0, PUL: 2.49, PUR: 6260 }
+            claim: 1 / (sqrt(2.49 / (CT + CABLE + PUC)) / par(VOL.track, AMP) + 6260 / sqrt(2.49 / (CT + CABLE + PUC)))
+            sim: ratio(1 / (2 * pi * sqrt(2.49 * (CT + CABLE + PUC))))
+            agree: 0.02
+          - set: { TONE: 0, PUL: 4.0, PUR: 7600 }
+            claim: 1 / (sqrt(4.0 / (CT + CABLE + PUC)) / par(VOL.track, AMP) + 7600 / sqrt(4.0 / (CT + CABLE + PUC)))
+            sim: ratio(1 / (2 * pi * sqrt(4.0 * (CT + CABLE + PUC))))
+            agree: 0.02
+          - set: { TONE: 0, PUL: 5.3, PUR: 10580 }
+            claim: 1 / (sqrt(5.3 / (CT + CABLE + PUC)) / par(VOL.track, AMP) + 10580 / sqrt(5.3 / (CT + CABLE + PUC)))
+            sim: ratio(1 / (2 * pi * sqrt(5.3 * (CT + CABLE + PUC))))
+            agree: 0.02
+        sources: [fender-fat-50s, fender-shawbucker, fender-cunife, rdh]
+      - title: Why the honk is soft
+        text: >
+          A capacitor {(CT + CABLE + PUC) / (CABLE + PUC)|n} times bigger makes √(L ÷ C) {sqrt((CT + CABLE + PUC) / (CABLE + PUC))|n}
+          times smaller: {sqrt(PUL / (CT + CABLE + PUC))|ohms} here, against the sparkle's {sqrt(PUL / (CABLE + PUC))|ohms}.
+          That flips which loss matters. The pickup's own {PUR|ohms} of wire, {PUR / sqrt(PUL / (CABLE + PUC))|pct} of the
+          coil's reactance at the sparkle, is {PUR / sqrt(PUL / (CT + CABLE + PUC))|pct} of it at the honk, while the {par(VOL.track, AMP)|ohms} of
+          volume pot and amp take only {sqrt(PUL / (CT + CABLE + PUC)) / par(VOL.track, AMP)|pct}. So the honk's Q is {1 / (sqrt(PUL / (CT + CABLE + PUC)) / par(VOL.track, AMP) + PUR / sqrt(PUL / (CT + CABLE + PUC)))|n}, and a
+          1M volume pot would only bring it to {1 / (sqrt(PUL / (CT + CABLE + PUC)) / par(1000000, AMP) + PUR / sqrt(PUL / (CT + CABLE + PUC)))|n}. The wire, not the pots, keeps the honk soft.
+        checks:
+          - set: { TONE: 0 }
+            claim: 1 / (sqrt(PUL / (CT + CABLE + PUC)) / par(VOL.track, AMP) + PUR / sqrt(PUL / (CT + CABLE + PUC)))
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CT + CABLE + PUC))))
+            agree: 0.02
+          - set: { TONE: 0, VOL.track: 1e6 }
+            claim: 1 / (sqrt(PUL / (CT + CABLE + PUC)) / par(1000000, AMP) + PUR / sqrt(PUL / (CT + CABLE + PUC)))
+            sim: ratio(1 / (2 * pi * sqrt(PUL * (CT + CABLE + PUC))))
+            agree: 0.02
+        sources: [rdh]
+
   - id: design
     nav: Design
     title: Make it yours
@@ -190,6 +358,15 @@ steps:
       and hear what changes.
     now: The loudest pitch is around {peak()|hz}, {peakgain()|db} compared with the strings alone.
     try: Set the cable to about 1.5 nF (around 45 feet) and compare with stock. Then try a 47 nF tone capacitor with the tone on 0.
+
+sources:
+  alpha-rv16a01f: Taiwan Alpha Electronic, RV16A01F rotary potentiometer specification (SP26030164, 2026), section 2.4, Taper
+  cts-450g: CTS, Series 450G guitar potentiometer data sheet (2010), Resistance Tapers
+  fender-cunife: Fender, CuNiFe Wide Range Humbucker, product specifications (fender.com)
+  fender-fat-50s: Fender, Custom Shop Fat '50s Stratocaster Pickup Set, product specifications (fender.com)
+  fender-shawbucker: Fender, Shawbucker 1 Humbucking Pickup, product specifications, and Shawbucker wiring diagrams, P/N 0992249991 Rev. 8 (2016)
+  fender-strat-wiring: Fender, Vintage RWRP wiring diagram, P/N 7716111000 Rev. A (2018)
+  rdh: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 9, sections 3 and 4
 
 drawing:
   size: [760, 320]
