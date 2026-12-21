@@ -83,6 +83,75 @@ steps:
           μ R / (R + ra), {100 * par(RA1, 500000) / (par(RA1, 500000) + 62500)|n} with a 12AX7's 62.5k plate resistance.
           The EF86's plate resistance is millions of ohms, so it keeps nearly all of its gm × R.
 
+    deeper:
+      - title: The EF86 from its datasheet
+        text: >
+          Philips' 1956 sheet calls the EF86 a pentode for audio amplifiers and gives one typical point: 250 volts on the
+          plate, 140 on the screen, −2 on the grid, 3 mA. This amp runs it far lower, with its plate pulled down by the
+          {RA1|ohms} resistor and its screen by the {RSC|ohms} one. Here is the sheet beside the model's own law at this
+          amp's point:
+        table:
+          head: ['', Philips (1956), V1 in this amp]
+          rows:
+            - [Plate to cathode, 250 V, '{dc("a1") - dc("k1")|volts}']
+            - [Screen to cathode, 140 V, '{dc("s1") - dc("k1")|volts}']
+            - [Grid to cathode, −2 V, '−{dc("k1")|volts}']
+            - [Plate current, 3.0 mA, '{(dc("b1") - dc("a1")) / RA1|ma}']
+            - [Screen current, 0.6 mA, '{(dc("b1") - dc("s1")) / RSC|ma}']
+            - ['Transconductance, mA per volt', '2', '{gm("V1", dc("a1") - dc("k1"), -dc("k1"), dc("s1") - dc("k1")) * 1000|n}']
+            - [Plate resistance, 2.5M, '{rp("V1", dc("a1") - dc("k1"), -dc("k1"), dc("s1") - dc("k1"))|ohms}']
+        sources: [philips-ef86]
+      - title: Its gain, worked out
+        text: >
+          A pentode's plate resistance is so high that its gain is nearly its transconductance times its load. The load
+          is the {RA1|ohms} plate resistor beside the {VOL.track|ohms} volume knob, with the tube's own plate resistance
+          across them too:
+
+          = gain = gm × (RA1 ∥ Rvolume ∥ rp)
+
+          That's {par(RA1, VOL.track, rp("V1", dc("a1") - dc("k1"), -dc("k1"), dc("s1") - dc("k1")))|ohms}, and with gm {gm("V1", dc("a1") - dc("k1"), -dc("k1"), dc("s1") - dc("k1")) * 1000|n} mA per volt the formula gives
+          {gm("V1", dc("a1") - dc("k1"), -dc("k1"), dc("s1") - dc("k1")) * par(RA1, VOL.track, rp("V1", dc("a1") - dc("k1"), -dc("k1"), dc("s1") - dc("k1")))|n} times. The simulated amp gives {ratio(1000, "a1") / ratio(1000, "g1")|n} from grid to plate. Philips
+          print a table for exactly this stage, 220k on the plate, 1M to the screen and 2.2k on the cathode: 180 times from
+          a 250 volt supply and 188 from 300, into a 680k load where this one has the volume knob. This one's supply is {dc("b1")|volts}.
+
+          The sheet's limits are 300 volts and 1 watt on the plate, 200 volts and 0.2 watts on the screen. Here the plate
+          turns {(dc("b1") - dc("a1")) / RA1 * (dc("a1") - dc("k1"))|n} watts into heat and the screen
+          {(dc("b1") - dc("s1")) / RSC * (dc("s1") - dc("k1"))|n}. By its own sheet, the EF86 has an
+          easy life here.
+        checks:
+          - claim: gm("V1", dc("a1") - dc("k1"), -dc("k1"), dc("s1") - dc("k1")) * par(RA1, VOL.track, rp("V1", dc("a1") - dc("k1"), -dc("k1"), dc("s1") - dc("k1")))
+            sim: ratio(1000, "a1") / ratio(1000, "g1")
+            agree: 0.03
+        sources: [philips-ef86, ac15]
+      - title: The screen's supply
+        text: >
+          The screen draws its {(dc("b1") - dc("s1")) / RSC|ma} through {RSC|ohms}, which drops {dc("b1") - dc("s1")|volts}
+          and leaves the screen at {dc("s1")|volts}. That voltage sets how much current the tube can pass, and so where its
+          plate rests.
+
+          The screen's current rises and falls with the signal, as the plate's does. Without CSC, the drop across the
+          screen resistor would follow it: as the grid rose, the screen would fall and pull the current back down, the same
+          fight as an unbypassed cathode. Here the {CSC * 1e9|n} nF capacitor holds it still down to
+          {1 / (6.2832 * RSC * CSC)|hz}. Take it out, and the simulated stage's gain falls from
+          {ratio(1000, "a1") / ratio(1000, "g1")|n} to {ratio(1000, "a1") / ratio(1000, "g1") * 10^(swing("CSC", CSC, 1e-15, 1000) / 20)|n}.
+        sources: [ac15]
+      - title: Microphony, by Philips' own rule
+        text: >
+          Every tube is a little microphone: shake it, and its grids and plate move against each other and the current
+          wobbles. Philips' sheet says how much gain an EF86 may be given. An amp that needs 0.5 mV at its grid for 50 mW
+          in the speaker is allowed only where those 50 mW shake the tube by no more than 0.015 g above 500 Hz and 0.06 g
+          below. Any more sensitive than that, and the sheet doesn't cover it.
+
+          50 mW in {SPK|ohms} is {sqrt(0.05 * SPK)|volts}. With the volume on 10, this amp gets there from
+          {sqrt(0.05 * SPK) / (ratio(1000) / ratio(1000, "g1") * 10^(swing("VOL", VOL, 1, 1000) / 20)) * 1000|n} mV at the
+          EF86's grid: {0.5 / (sqrt(0.05 * SPK) / (ratio(1000) / ratio(1000, "g1") * 10^(swing("VOL", VOL, 1, 1000) / 20)) * 1000)|n}
+          times more sensitive than Philips' figure, with the tube in the same cabinet as the speaker. A microphonic EF86
+          is the usual fault in these amps for that reason.
+
+          The sheet also promises hum below 5 µV at 50 Hz, with the grid circuit at 0.5M or less and a cathode capacitor of at least
+          100 µF. This amp's cathode capacitor is {CK1 * 1e6|n} µF.
+        sources: [philips-ef86]
+
   - id: brilliance
     nav: Brilliance
     title: The Brilliance switch
@@ -115,6 +184,44 @@ steps:
     now: >
       At {CUT|knob}, 5 kHz is {change(5000)|db} and 1 kHz {change(1000)|db} against the Top Cut off.
     try: Sweep the Top Cut from 7 up to 10 and watch the top of the curve.
+
+    deeper:
+      - title: The Top Cut, worked out
+        text: >
+          For a signal that pushes one plate up and the other down, the shared cathode barely moves: the two halves'
+          changes cancel in it. So each plate looks like a source behind its triode's plate resistance, with its own
+          plate resistor and the next grid leak across it. That's Zo = {par(rp("V2A", dc("pa") - dc("pk"), dc("pg1") - dc("pk")), RPA, RGA)|ohms}, from an rp of
+          {rp("V2A", dc("pa") - dc("pk"), dc("pg1") - dc("pk"))|ohms}, {RPA|ohms} and {RGA|ohms}. The two plates swing
+          equal and opposite, so the Top Cut, a resistance R in series with the {CCUT * 1e9|n} nF capacitor's reactance X,
+          sits across two of those sources in a row. Each plate keeps:
+
+          = vplate ÷ vplate without it = √(R² + X²) ÷ √((R + 2 Zo)² + X²)
+
+          At {CUT|knob} the knob leaves R = {above("CUT")|ohms}, and at 5 kHz X is {1 / (6.2832 * 5000 * CCUT)|ohms}. The
+          formula keeps {sqrt(above("CUT")^2 + (1 / (6.2832 * 5000 * CCUT))^2) / sqrt((above("CUT") + 2 * par(rp("V2A", dc("pa") - dc("pk"), dc("pg1") - dc("pk")), RPA, RGA))^2 + (1 / (6.2832 * 5000 * CCUT))^2)|pct} of 5 kHz, and the simulated amp, against the same amp with the capacitor taken out,
+          {10^(-swing("CCUT", CCUT, 1e-15, 5000) / 20)|pct}.
+
+          On 10, R is gone and what's left is a plain treble cut, a capacitor across 2 Zo, falling from
+          {1 / (6.2832 * 2 * par(rp("V2A", dc("pa") - dc("pk"), dc("pg1") - dc("pk")), RPA, RGA) * CCUT)|hz} up. On 0, the pot's whole {CUT.track|ohms} is still there: the formula keeps
+          {sqrt(CUT.track^2 + (1 / (6.2832 * 5000 * CCUT))^2) / sqrt((CUT.track + 2 * par(rp("V2A", dc("pa") - dc("pk"), dc("pg1") - dc("pk")), RPA, RGA))^2 + (1 / (6.2832 * 5000 * CCUT))^2)|pct} of 5 kHz even with the knob off. And
+          because it's a log pot wired so its resistance only gets small at the top of its turn, most of the action is in
+          its last few numbers.
+        checks:
+          - claim: sqrt(above("CUT")^2 + (1 / (6.2832 * 5000 * CCUT))^2) / sqrt((above("CUT") + 2 * par(rp("V2A", dc("pa") - dc("pk"), dc("pg1") - dc("pk")), RPA, RGA))^2 + (1 / (6.2832 * 5000 * CCUT))^2)
+            sim: ratio(5000, "pa") / compared(5000, "pa")
+            compare: { CCUT: 1e-15 }
+            agree: 0.03
+          - set: { CUT: 1 }
+            claim: sqrt(above("CUT")^2 + (1 / (6.2832 * 5000 * CCUT))^2) / sqrt((above("CUT") + 2 * par(rp("V2A", dc("pa") - dc("pk"), dc("pg1") - dc("pk")), RPA, RGA))^2 + (1 / (6.2832 * 5000 * CCUT))^2)
+            sim: ratio(5000, "pa") / compared(5000, "pa")
+            compare: { CCUT: 1e-15 }
+            agree: 0.05
+          - set: { CUT: 0 }
+            claim: sqrt(CUT.track^2 + (1 / (6.2832 * 5000 * CCUT))^2) / sqrt((CUT.track + 2 * par(rp("V2A", dc("pa") - dc("pk"), dc("pg1") - dc("pk")), RPA, RGA))^2 + (1 / (6.2832 * 5000 * CCUT))^2)
+            sim: ratio(5000, "pa") / compared(5000, "pa")
+            compare: { CCUT: 1e-15 }
+            agree: 0.03
+        sources: [ac15]
 
   - id: inverter
     nav: Phase inverter
@@ -173,6 +280,48 @@ steps:
           against an EL84's 12 watt rating. EL84s in AC15s and AC30s run hot and wear out faster than most power
           tubes for it.
 
+    deeper:
+      - title: The EL84s against Philips' limits
+        text: >
+          Philips' sheet lists the EL84's limiting values: the most it may ever be asked for. Measured from the cathode,
+          and with each tube's current read off its half of the transformer's primary and its 100 ohm screen resistor,
+          here is how close this amp runs at rest:
+        table:
+          head: ['', Philips' limit, Each EL84 in this amp]
+          rows:
+            - [Plate voltage, 300 V, '{dc("a3") - dc("kc")|volts}']
+            - [Screen voltage, 300 V, '{dc("c3") - dc("kc")|volts}']
+            - [Plate dissipation, 12 W, '{(dc("bplus") - dc("a3")) / OT.plate1.ohms * (dc("a3") - dc("kc"))|n} W']
+            - [Screen dissipation, 2 W, '{(dc("bplus") - dc("c3")) / RC3 * (dc("c3") - dc("kc"))|n} W']
+            - [Cathode current, 65 mA, '{dc("kc") / RKC / 2|ma}']
+            - [Grid resistor with cathode bias, 1M, '{RGA + RSA|ohms}']
+        sources: [philips-el84]
+      - title: Where the cathode settles
+        text: >
+          Everything both EL84s draw, plates and screens, leaves through {RKC|ohms}. Each plate's current is the drop
+          across its half of the primary, {dc("bplus") - dc("a3")|volts} across {OT.plate1.ohms|ohms},
+          {(dc("bplus") - dc("a3")) / OT.plate1.ohms|ma}; each screen's is the drop across its {RC3|ohms} screen resistor,
+          {(dc("bplus") - dc("c3")) / RC3|ma}.
+
+          = Vk = RKC × (Iplate1 + Iplate2 + Iscreen1 + Iscreen2)
+
+          That gives {RKC * ((dc("bplus") - dc("a3")) / OT.plate1.ohms + (dc("bplus") - dc("a4")) / OT.plate2.ohms + (dc("bplus") - dc("c3")) / RC3 + (dc("bplus") - dc("c4")) / RC4)|volts}, and the cathode sits at {dc("kc")|volts}. Each plate is at
+          {(dc("bplus") - dc("a3")) / OT.plate1.ohms * (dc("a3") - dc("kc")) / 12|pct} of its 12 watt rating doing nothing
+          at all, with its plate {(dc("a3") - dc("kc")) / 300|pct} and its screen {(dc("c3") - dc("kc")) / 300|pct} of the
+          way to their 300 volt limits.
+
+          Philips' sheet prints this very arrangement: two EL84s sharing a 130 ohm cathode resistor, 300 volts on plates
+          and screens, 8k plate to plate. It idles at 36 mA a plate and 4 a screen, and gives 17 watts with 4% distortion.
+          Philips file it under class AB. This one idles at {(dc("bplus") - dc("a3")) / OT.plate1.ohms|ma} a plate and
+          {(dc("bplus") - dc("c3")) / RC3|ma} a screen, into the 1750Y's 6.2k. Philips also give
+          the EL84 a plate resistance of 38k at their 250 volt point, where the model gives
+          {rp("V3", 250, -7.3, 250)|ohms}; at this amp's point it's {rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc"))|ohms}.
+        checks:
+          - claim: RKC * ((dc("bplus") - dc("a3")) / OT.plate1.ohms + (dc("bplus") - dc("a4")) / OT.plate2.ohms + (dc("bplus") - dc("c3")) / RC3 + (dc("bplus") - dc("c4")) / RC4)
+            sim: dc("kc")
+            agree: 0.02
+        sources: [philips-el84, ac15, hammond-1750y]
+
   - id: flat-out
     nav: Flat out
     title: No feedback, and nothing holding it back
@@ -191,6 +340,37 @@ steps:
       against {partial("spk", 2, "compare") / partial("spk", 1, "compare")|pct} and
       {partial("spk", 3, "compare") / partial("spk", 1, "compare")|pct} clean.
     try: Play the chords flat out, then bring the Top Cut up until the fizz goes.
+    deeper:
+      - title: Output impedance, with no feedback
+        text: >
+          From the speaker, an amplifier looks like a perfect source behind an impedance: its output impedance. With no
+          feedback to lower it, the AC15's is just what its tubes and transformer make it. At rest both EL84s conduct, so
+          plate to plate the source is both plate resistances and the primary's copper in a row,
+          {(rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)|ohms}. Across it sits the primary's own inductance, {OT.henries|n} H, which Hammond's sheet gives as 92k at
+          1 kHz; the model's is {6.2832 * 1000 * OT.henries|ohms}. Seen through the transformer, impedance divides by
+          the turns ratio squared, {1 / OT.speaker.turns|n} squared, and the secondary's {OT.speaker.ohms|n} ohms add on:
+
+          = Zout = (Rs ∥ jωLp) × (Nsecondary ÷ Nprimary)² + Rsecondary,    Rs = rp1 + rp2 + Rprimary
+
+          At 1 kHz that's {sqrt(((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms) * (6.2832 * 1000 * OT.henries)^2 / ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 + (6.2832 * 1000 * OT.henries)^2) * OT.speaker.turns^2 + OT.speaker.ohms)^2 + ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 * (6.2832 * 1000 * OT.henries) / ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 + (6.2832 * 1000 * OT.henries)^2) * OT.speaker.turns^2)^2)|ohms}, against an {SPK|ohms} speaker: a damping factor of {SPK / sqrt(((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms) * (6.2832 * 1000 * OT.henries)^2 / ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 + (6.2832 * 1000 * OT.henries)^2) * OT.speaker.turns^2 + OT.speaker.ohms)^2 + ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 * (6.2832 * 1000 * OT.henries) / ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 + (6.2832 * 1000 * OT.henries)^2) * OT.speaker.turns^2)^2)|n}. The AC15
+          drives its speaker almost as a current source.
+
+          You can see it by changing the load. If the speaker were 16 ohms instead of 8, a source with this impedance
+          would put {(16 / sqrt((16 + ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms) * (6.2832 * 1000 * OT.henries)^2 / ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 + (6.2832 * 1000 * OT.henries)^2) * OT.speaker.turns^2 + OT.speaker.ohms))^2 + ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 * (6.2832 * 1000 * OT.henries) / ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 + (6.2832 * 1000 * OT.henries)^2) * OT.speaker.turns^2)^2)) / (8 / sqrt((8 + ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms) * (6.2832 * 1000 * OT.henries)^2 / ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 + (6.2832 * 1000 * OT.henries)^2) * OT.speaker.turns^2 + OT.speaker.ohms))^2 + ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 * (6.2832 * 1000 * OT.henries) / ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 + (6.2832 * 1000 * OT.henries)^2) * OT.speaker.turns^2)^2))|n} times the voltage across it, and the simulated amp does: {10^(swing("SPK", 8, 16, 1000) / 20)|n} times. A perfect voltage
+          source would give 1, a perfect current source 2. A real speaker's impedance isn't flat: it peaks at the cone's
+          resonance and climbs in the treble. Driven like this, the voltage follows it up, and nothing pulls it back.
+        checks:
+          - claim: (16 / sqrt((16 + ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms) * (6.2832 * 1000 * OT.henries)^2 / ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 + (6.2832 * 1000 * OT.henries)^2) * OT.speaker.turns^2 + OT.speaker.ohms))^2 + ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 * (6.2832 * 1000 * OT.henries) / ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 + (6.2832 * 1000 * OT.henries)^2) * OT.speaker.turns^2)^2)) / (8 / sqrt((8 + ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms) * (6.2832 * 1000 * OT.henries)^2 / ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 + (6.2832 * 1000 * OT.henries)^2) * OT.speaker.turns^2 + OT.speaker.ohms))^2 + ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 * (6.2832 * 1000 * OT.henries) / ((rp("V3", dc("a3") - dc("kc"), -dc("kc"), dc("c3") - dc("kc")) + rp("V4", dc("a4") - dc("kc"), -dc("kc"), dc("c4") - dc("kc")) + OT.plate1.ohms + OT.plate2.ohms)^2 + (6.2832 * 1000 * OT.henries)^2) * OT.speaker.turns^2)^2))
+            sim: 10^(swing("SPK", 8, 16, 1000) / 20)
+            agree: 0.02
+        sources: [hammond-1750y, philips-el84]
+
+sources:
+  ac15: Vox AC15 schematic, JMI circuit No. 3 (Jennings Musical Industries, 1960)
+  philips-ef86: Philips EF86 A.F. pentode datasheet (April 1956)
+  philips-el84: Philips EL84 output pentode datasheet (1953 to 1955)
+  hammond-1750y: Hammond 1750Y output transformer datasheet
+
 
 drawing:
   size: [1800, 1000]
