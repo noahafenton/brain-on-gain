@@ -47,6 +47,21 @@ steps:
           for a gain that's steady and set by their values. Trading raw gain for predictability like this is
           called <b>negative feedback</b>, and nearly every amplifier does it.
 
+    deeper:
+      - title: The 2N5088 on paper
+        text: >
+          This lesson's transistor is modelled on a 2N5088, a small NPN sold for low-noise, high-gain work. Its data
+          sheet (Fairchild's, now onsemi's) promises a DC current gain, h<sub>FE</sub>, of 300 to 900 at a collector
+          current of 100 µA, and at least 350 at 1 mA, both with 5 V from collector to emitter. At 1 mA and 10 mA it
+          gives only a minimum. Its sibling, the 2N5089, is sorted higher: 400 to 1200 at 100 µA.
+
+          This boost rests at {(dc("e") / RE * Q1.bf / (Q1.bf + 1))|ma}, between those two test points, and the model's gain of {Q1.bf|n} is inside the
+          sheet's window. A real 2N5088 could be anywhere in it, and the sheet's typical curves show the gain climbing
+          as the transistor warms up. That's the spread the resistors around it have to absorb.
+
+          The sheet also prints a SPICE model of its own, with a saturation current I<sub>S</sub> of 5.911 fA and a
+          10 Ω base resistance. This course's model uses {Q1.is * 1e15|n} fA and {Q1.rb|ohms}.
+        sources: [fairchild-2n5088]
   - id: bias
     nav: Bias
     title: Setting the resting point
@@ -70,6 +85,58 @@ steps:
           The base voltage comes from the divider: 9 V × R2 ÷ (R1 + R2). The emitter sits about 0.65 V below
           the base, because that's what it takes to turn a silicon junction on. The emitter resistor then sets
           the current, and that current through the collector resistor sets how far the collector drops from 9 V.
+    deeper:
+      - title: Why the divider shrugs off hFE
+        text: >
+          Seen from the base, R1 and R2 are a {(BAT * R2 / (R1 + R2))|volts} source behind R1 ∥ R2 = {par(R1, R2)|ohms}. The base current
+          drops a little across that resistance, and the base current is the emitter current ÷ (β + 1), so
+
+          = I<sub>E</sub> = (V<sub>TH</sub> − V<sub>BE</sub>) ÷ (R<sub>E</sub> + (R1 ∥ R2) ÷ (β + 1))
+
+          Here that's ({(BAT * R2 / (R1 + R2))|volts} − {(dc("b") - dc("e"))|volts}) ÷ ({RE|ohms} + {par(R1, R2) / (Q1.bf + 1)|ohms}) = {(((BAT * R2 / (R1 + R2)) - (dc("b") - dc("e"))) / (RE + par(R1, R2) / (Q1.bf + 1)))|ma}. Only the
+          {par(R1, R2) / (Q1.bf + 1)|ohms} knows what the transistor's gain is, and it's {(par(R1, R2) / (Q1.bf + 1) / (RE + par(R1, R2) / (Q1.bf + 1)))|pct} of the bottom line. So
+          a small change in gain reaches the current at about {(par(R1, R2) / (Q1.bf + 1) / (RE + par(R1, R2) / (Q1.bf + 1)))|pct} of its size.
+
+          Compare biasing the base through one resistor from the battery, sized to give the same current with this
+          part: {((BAT - dc("b")) / (dc("e") / RE / (Q1.bf + 1)))|ohms}. Now the resistor's share of the bottom line is nearly all of it, and the current follows
+          the gain almost one for one. Here's each, with a 2N5088 from either end of the sheet's 100 µA window
+          (holding V<sub>BE</sub> at {(dc("b") - dc("e"))|volts}):
+        table:
+          head: [h<sub>FE</sub>, Divider current, Divider collector, One-resistor current, One-resistor collector]
+          rows:
+            - ['300 (sheet minimum)', '{(((BAT * R2 / (R1 + R2)) - (dc("b") - dc("e"))) / (RE + par(R1, R2) / (300 + 1)))|ma}', '{(BAT - RC * (((BAT * R2 / (R1 + R2)) - (dc("b") - dc("e"))) / (RE + par(R1, R2) / (300 + 1))) * 300 / (300 + 1))|volts}', '{((BAT - (dc("b") - dc("e"))) / (RE + ((BAT - dc("b")) / (dc("e") / RE / (Q1.bf + 1))) / (300 + 1)))|ma}', '{(BAT - RC * ((BAT - (dc("b") - dc("e"))) / (RE + ((BAT - dc("b")) / (dc("e") / RE / (Q1.bf + 1))) / (300 + 1))) * 300 / (300 + 1))|volts}']
+            - ['{Q1.bf|n} (this model)', '{(((BAT * R2 / (R1 + R2)) - (dc("b") - dc("e"))) / (RE + par(R1, R2) / (Q1.bf + 1)))|ma}', '{(BAT - RC * (((BAT * R2 / (R1 + R2)) - (dc("b") - dc("e"))) / (RE + par(R1, R2) / (Q1.bf + 1))) * Q1.bf / (Q1.bf + 1))|volts}', '{((BAT - (dc("b") - dc("e"))) / (RE + ((BAT - dc("b")) / (dc("e") / RE / (Q1.bf + 1))) / (Q1.bf + 1)))|ma}', '{(BAT - RC * ((BAT - (dc("b") - dc("e"))) / (RE + ((BAT - dc("b")) / (dc("e") / RE / (Q1.bf + 1))) / (Q1.bf + 1))) * Q1.bf / (Q1.bf + 1))|volts}']
+            - ['900 (sheet maximum)', '{(((BAT * R2 / (R1 + R2)) - (dc("b") - dc("e"))) / (RE + par(R1, R2) / (900 + 1)))|ma}', '{(BAT - RC * (((BAT * R2 / (R1 + R2)) - (dc("b") - dc("e"))) / (RE + par(R1, R2) / (900 + 1))) * 900 / (900 + 1))|volts}', '{((BAT - (dc("b") - dc("e"))) / (RE + ((BAT - dc("b")) / (dc("e") / RE / (Q1.bf + 1))) / (900 + 1)))|ma}', '{(BAT - RC * ((BAT - (dc("b") - dc("e"))) / (RE + ((BAT - dc("b")) / (dc("e") / RE / (Q1.bf + 1))) / (900 + 1))) * 900 / (900 + 1))|volts}']
+        checks:
+          - claim: (((BAT * R2 / (R1 + R2)) - (dc("b") - dc("e"))) / (RE + par(R1, R2) / (Q1.bf + 1)))
+            sim: (dc("e") / RE)
+            agree: 0.01
+          - set: { Q1.model: silicon-npn }
+            claim: ((BAT * R2 / (R1 + R2)) - (dc("b") - dc("e"))) / (RE + par(R1, R2) / (150 + 1))
+            sim: (dc("e") / RE)
+            agree: 0.01
+          - set: { R1: 9M, R2: 1e12 }
+            claim: (BAT - (dc("b") - dc("e"))) / (RE + R1 / (Q1.bf + 1))
+            sim: (dc("e") / RE)
+            agree: 0.01
+        sources: [fairchild-2n5088, adi-ch9]
+      - title: Two rules this boost bends
+        text: >
+          Analog Devices' textbook gives three rules of thumb for biasing a stage like this. The first is to set the
+          emitter current, not the base current or V<sub>BE</sub>, for less dependence on β and temperature: that's
+          what R<sub>E</sub> does. The third, to save power, is to let only about 10% of the emitter current flow in the divider. This
+          divider carries {BAT / (R1 + R2) * 1e6|n} µA, {BAT / (R1 + R2) / (dc("e") / RE)|pct} of the emitter's {(dc("e") / RE)|ma}. A
+          lighter divider means bigger resistors, and that's why R1 ∥ R2 is big enough for the gain to have any say.
+
+          The same chapter asks for a good biasing condition, V<sub>E</sub> = R<sub>E</sub> × I<sub>E</sub> above
+          10 V<sub>T</sub>, and warns that a stage built for a gain over 5 to 10 may not manage it. Its fix is to split R<sub>E</sub> and
+          bypass part of it with a capacitor, so the signal sees less of it than the bias does. This one has a gain
+          of about {ratio(1000, "c")|times}, and its emitter rests at {dc("e")|volts}, {dc("e") / VT|n} V<sub>T</sub>.
+          With so little across R<sub>E</sub>, small shifts in V<sub>BE</sub> count. Fairchild's 5.911 fA in
+          place of this model's {Q1.is * 1e15|n} fA would raise V<sub>BE</sub> by
+          {VT * ln(Q1.is / 5.911e-15) * 1000|n} mV and cut the current by about
+          {VT * ln(Q1.is / 5.911e-15) / ((BAT * R2 / (R1 + R2)) - (dc("b") - dc("e")))|pct}.
+        sources: [adi-ch9, fairchild-2n5088]
     predict:
       ask: >
         R1 is {R1|ohms} and R2 is {R2|ohms}, across a {BAT|volts} battery. What voltage does that divider put on
@@ -96,6 +163,34 @@ steps:
         text: >
           Emitter voltage = base voltage − 0.65 V. Emitter current = emitter voltage ÷ R<sub>E</sub>. Nearly all
           of it comes through the collector, so the collector sits at 9 V − R<sub>C</sub> × that current.
+    deeper:
+      - title: Where the 0.65 V comes from
+        text: >
+          The simulator runs the <b>Ebers–Moll</b> model: the base–emitter junction is a diode, and whatever current
+          it lets through is mirrored into the collector, with a much smaller share drawn from the base. Analog
+          Devices' textbook writes the junction's law as
+
+          = I<sub>C</sub> = I<sub>S</sub> × (e<sup>V<sub>BE</sub> ÷ V<sub>T</sub></sup> − 1)      so      V<sub>BE</sub> = V<sub>T</sub> × ln(I<sub>C</sub> ÷ I<sub>S</sub>)
+
+          where V<sub>T</sub> = kT ÷ q, the thermal voltage, is {VT|volts} at room temperature. With this model's
+          I<sub>S</sub> of {Q1.is * 1e15|n} fA and the resting {(dc("e") / RE * Q1.bf / (Q1.bf + 1))|ma}, that gives V<sub>BE</sub> = {VT * ln((dc("e") / RE * Q1.bf / (Q1.bf + 1)) / Q1.is)|volts}.
+          The simulated drop from base to emitter is {(dc("b") - dc("e"))|volts}.
+
+          The logarithm is why 0.65 V is such a good rule of thumb. Each tenfold change in current moves
+          V<sub>BE</sub> by only V<sub>T</sub> × ln 10 = {VT * ln(10)|volts}. Even Fairchild's own I<sub>S</sub>
+          of 5.911 fA would only raise it by {VT * ln(Q1.is / 5.911e-15) * 1000|n} mV.
+
+          The base's share is the emitter current divided by β + 1: {(dc("e") / RE / (Q1.bf + 1)) * 1e6|n} µA of the {(dc("e") / RE)|ma}. You can find it
+          in the divider. R1 carries {(BAT - dc("b")) / R1 * 1e6|n} µA down to the base, R2 only
+          {dc("b") / R2 * 1e6|n} µA on to ground, and the difference goes into the transistor.
+        checks:
+          - claim: VT * ln((dc("e") / RE * Q1.bf / (Q1.bf + 1)) / Q1.is)
+            sim: (dc("b") - dc("e"))
+            agree: 0.01
+          - claim: (dc("e") / RE / (Q1.bf + 1))
+            sim: (BAT - dc("b")) / R1 - dc("b") / R2
+            agree: 0.01
+        sources: [adi-ch8]
     predict:
       ask: >
         The base is at {dc("b")|volts}. Using a 0.65 V drop to the emitter, a {RE|ohms} emitter resistor and a
@@ -133,6 +228,42 @@ steps:
           The rule of thumb is R<sub>C</sub> ÷ R<sub>E</sub>. A better answer adds the transistor's own emitter
           resistance, about 26 mV ÷ the emitter current, to R<sub>E</sub>. The best answer also notices that the
           Boost knob and the amp hang off the collector too, alongside R<sub>C</sub>.
+    deeper:
+      - title: gm and re
+        text: >
+          Ebers–Moll says the collector current grows by the factor e for every V<sub>T</sub> on the base. Its slope,
+          the <b>transconductance</b>, is
+
+          = g<sub>m</sub> = I<sub>C</sub> ÷ V<sub>T</sub>      r<sub>e</sub> = 1 ÷ g<sub>m</sub> = V<sub>T</sub> ÷ I<sub>C</sub>
+
+          At {(dc("e") / RE * Q1.bf / (Q1.bf + 1))|ma}, g<sub>m</sub> is {(dc("e") / RE * Q1.bf / (Q1.bf + 1)) / VT * 1000|n} mA per volt. Its reciprocal, r<sub>e</sub>, is the
+          resistance the emitter itself seems to have: {VT / (dc("e") / RE * Q1.bf / (Q1.bf + 1))|ohms}. Analog Devices' textbook puts V<sub>T</sub> at
+          about 26 mV near room temperature, hence the rule r<sub>e</sub> ≈ 26 mV ÷ I<sub>C</sub>. The simulator
+          uses {VT * 1000|n} mV.
+
+          The same textbook shows what R<sub>E</sub> does to that slope: it divides it by g<sub>m</sub>R<sub>E</sub> + 1.
+          With R<sub>L</sub> the whole load on the collector,
+
+          = gain = g<sub>m</sub>R<sub>L</sub> ÷ (g<sub>m</sub>R<sub>E</sub> + 1) = R<sub>L</sub> ÷ (R<sub>E</sub> + r<sub>e</sub>)
+
+          R<sub>L</sub> is R<sub>C</sub> with the Boost knob's track and the amp alongside, {par(RC, BOOST.track, AMP)|ohms}. That gives
+          {(par(RC, BOOST.track, AMP) / (RE + VT / (dc("e") / RE * Q1.bf / (Q1.bf + 1))))|n}×, against the simulator's {ratio(1000, "c")|n}×. Without R<sub>E</sub>, the gain would be
+          g<sub>m</sub>R<sub>L</sub> = {(dc("e") / RE * Q1.bf / (Q1.bf + 1)) / VT * par(RC, BOOST.track, AMP)|times}, and it would follow I<sub>C</sub>, and so the transistor,
+          wherever they went. Here g<sub>m</sub>R<sub>E</sub> + 1 is {(dc("e") / RE * Q1.bf / (Q1.bf + 1)) / VT * RE + 1|n}: that's how much gain the
+          boost gives up to be predictable.
+        checks:
+          - claim: (par(RC, BOOST.track, AMP) / (RE + VT / (dc("e") / RE * Q1.bf / (Q1.bf + 1))))
+            sim: ratio(1000, "c")
+            agree: 0.02
+          - set: { RE: 220 }
+            claim: (par(RC, BOOST.track, AMP) / (RE + VT / (dc("e") / RE * Q1.bf / (Q1.bf + 1))))
+            sim: ratio(1000, "c")
+            agree: 0.02
+          - set: { RE: 100 }
+            claim: (par(RC, BOOST.track, AMP) / (RE + VT / (dc("e") / RE * Q1.bf / (Q1.bf + 1))))
+            sim: ratio(1000, "c")
+            agree: 0.02
+        sources: [adi-ch8, adi-ch9]
     predict:
       ask: >
         The emitter current is {dc("e") / RE|ma}, so the transistor adds about {0.025865 / (dc("e") / RE)|ohms}
@@ -219,6 +350,11 @@ steps:
     now: >
       Collector at rest: {dc("c")|volts}. Gain: {ratio(1000, "c")|times}. The bass starts dropping around {bass()|hz}.
     try: Set the emitter resistor to 100 ohms for a big boost, then raise the pickup output and find where it starts to clip.
+
+sources:
+  adi-ch8: "Analog Devices Wiki, Electronics I text, Chapter 8: Transistors, sections 8.3.1, 8.4.1 and 8.7.1 (wiki.analog.com)"
+  adi-ch9: "Analog Devices Wiki, Electronics I text, Chapter 9: Single Transistor Amplifier Stages, section 9.5 (wiki.analog.com)"
+  fairchild-2n5088: Fairchild Semiconductor (now onsemi), 2N5088 / MMBT5088 / 2N5089 / MMBT5089 NPN General Purpose Amplifier data sheet, Rev A (2001)
 
 drawing:
   size: [760, 330]
