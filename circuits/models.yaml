@@ -326,7 +326,10 @@ transformer:
       Hammond's replacement output transformer for the Fender Deluxe Reverb: 6.6k plate to plate (centre tapped)
       to an 8 ohm speaker, 20 W, for a pair of 6V6s. Everything below is from Hammond's datasheet: 6600 to 8 ohms
       (28.72 to 1), 428 ohms across the whole primary, 0.41 ohms secondary, 21.4 H primary inductance and 13.54 mH
-      leakage across the whole primary (1 kHz, secondary shorted).
+      leakage across the whole primary (1 kHz, secondary shorted). The turns follow the 6600 to 8 rating, the ratio
+      Hammond designs to. The sheet's open-circuit secondary, 27.36 mH, would put it a little lower, at
+      √(21.4 H ÷ 27.36 mH) ≈ 27.97, but that row disagrees with itself (27.36 mH is about 172 ohms at 1 kHz, not the
+      680.1 listed), so it isn't used (issue #53).
     henries: 21.4                 # the whole primary, plate to plate
     coupling: 0.999684            # sqrt(1 - 13.54 mH / 21.4 H)
     windings:
@@ -427,7 +430,9 @@ transformer:
       Hammond's replacement output transformer for the Vox AC15: 6200 ohms plate to plate, centre tapped, to an 8 ohm
       speaker, 15 W, for a pair of EL84s. From Hammond's drawing: 289 ohms across the whole primary and 0.48 ohms
       secondary, 14.6 H primary inductance and 14.0 mH leakage (1 kHz). The drawing's table is garbled in places,
-      so which figure is which is our best reading of it.
+      so which figure is which is our best reading of it. As with the 1750H, the turns follow the 6200 to 8 rating
+      (27.84 to 1); the drawing's inductances would imply a lower ratio, but its secondary row disagrees with
+      itself (issue #53).
     henries: 14.6
     coupling: 0.999519
     windings:
