@@ -89,7 +89,7 @@ def test_a_lesson_shows_the_tubes_pin_numbers_and_explains_them(page, site):
     page.wait_for_selector("#steps button")
     v1 = page.locator("#circuit [data-id=V1]")
     assert [t for t in v1.locator("text").all_text_contents() if t.isdigit()] == ["6", "7", "8"]
-    v1.click(force=True)
+    v1.click()
     page.click("#tip summary")
     tip = page.inner_text("#tip")
     assert "Pin 6: Plate (anode)" in tip and "Pin 7: Grid" in tip and "Pin 8: Cathode" in tip
@@ -121,7 +121,7 @@ def test_the_editor_places_tubes_and_explains_their_pins(editor):  # noqa: F811
 def test_the_editor_explains_a_transistors_legs(editor, site):  # noqa: F811
     editor.goto(site + "editor.html?open=clean-boost", wait_until="domcontentloaded")
     editor.wait_for_selector(".bom")
-    editor.click("#sheet [data-id=Q1] circle", force=True)
+    editor.click("#sheet [data-id=Q1] circle")
     editor.click("#inspector summary")
     text = editor.inner_text("#inspector")
     assert "TO-92 plastic package" in text and "Pin 1: Emitter" in text
@@ -139,6 +139,6 @@ def test_the_power_supply_lesson_shows_a_scope_and_no_player(page, site):
     page.fill("#c-C1", "1000")  # the biggest capacitor: less ripple
     page.dispatch_event("#c-C1", "input")
     assert "100 µF" in page.inner_text("#panel")
-    page.click("#circuit [data-id=PT] rect", force=True)
+    page.click("#circuit [data-id=PT] rect")
     assert "Power transformer" in page.inner_text("#tip")
     assert errors == []

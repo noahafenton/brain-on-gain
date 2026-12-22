@@ -78,11 +78,16 @@ def page(browser, site):
 # supply, took 15 s on a 2-core machine in JavaScript, and about 6 s with the WebAssembly kernel (kernel/kernel.c).
 SLOW = {}
 
+# Steps that open with next to nothing coming out at their true level, on purpose: every tone knob on 0, or the guitar's
+# volume turned down. (lesson, step id): the rms to listen for with Real volume off. The tone stack on 0 shorts its output to
+# ground, so even then there's little left to turn up (it peaks near 0.006).
+HUSHED = {("tone-stack", "interact"): .002, ("guitar-knobs", "volume"): AUDIBLE}
 
-def hear(page, where, within=12000):
+
+def hear(page, where, within=12000, limit=AUDIBLE):
     page.wait_for_timeout(300)  # let the previous sound fade out of the meter
     try:
-        page.wait_for_function(HEARD, arg=AUDIBLE, timeout=within)
+        page.wait_for_function(HEARD, arg=limit, timeout=within)
     except Error:
         pytest.fail(f"silent: {where}. Message on the page: {page.inner_text('#msg')!r}")
 
@@ -185,7 +190,10 @@ def test_every_lesson_step_makes_sound(page, site, lesson, depth):
     page.click("#play")
     for step in page.locator("#steps button").all_inner_texts():
         page.click(f"#steps button:text-is('{step}')")
-        hear(page, f"{lesson} ({depth}), {step}", SLOW.get(lesson, 12000))
+        hushed = HUSHED.get((lesson, page.get_attribute("#steps [aria-current]", "id").removeprefix("s-")))
+        if hushed:
+            page.uncheck("#real")
+        hear(page, f"{lesson} ({depth}), {step}", SLOW.get(lesson, 12000), hushed or AUDIBLE)
         if page.is_visible("#ab-without"):
             page.click("#ab-without")
             if page.is_checked("#real"):
@@ -195,6 +203,47 @@ def test_every_lesson_step_makes_sound(page, site, lesson, depth):
             hear(page, f"{lesson} ({depth}), {step}, compared", SLOW.get(lesson, 12000))
             page.click("#ab-with")
     assert not errors, f"{lesson} ({depth}): {errors[:3]}"
+
+
+def test_real_volume_lets_the_tone_stack_go_silent(page, site):
+    """With every tone knob on 0 the amp goes almost silent (under 0.0001 rms), and Real volume plays it that way. Loudness-matched,
+    it's never below 0.0005 for more than about 2 s. The wait also lets the last step's sound finish on a slow machine."""
+    page.goto(site + "learn.html?lesson=tone-stack", wait_until="domcontentloaded")
+    page.click("#s-interact")
+    page.uncheck("#real")
+    page.click("#play")
+    hear(page, "all on 0, loudness-matched", limit=.002)
+    page.check("#real")
+    quiet_for = f"""(ms) => {{
+      const now = performance.now();
+      if (({HEARD})(.0005)) window.lastHeard = now;
+      return now - (window.lastHeard ??= now) > ms;
+    }}"""
+    page.wait_for_function(quiet_for, arg=4000, timeout=20000, polling=50)
+
+
+def test_the_page_does_not_slide_when_it_opens(page, site):
+    """On a wide screen the lesson list is there from the start. It once slid in, on some loads, and dragged the page along,
+    so a tap could miss. That took a page laid out before the list opened and not again until the next frame, so this
+    makes sure of both."""
+    page.add_init_script("""(() => {
+      const ask = window.matchMedia, frame = window.requestAnimationFrame;
+      window.matchMedia = (q) => { if (!document.body?.classList.contains('navopen')) document.body?.offsetWidth; return ask.call(window, q); };
+      window.requestAnimationFrame = (f) => {
+        if (!document.body?.classList.contains('navopen')) return frame.call(window, f);
+        window.requestAnimationFrame = frame; // the list has just opened: its next frame comes at once
+        f(performance.now());
+        return 0;
+      };
+      window.slid = [];
+      addEventListener('transitionrun', (e) => { if (e.target === document.body || e.target.id === 'coursenav') slid.push(e.propertyName); }, true);
+    })()""")
+    page.goto(site + "learn.html?lesson=triode-stage", wait_until="domcontentloaded")
+    page.wait_for_selector("#steps button")
+    page.wait_for_function("document.body.classList.contains('navready')")
+    page.wait_for_timeout(300)
+    assert page.evaluate("document.body.classList.contains('navopen')")
+    assert page.evaluate("slid") == []
 
 
 def test_engineer_questions_are_checked_by_the_simulator(page, site):
