@@ -52,9 +52,12 @@ steps:
       check: peak()
       agree: 0.15
       explain: >
-        The formula gives {answer|hz}. The simulated guitar peaks at {check|hz}. The gap is the coil's
-        {PUR|ohms} of wire, which soaks up some of the ringing and pulls the peak down. Simple formulas
-        rarely match a real circuit exactly, but they tell you where to look.
+        The formula gives {answer|hz}. The simulated guitar peaks at {check|hz}. The gap is damping: whatever
+        soaks up the ringing also pulls the peak down. Most of it isn't the coil's {PUR|ohms} of wire but the
+        {par(VOL.track, TONE.track, AMP)|ohms} that the knobs and the amp hang across the output. Their share of
+        1 ÷ Q is {sqrt(PUL / (CABLE + PUC)) / par(VOL.track, TONE.track, AMP)|n}, against the wire's
+        {PUR / sqrt(PUL / (CABLE + PUC))|n}, {(sqrt(PUL / (CABLE + PUC)) / par(VOL.track, TONE.track, AMP)) / (PUR / sqrt(PUL / (CABLE + PUC)))|n}
+        times as much. Simple formulas rarely match a real circuit exactly, but they tell you where to look.
 
     deeper:
       - title: A pickup on paper

@@ -8,8 +8,42 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request stops the checks still running on the old one. Runs on main always finish.
+concurrency:
+  group: pipeline-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  sound:
+  # The browser tests run one at a time: each page solves its circuit on every core, and two at once can be too slow
+  # to make a sound in time. The rest run side by side. A new test file lands in "circuits" unless it's named here.
+  tests:
+    name: tests (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: circuits
+            args: >-
+              -n 4 --dist worksteal
+              --ignore=tests/test_site.py --ignore=tests/test_editor.py --ignore=tests/test_repair.py
+              --ignore=tests/test_pins.py --ignore=tests/test_practice.py
+          - name: lessons in a browser
+            args: tests/test_site.py
+          - name: editor in a browser
+            args: tests/test_editor.py tests/test_repair.py tests/test_pins.py tests/test_practice.py
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: sudo apt-get update && sudo apt-get install -y ngspice
+      - run: pip install -r requirements.txt
+      - name: Circuit accuracy and sound regression
+        run: python3 -m pytest -q --durations=10 ${{ matrix.args }}
+
+  site:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -19,8 +53,6 @@ jobs:
           cache: pip
       - run: sudo apt-get update && sudo apt-get install -y ngspice ffmpeg
       - run: pip install -r requirements.txt
-      - name: Circuit accuracy and sound regression
-        run: python3 -m pytest -q
       - name: Render the site
         run: python3 build.py
       - uses: actions/upload-artifact@v7
@@ -28,6 +60,18 @@ jobs:
           name: site
           path: dist/
           if-no-files-found: error
+
+  # The one check main's rules require for all of the above, so jobs can be added or renamed without touching the rules.
+  # It always runs: GitHub counts a skipped check as passed.
+  sound:
+    needs: [tests, site]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "$TESTS" = success && test "$SITE" = success
+        env:
+          TESTS: ${{ needs.tests.result }}
+          SITE: ${{ needs.site.result }}
 
   infra:
     runs-on: ubuntu-24.04

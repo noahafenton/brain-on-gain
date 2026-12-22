@@ -43,6 +43,41 @@ steps:
           A divider loses almost nothing when the input impedance is much bigger than the output impedance. Designers
           aim for at least ten times bigger, which costs under 1 dB. An amp's 1 MΩ against a pickup's few thousand
           ohms is comfortably there. A vintage fuzz's 10k isn't.
+    deeper:
+      - title: A source behind an impedance
+        text: >
+          Analog Devices' textbook states Thévenin's theorem: anything with two terminals, however it's built inside, acts
+          like one voltage source in series with one resistance, and at a single frequency the same holds for impedances.
+          Seen from its jack, the pickup is the strings' voltage behind {PUR|ohms} of wire and a {PUL|henries} coil. The
+          coil's part, 2π × f × L, is a quarter of a cycle out of step with the wire's, so the two add like the short sides
+          of a right-angled triangle. A resistive load adds to the wire's side:
+
+          = |Z| = √(R² + (2π × f × L)²)      arriving = R<sub>load</sub> ÷ √((R + R<sub>load</sub>)² + (2π × f × L)²)
+
+          Here's the pickup into this step's {LOAD|ohms}. The formula leaves out the {PUC + CABLE1 + CABLE2|farads} of
+          capacitance, which is why the simulator gets a little more through at the top. The rule of ten costs
+          {db(10 / 11)|dbabs}, because ten parts in eleven arrive.
+        table:
+          head: [Pitch, The pickup's impedance, Arriving]
+          rows:
+            - [100 Hz, '{sqrt(PUR^2 + (2 * pi * 100 * PUL)^2)|ohms}', '{LOAD / sqrt((PUR + LOAD)^2 + (2 * pi * 100 * PUL)^2)|pct}']
+            - [1 kHz, '{sqrt(PUR^2 + (2 * pi * 1000 * PUL)^2)|ohms}', '{LOAD / sqrt((PUR + LOAD)^2 + (2 * pi * 1000 * PUL)^2)|pct}']
+            - [3 kHz, '{sqrt(PUR^2 + (2 * pi * 3000 * PUL)^2)|ohms}', '{LOAD / sqrt((PUR + LOAD)^2 + (2 * pi * 3000 * PUL)^2)|pct}']
+        checks:
+          - claim: LOAD / sqrt((PUR + LOAD)^2 + (2 * pi * 100 * PUL)^2)
+            sim: ratio(100)
+            agree: 0.03
+          - claim: LOAD / sqrt((PUR + LOAD)^2 + (2 * pi * 1000 * PUL)^2)
+            sim: ratio(1000)
+            agree: 0.03
+          - claim: LOAD / sqrt((PUR + LOAD)^2 + (2 * pi * 3000 * PUL)^2)
+            sim: ratio(3000)
+            agree: 0.03
+          - set: { PUL: 1e-6, LOAD: 60k }
+            claim: 10 / 11
+            sim: ratio(100)
+            agree: 0.01
+        sources: [adi-ch1]
     predict:
       ask: >
         At low pitches the pickup's output impedance is mostly its {PUR|ohms} of wire. Into a {LOAD|ohms} input,
@@ -135,6 +170,78 @@ steps:
         text: >
           Many players put one buffer at the start of a board, or use a pedal that has one, and leave the rest true
           bypass. The pickup then sees one short cable, and everything after the buffer is driven from a low impedance.
+    deeper:
+      - title: What the pickup sees
+        text: >
+          Analog Devices' textbook gives the pieces. The emitter has a small resistance of its own,
+          r<sub>E</sub> = V<sub>T</sub> ÷ I<sub>E</sub>, which at this follower's {dc("e") / RE|ma} is {VT / (dc("e") / RE)|ohms}.
+          Its gain is the divider that r<sub>E</sub> makes with whatever the emitter drives,
+          A<sub>v</sub> = R<sub>L</sub> ÷ (R<sub>L</sub> + r<sub>E</sub>). And the base carries β + 1 times less
+          current than the emitter, so from the base, everything on the emitter looks β + 1 times bigger. With R1 and R2
+          alongside:
+
+          = R<sub>in</sub> = R1 ∥ R2 ∥ (β + 1)(r<sub>E</sub> + R<sub>E</sub> ∥ R<sub>load</sub>)
+
+          R<sub>E</sub> ∥ R<sub>load</sub> is {par(RE, LOAD)|ohms}, so the base alone is {(Q1.bf + 1) * (VT / (dc("e") / RE) + par(RE, LOAD))|ohms}, and with the bias
+          resistors R<sub>in</sub> is {par(R1, R2, (Q1.bf + 1) * (VT / (dc("e") / RE) + par(RE, LOAD)))|ohms}. Against the pickup's {PUR|ohms}, that's a divider that keeps
+          {par(R1, R2, (Q1.bf + 1) * (VT / (dc("e") / RE) + par(RE, LOAD))) / (PUR + par(R1, R2, (Q1.bf + 1) * (VT / (dc("e") / RE) + par(RE, LOAD))))|pct} at low pitches.
+        checks:
+          - set: { PUL: 1e-6, PUC: 1e-15, CABLE1: 1e-15, PUR: 1M }
+            claim: par(R1, R2, (Q1.bf + 1) * (VT / (dc("e") / RE) + par(RE, LOAD))) / (PUR + par(R1, R2, (Q1.bf + 1) * (VT / (dc("e") / RE) + par(RE, LOAD))))
+            sim: ratio(1000, "b")
+            agree: 0.01
+          - set: { PUL: 1e-6, PUC: 1e-15, CABLE1: 1e-15, PUR: 1M, Q1.model: silicon-npn }
+            claim: par(R1, R2, (150 + 1) * (VT / (dc("e") / RE) + par(RE, LOAD))) / (PUR + par(R1, R2, (150 + 1) * (VT / (dc("e") / RE) + par(RE, LOAD))))
+            sim: ratio(1000, "b")
+            agree: 0.01
+        sources: [adi-ch9]
+      - title: What the cable sees
+        text: >
+          The same division works the other way round: from the emitter, whatever drives the base looks β + 1 times
+          smaller. The textbook gives a follower's output impedance as r<sub>E</sub> in parallel with the emitter
+          resistor, here {par(RE, VT / (dc("e") / RE))|ohms}. That leaves out the source. This base is fed from the pickup's
+          {PUR|ohms} of wire with R1 and R2 across it, through the transistor's own {Q1.rb|ohms} of base resistance,
+          and that adds {(par(PUR, R1, R2) + Q1.rb) / (Q1.bf + 1)|ohms}:
+
+          = R<sub>out</sub> = R<sub>E</sub> ∥ (r<sub>E</sub> + (R<sub>S</sub> ∥ R1 ∥ R2 + r<sub>b</sub>) ÷ (β + 1))
+
+          That's {par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (Q1.bf + 1))|ohms}, {par(R1, R2, (Q1.bf + 1) * (VT / (dc("e") / RE) + par(RE, LOAD))) / par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (Q1.bf + 1))|n} times less than R<sub>in</sub>. The wire is what the pickup
+          looks like at low pitches; higher up its impedance grows, and R<sub>out</sub> a little with it.
+
+          The cable after the buffer is a capacitor across R<sub>out</sub>, a treble cut at
+          f = 1 ÷ (2π × R<sub>out</sub> × C). With this step's {CABLE2|farads}, that's {1 / (2 * pi * par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (Q1.bf + 1)) * CABLE2)|hz}, far above
+          hearing. Bringing it down to 20 kHz would take {1 / (2 * pi * 20000 * par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (Q1.bf + 1)))|farads}, about
+          {1 / (2 * pi * 20000 * par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (Q1.bf + 1))) * 33333333333|ft} of cable at this lesson's rate. On true bypass, the same cable
+          hangs on the pickup itself.
+
+          The 2N5088's data sheet guarantees a small-signal current gain, h<sub>fe</sub>, of 350 to 1400 at 1 mA and
+          1 kHz. Across that window, and for the course's silicon NPN at 150, neither figure moves much: R1 ∥ R2 sets
+          R<sub>in</sub>, and r<sub>E</sub> is most of R<sub>out</sub>. (This table holds r<sub>E</sub> at this
+          model's.)
+        table:
+          head: [β, The base alone, R<sub>in</sub>, R<sub>out</sub>]
+          rows:
+            - ["150, the course's silicon NPN", '{(150 + 1) * (VT / (dc("e") / RE) + par(RE, LOAD))|ohms}', '{par(R1, R2, (150 + 1) * (VT / (dc("e") / RE) + par(RE, LOAD)))|ohms}', '{par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (150 + 1))|ohms}']
+            - ["350, the sheet's minimum", '{(350 + 1) * (VT / (dc("e") / RE) + par(RE, LOAD))|ohms}', '{par(R1, R2, (350 + 1) * (VT / (dc("e") / RE) + par(RE, LOAD)))|ohms}', '{par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (350 + 1))|ohms}']
+            - ['{Q1.bf|n}, this model', '{(Q1.bf + 1) * (VT / (dc("e") / RE) + par(RE, LOAD))|ohms}', '{par(R1, R2, (Q1.bf + 1) * (VT / (dc("e") / RE) + par(RE, LOAD)))|ohms}', '{par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (Q1.bf + 1))|ohms}']
+            - ["1400, the sheet's maximum", '{(1400 + 1) * (VT / (dc("e") / RE) + par(RE, LOAD))|ohms}', '{par(R1, R2, (1400 + 1) * (VT / (dc("e") / RE) + par(RE, LOAD)))|ohms}', '{par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (1400 + 1))|ohms}']
+        checks:
+          - set: { PUL: 1e-6, PUC: 1e-15, CABLE1: 1e-15, CB: 1, CO: 1, CABLE2: 1e-15, LOAD: 100 }
+            compare: { LOAD: 1G }
+            claim: LOAD / (LOAD + par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (Q1.bf + 1)))
+            sim: ratio(1000) / compared(1000)
+            agree: 0.01
+          - set: { PUL: 1e-6, PUC: 1e-15, CABLE1: 1e-15, CB: 1, CO: 1, CABLE2: 89.1n }
+            compare: { CABLE2: 1e-15 }
+            claim: 1 / sqrt(2)
+            sim: ratio(20000) / compared(20000)
+            agree: 0.01
+          - set: { PUL: 1e-6, PUC: 1e-15, CABLE1: 1e-15, CB: 1, CO: 1, CABLE2: 1u, Q1.model: silicon-npn }
+            compare: { CABLE2: 1e-15 }
+            claim: 1 / sqrt(2)
+            sim: ratio(1 / (2 * pi * par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (150 + 1)) * CABLE2)) / compared(1 / (2 * pi * par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (150 + 1)) * CABLE2))
+            agree: 0.01
+        sources: [adi-ch9, fairchild-2n5088]
     predict:
       ask: >
         With the buffer in, the coil only sees its own {PUC|farads} and the {CABLE1|farads} guitar cable. Where should
@@ -193,6 +300,11 @@ steps:
       Try your own rig: how much cable, what it ends up in, and whether there's a buffer up front.
     now: The sparkle peak is at {peak()|hz}, and low notes arrive at {ratio(100)|pct}.
     try: Find the longest cable run that still sounds bright without a buffer. Then switch the buffer in.
+
+sources:
+  adi-ch1: "Analog Devices Wiki, Electronics I text, Chapter 1, section 1.5: Review of Thévenin's theorem (wiki.analog.com)"
+  adi-ch9: "Analog Devices Wiki, Electronics I text, Chapter 9: Single Transistor Amplifier Stages, section 9.4 (wiki.analog.com)"
+  fairchild-2n5088: Fairchild Semiconductor (now onsemi), 2N5088 / MMBT5088 / 2N5089 / MMBT5089 NPN General Purpose Amplifier data sheet, Rev A (2001)
 
 drawing:
   size: [1000, 330]
