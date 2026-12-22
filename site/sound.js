@@ -94,7 +94,7 @@
   function sliceOf(input, { from, to }, align = 1) { // the samples a slice plays: its run-up, itself, and a little after
     // align: its run-up starts on a whole number of these (one cycle of the wall's wave, for an amp run from the wall)
     const a = Math.max(0, Math.floor((from - Math.round(WARM * RATE)) / align) * align), b = Math.min(input.length, to + AHEAD);
-    return { x: input.subarray(a, b), skip: from - a };
+    return { x: input.subarray(a, b), skip: from - a, since: a / RATE }; // since: how many seconds in it starts
   }
   function master(out, target) { // the speaker, then one gain to the target loudness (in LUFS) without clipping
     const x = speaker(out), level = loudness(x);

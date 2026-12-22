@@ -104,3 +104,5 @@ modules:
       - title: The tweed Bassman (5F6-A)
         summary: The amp Marshall copied, with its famous tone stack and long-tailed phase inverter.
         kind: circuit
+      - lesson: valco-15
+        kind: circuit

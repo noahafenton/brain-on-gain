@@ -1,0 +1,272 @@
+# Module 4, lesson 5: a design to play with, not a finished lesson. Anything in {braces} is worked out from the circuit, so it's always
+# true. The tremolo never rests, so every step shows the voltages over time (`scope`) instead of the frequency curve,
+# which would only be a snapshot of one moment in its swing.
+
+id: valco-15
+number: 5
+title: Your own 15 watts, after a Gretsch 6159
+summary: >
+  The tremolo channel of a Valco-built Gretsch, with its tone knob, tremolo and paraphase inverter, in front of a pair
+  of 6V6s: one channel, about 15 watts, one speaker.
+listen: dry
+input_volts: 0.2        # a guitar's pickups, played firmly
+
+controls:
+  VOL: { label: Volume, min: 0.05, max: 1, show: knob, low: "0", high: "10" }
+  TONE: { label: Tone, min: 0, max: 1, show: knob, low: "0", high: "10" }
+  SPEED: { label: Tremolo speed, min: 0, max: 1, show: knob, low: slow, high: fast }
+  DEPTH: { label: Tremolo depth, min: 0, max: 1, show: knob, low: "off", high: full }
+
+scope:
+  seconds: 0.15
+  tone: 400
+  window: [0.14, 0.15]
+  show: [spk]
+  labels: { k1: The first stage's cathode, a1: The first stage's plate, pa: "Phase inverter, first half", pb: "Phase inverter, second half", kc: The power tubes' cathode, spk: The speaker }
+
+steps:
+  - id: play
+    nav: Play it
+    title: The whole amp
+    parts: [VOL, TONE, SPEED, DEPTH]
+    controls: [VOL, TONE, SPEED, DEPTH]
+    set: { VOL: 0.7, TONE: 0.7, SPEED: 0.5, DEPTH: 0.4 }
+    scope: { show: [spk] }
+    lead: >
+      This is a design to experiment with. The preamp, tone knob, tremolo and phase inverter are the tremolo channel of
+      the <b>Gretsch 6159</b> that Valco built, taken from its factory schematic. Behind them, a pair of 6V6s takes the
+      place of its 6L6s, for about 15 watts instead of 35 or so. There's no feedback from the speaker anywhere.
+    now: >
+      The supply gives the power tubes {avg("bplus")|volts} and the preamp {avg("b3")|volts}, and the power tubes'
+      cathode sits at {avg("kc")|volts}.
+    try: Set all four knobs to where you like your Gretsch, then press Play.
+    after:
+      - title: What this can't tell you
+        text: >
+          The tubes and transformers here are models, the pot tapers are guesses, and the speaker is a plain resistor
+          with a simple filter for its sound. A real 12 inch speaker in a real cabinet will change the amp more than
+          most parts will.
+
+  - id: tone
+    nav: Tone knob
+    title: A tone knob that takes level too
+    parts: [TONE, CT, VOL, CBR, RM1, RM2]
+    controls: [TONE, VOL]
+    set: { VOL: 1, TONE: 1, SPEED: 0.5, DEPTH: 0 }
+    scope: { show: [spk] }
+    compare: { labels: [Your setting, Tone on 0], settings: { TONE: 0 } }
+    lead: >
+      Most tone knobs leave the signal where it is and drain some treble away. This one takes the signal from the
+      knob's own <b>wiper</b>. Turning it down slides the wiper away from the signal and towards a capacitor to ground,
+      so treble and level fall together. Turned up loud, the amp is already squashing the peaks, so the
+      knob changes how hard it's squashed as much as how bright it is.
+    now: >
+      With this steady note in, the speaker swings {(high("spk") - low("spk")) / 2|volts} either way, and
+      {(high("spk", "compare") - low("spk", "compare")) / 2|volts} with the tone on 0.
+    try: Compare the two with the volume on 10, with Real volume on to hear the true difference in level. Then turn the volume down to 4 and compare again.
+
+  - id: tremolo
+    nav: Tremolo
+    title: Tremolo from the first tube
+    parts: [V2A, V2B, V1A, SPEED, DEPTH, CO1, CO2]
+    controls: [SPEED, DEPTH, VOL]
+    set: { VOL: 0.6, TONE: 0.7, SPEED: 0.5, DEPTH: 0.7 }
+    scope: { seconds: 1, window: [0, 1], show: [k1] }
+    lead: >
+      One half of V2 swings by itself a few times a second. Two resistors and capacitors in a row round that wave off,
+      and the other half of V2 uses it to push the <b>first stage's cathode</b> up and down. Up, the tube runs colder and
+      quieter; down, hotter and louder. Many amps do this at the power tubes instead.
+    now: >
+      The first stage's cathode moves between {low("k1")|volts} and {high("k1")|volts}.
+    try: Play the chords, set the depth around half, and sweep the speed.
+
+  - id: breakup
+    nav: Breakup
+    title: Two halves that don't quite match
+    parts: [V3A, V3B, RD1, RD2, V4, V5, RKC]
+    controls: [VOL, TONE]
+    set: { VOL: 1, TONE: 1, SPEED: 0.5, DEPTH: 0 }
+    scope: { show: [pa, pb] }
+    compare: { labels: [Flat out, Volume on 5], settings: { VOL: 0.5 } }
+    lead: >
+      The phase inverter is a <b>paraphase</b>. Its first half drives one 6V6. A divider hands about a 23rd of that
+      to its second half, which amplifies it back up, turned over, for the other 6V6. How well they match depends on the
+      tube, and nothing corrects it.
+    now: >
+      Flat out, the two halves swing {(high("pa") - low("pa")) / 2|volts} and {(high("pb") - low("pb")) / 2|volts}
+      either way. On 5, they swing {(high("pa", "compare") - low("pa", "compare")) / 2|volts} and
+      {(high("pb", "compare") - low("pb", "compare")) / 2|volts}.
+    try: Flat out, bring the tone knob down slowly and listen to the breakup clean up.
+
+drawing:
+  size: [2080, 1290]
+  grounds: [[60, 420], [210, 560], [280, 560], [430, 225], [370, 500], [440, 500], [550, 350], [670, 420], [810, 240], [750, 500], [820, 500], [930, 400], [1040, 530], [1210, 500], [1310, 560], [1380, 560], [1470, 530], [1310, 900], [1470, 790], [1660, 860], [1730, 860], [1980, 540], [1920, 530], [160, 960], [200, 960], [280, 850], [400, 850], [550, 910], [620, 910], [785, 770], [905, 770], [980, 810], [170, 1150], [350, 1080], [530, 1250], [710, 1250], [870, 1250]]
+  text: [[60, 40, "Preamp, volume and tone"], [1330, 205, "Paraphase phase inverter"], [60, 640, "Tremolo"], [60, 1000, "Power supply"], [1660, 215, "Power amp"]]
+  wires:
+    - [60, 360, 60, 330, 100, 330]
+    - [100, 300, 100, 360]
+    - [180, 300, 180, 360]
+    - [180, 330, 240, 330]
+    - [210, 330, 210, 400]
+    - [210, 470, 210, 490]
+    - [210, 480, 280, 480, 280, 500]
+    - [310, 330, 320, 330]
+    - [370, 150, 370, 180]
+    - [370, 240, 370, 280]
+    - [370, 165, 430, 165, 430, 175]
+    - [370, 380, 370, 430]
+    - [370, 400, 440, 400, 440, 430]
+    - [370, 265, 460, 265]
+    - [520, 265, 580, 265]
+    - [550, 265, 550, 290]
+    - [640, 265, 670, 265, 670, 280]
+    - [670, 335, 670, 360]
+    - [670, 345, 700, 345]
+    - [750, 165, 750, 195]
+    - [750, 255, 750, 295]
+    - [750, 180, 810, 180, 810, 190]
+    - [750, 395, 750, 430]
+    - [750, 410, 820, 410, 820, 430]
+    - [750, 280, 840, 280]
+    - [900, 280, 960, 280]
+    - [930, 280, 930, 300]
+    - [1020, 280, 1040, 280, 1040, 360]
+    - [1040, 460, 1040, 470]
+    - [1180, 410, 1260, 410]
+    - [1210, 410, 1210, 430]
+    - [1310, 320, 1310, 360]
+    - [1310, 340, 1370, 340]
+    - [1310, 460, 1310, 490]
+    - [1310, 475, 1380, 475, 1380, 490]
+    - [1430, 340, 1530, 340]
+    - [1470, 340, 1470, 360]
+    - [1470, 430, 1470, 460]
+    - [1470, 445, 1440, 445]
+    - [1250, 760, 1260, 760]
+    - [1310, 690, 1310, 710]
+    - [1310, 700, 1370, 700]
+    - [1310, 810, 1310, 830]
+    - [1430, 700, 1530, 700]
+    - [1470, 700, 1470, 720]
+    - [1590, 340, 1600, 340]
+    - [1590, 700, 1600, 700]
+    - [1720, 320, 1750, 320]
+    - [1720, 680, 1750, 680]
+    - [1660, 390, 1660, 410]
+    - [1660, 750, 1660, 790]
+    - [1660, 770, 1730, 770, 1730, 790]
+    - [1660, 270, 1660, 250, 1840, 250, 1840, 440]
+    - [1660, 630, 1660, 610, 1840, 610, 1840, 560]
+    - [1840, 500, 1810, 500]
+    - [1920, 470, 1980, 470, 1980, 480]
+    - [550, 695, 50, 695, 50, 760, 80, 760]
+    - [140, 760, 190, 760]
+    - [160, 760, 160, 780]
+    - [160, 840, 160, 850]
+    - [160, 950, 160, 960]
+    - [250, 760, 310, 760]
+    - [280, 760, 280, 780]
+    - [370, 760, 420, 760]
+    - [400, 760, 400, 780]
+    - [490, 760, 500, 760]
+    - [550, 670, 550, 710]
+    - [550, 810, 550, 840]
+    - [550, 825, 620, 825, 620, 840]
+    - [550, 695, 610, 695]
+    - [670, 695, 690, 695]
+    - [760, 695, 810, 695]
+    - [785, 695, 785, 710]
+    - [880, 695, 980, 695, 980, 710]
+    - [905, 695, 905, 710]
+    - [1130, 680, 1130, 710]
+    - [1130, 810, 1130, 840]
+    - [170, 1060, 170, 1050, 230, 1050]
+    - [230, 1110, 230, 1150, 170, 1150, 170, 1120]
+    - [310, 1080, 350, 1080]
+    - [310, 1140, 370, 1140, 370, 1080, 390, 1080]
+    - [310, 1020, 530, 1020, 530, 1080, 490, 1080]
+    - [440, 1130, 440, 1170, 590, 1170]
+    - [670, 1170, 750, 1170]
+    - [830, 1170, 910, 1170]
+  dots: [[100, 330], [180, 330], [210, 330], [210, 480], [370, 165], [370, 265], [370, 400], [550, 265], [670, 345], [750, 180], [750, 280], [750, 410], [930, 280], [1040, 350], [1210, 410], [1310, 340], [1310, 475], [1470, 340], [1470, 445], [1310, 700], [1470, 700], [1660, 770], [1840, 500], [160, 760], [280, 760], [400, 760], [550, 695], [550, 825], [785, 695], [905, 695], [310, 1080], [530, 1170], [710, 1170], [870, 1170]]
+  labels: [[370, 90, "B+3", above], [440, 400, K1, start], [750, 105, "B+3", above], [1310, 250, "B+3", above], [1440, 445, P2, end], [1250, 760, P2, end], [1310, 620, "B+3", above], [1750, 320, "B+2", start], [1750, 680, "B+2", start], [1660, 410, K2, start], [1730, 770, K2, start], [1810, 500, "B+1", end], [550, 600, "B+3", above], [1130, 680, "B+3", above], [1130, 840, K1, start], [490, 1170, "B+1", above], [690, 1170, "B+2", above], [910, 1170, "B+3", start]]
+  parts:
+    IN: { from: [60, 360], to: [60, 420], short: Guitar, label: [0, 58, middle] }
+    RI1: { from: [100, 300], to: [180, 300], short: RI1, label: [0, -30, middle] }
+    CI1: { from: [100, 360], to: [180, 360], short: CI1, label: [0, 40, middle] }
+    RI2: { from: [210, 400], to: [210, 470], short: RI2, label: [-16, 0, end] }
+    RI3: { from: [210, 490], to: [210, 560], short: RI3, label: [-16, 0, end] }
+    CI3: { from: [280, 500], to: [280, 560], short: CI3 }
+    RS1: { from: [240, 330], to: [310, 330], short: RS1, label: [0, -30, middle] }
+    V1A: { at: [370, 330], short: V1a }
+    RB1: { from: [370, 90], to: [370, 150], short: RB1, label: [-16, 0, end] }
+    RA1: { from: [370, 180], to: [370, 240], short: RA1, label: [-16, 0, end] }
+    CB1: { from: [430, 175], to: [430, 225], short: CB1 }
+    RK1: { from: [370, 430], to: [370, 500], short: RK1, label: [-16, 0, end] }
+    CK1: { from: [440, 430], to: [440, 500], short: CK1 }
+    C1: { from: [460, 265], to: [520, 265], short: C1, label: [0, 40, middle] }
+    R1: { from: [550, 290], to: [550, 350], short: R1, label: [-16, 0, end] }
+    C2: { from: [580, 265], to: [640, 265], short: C2, label: [0, -38, middle] }
+    R2: { from: [670, 280], to: [670, 335], short: R2, label: [-16, 0, end] }
+    R3: { from: [670, 360], to: [670, 420], short: R3, label: [-16, 0, end] }
+    V1B: { at: [750, 345], short: V1b }
+    RB2: { from: [750, 105], to: [750, 165], short: RB2, label: [-16, 0, end] }
+    RA2: { from: [750, 195], to: [750, 255], short: RA2, label: [-16, 0, end] }
+    CB2: { from: [810, 190], to: [810, 240], short: CB2 }
+    RK2: { from: [750, 430], to: [750, 500], short: RK2, label: [-16, 0, end] }
+    CK2: { from: [820, 430], to: [820, 500], short: CK2 }
+    C3: { from: [840, 280], to: [900, 280], short: C3, label: [0, -38, middle] }
+    VOL: { from: [930, 400], to: [930, 300], short: Volume, label: [-14, 0, end], wiper: { side: right, reach: 970, then: [[970, 350], [1040, 350]] } }
+    CBR: { from: [960, 280], to: [1020, 280], short: CBR, label: [0, -38, middle] }
+    TONE: { from: [1040, 460], to: [1040, 360], short: Tone, label: [-14, 0, end], wiper: { side: right, reach: 1080, then: [[1080, 410], [1110, 410]] } }
+    CT: { from: [1040, 470], to: [1040, 530], short: CT, label: [-22, 0, end] }
+    RM1: { from: [1110, 410], to: [1180, 410], short: RM1, label: [0, -30, middle] }
+    RM2: { from: [1210, 430], to: [1210, 500], short: RM2, label: [-16, 0, end] }
+    V3A: { at: [1310, 410], short: V3a }
+    RPA: { from: [1310, 250], to: [1310, 320], short: RPA, label: [-16, 0, end] }
+    RKP: { from: [1310, 490], to: [1310, 560], short: RKP, label: [-16, 0, end] }
+    CKP: { from: [1380, 490], to: [1380, 560], short: CKP }
+    CPA: { from: [1370, 340], to: [1430, 340], short: CPA, label: [0, -38, middle] }
+    RD1: { from: [1470, 360], to: [1470, 430], short: RD1 }
+    RD2: { from: [1470, 460], to: [1470, 530], short: RD2 }
+    V3B: { at: [1310, 760], short: V3b }
+    RPB: { from: [1310, 620], to: [1310, 690], short: RPB, label: [-16, 0, end] }
+    RKQ: { from: [1310, 830], to: [1310, 900], short: RKQ, label: [-16, 0, end] }
+    CPB: { from: [1370, 700], to: [1430, 700], short: CPB, label: [0, -38, middle] }
+    RGB: { from: [1470, 720], to: [1470, 790], short: RGB }
+    RSA: { from: [1530, 340], to: [1590, 340], short: RSA, label: [0, -30, middle] }
+    V4: { at: [1660, 330], short: V4 }
+    RSB: { from: [1530, 700], to: [1590, 700], short: RSB, label: [0, -30, middle] }
+    V5: { at: [1660, 690], short: V5 }
+    RKC: { from: [1660, 790], to: [1660, 860], short: RKC, label: [-16, 0, end] }
+    CKC: { from: [1730, 790], to: [1730, 860], short: CKC }
+    OT: { at: [1880, 500], short: OT, left: 2, tags: [], label: [0, -76, middle] }
+    SPK: { from: [1980, 480], to: [1980, 540], short: Speaker, label: [0, 72, middle] }
+    CQ1: { from: [80, 760], to: [140, 760], short: CQ1, label: [0, -38, middle] }
+    RSP: { from: [160, 780], to: [160, 840], short: RSP }
+    SPEED: { from: [160, 950], to: [160, 850], short: Speed, label: [-14, 0, end], wiper: { side: right, reach: 200, then: [[200, 900], [200, 960]] } }
+    CQ2: { from: [190, 760], to: [250, 760], short: CQ2, label: [0, -38, middle] }
+    RQ2: { from: [280, 780], to: [280, 850], short: RQ2 }
+    CQ3: { from: [310, 760], to: [370, 760], short: CQ3, label: [0, -38, middle] }
+    RQ3: { from: [400, 780], to: [400, 850], short: RQ3 }
+    RGO: { from: [420, 760], to: [490, 760], short: RGO, label: [0, -30, middle] }
+    V2B: { at: [550, 760], short: V2b }
+    RAO: { from: [550, 600], to: [550, 670], short: RAO }
+    RKO: { from: [550, 840], to: [550, 910], short: RKO, label: [-16, 0, end] }
+    CKO: { from: [620, 840], to: [620, 910], short: CKO }
+    CO: { from: [610, 695], to: [670, 695], short: CO, label: [0, -38, middle] }
+    RO1: { from: [690, 695], to: [760, 695], short: RO1, label: [0, -30, middle] }
+    CO1: { from: [785, 710], to: [785, 770], short: CO1 }
+    RO2: { from: [810, 695], to: [880, 695], short: RO2, label: [0, -30, middle] }
+    CO2: { from: [905, 710], to: [905, 770], short: CO2 }
+    DEPTH: { from: [980, 810], to: [980, 710], short: Depth, label: [14, 34, start], wiper: { side: right, reach: 1020, then: [[1020, 760], [1030, 760]] } }
+    RGT: { from: [1030, 760], to: [1080, 760], short: RGT, label: [0, -30, middle] }
+    V2A: { at: [1130, 760], short: V2a, label: [38, -26, start] }
+    WALL: { from: [170, 1060], to: [170, 1120], short: Wall, label: [-28, 0, end] }
+    PT: { at: [270, 1080], short: PT, tags: ["120 V", "330 V", "330 V"] }
+    RECT: { at: [440, 1080], short: Rectifier, label: [32, 42, start] }
+    CF1: { from: [530, 1170], to: [530, 1250], short: CF1 }
+    RD5: { from: [590, 1170], to: [670, 1170], short: RD5, label: [0, 32, middle] }
+    CF2: { from: [710, 1170], to: [710, 1250], short: CF2 }
+    RD6: { from: [750, 1170], to: [830, 1170], short: RD6, label: [0, 32, middle] }
+    CF3: { from: [870, 1170], to: [870, 1250], short: CF3 }
