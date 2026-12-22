@@ -27,7 +27,7 @@
     x.reset();
     const need = x.used() + bytes + 16 * 40 - k.memory.buffer.byteLength; // 16 bytes' alignment for each array
     if (need > 0) k.memory.grow(Math.ceil(need / PAGE));
-    const view = (Type, n) => new Type(k.memory.buffer, x.grab(n * Type.BYTES_PER_ELEMENT), n);
+    const view = (Type, n) => new Type(k.memory.buffer, x.grab(n * Type.BYTES_PER_ELEMENT), n).fill(0); // the last run's numbers are still there
     return { f64: (n) => view(Float64Array, n), i32: (n) => view(Int32Array, n), u8: (n) => view(Uint8Array, n) };
   }
   const wasmBytes = (b64) => (typeof Buffer !== "undefined" ? Buffer.from(b64, "base64") : Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
@@ -729,6 +729,7 @@
     }
     return JSON.stringify(out);
   }
+  const trim = (memo) => { if (memo.size > 14) for (const k of memo.keys()) if (k !== "cold" && k !== "at") { memo.delete(k); break; } }; // the oldest goes first
   function idle(doc, settings) {
     if (!mainsOf(doc)) return null;
     const memo = idles.get(doc) || new Map();
@@ -739,9 +740,25 @@
     const key = restingKey(doc, settings, memo.get("at"));
     if (!memo.has(key)) {
       memo.set(key, run(doc, settings, silence(IDLE_MORE), IDLE_RATE, 1, null, [], [], { hold: true, start: memo.get("cold") }).state);
-      if (memo.size > 14) for (const k of memo.keys()) if (k !== "cold" && k !== "at") { memo.delete(k); break; }
+      trim(memo);
     }
     return memo.get(key);
+  }
+
+  /* Idle states worked out in one place, for another to use: the lesson page needs one for the numbers it shows, and
+     hands it to its workers with each render, so they don't each spend a second or more on the same one. idleFor gives what's
+     already known for a setting (null if nothing is; it never works one out), and useIdle takes it in. */
+  function idleFor(doc, settings) {
+    const memo = idles.get(doc);
+    if (!memo?.has("cold") || !memo.has("at")) return null;
+    const key = restingKey(doc, settings, memo.get("at"));
+    return ["cold", "at", key].filter((k) => memo.has(k)).map((k) => [k, memo.get(k)]);
+  }
+  function useIdle(doc, known) {
+    const memo = idles.get(doc) || new Map();
+    idles.set(doc, memo);
+    for (const [k, state] of known) if (!memo.has(k)) memo.set(k, state);
+    trim(memo);
   }
 
   /* The idle state `since` seconds on. An amp at rest stays put, unless it has an oscillator of its own (`free_running:` in
@@ -800,6 +817,6 @@
   }
   const pinsOf = (p) => (Array.isArray(p.pins) ? p.pins : Object.values(p.pins));
 
-  const api = { pieces, response, run, play, blocks, idle, mainsPeriod, operating, taper, untaper, useKernel, GROUND };
+  const api = { pieces, response, run, play, blocks, idle, idleFor, useIdle, mainsPeriod, operating, taper, untaper, useKernel, GROUND };
   if (typeof module !== "undefined") module.exports = api; else root.Circuit = api;
 })(typeof self !== "undefined" ? self : this);

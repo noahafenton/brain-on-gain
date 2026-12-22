@@ -92,6 +92,7 @@ async function pump() {
   delete waiting[which];
   const slow = setTimeout(() => say("Updating the sound…"), 400); // the old version keeps playing meanwhile
   const parts = S.slices(lengths[want], pool.length), got = [];
+  const idle = job.by ? null : C.idleFor(doc, job.p); // an amp already switched on, if the numbers on the page needed one
   let left = parts.length, withinRails = true;
   parts.forEach((slice, part) => {
     const w = pool[part];
@@ -108,7 +109,7 @@ async function pump() {
       say("");
       pump();
     };
-    w.postMessage({ key: job.key, part, slice, settings: job.p, bypass: job.by, riff });
+    w.postMessage({ key: job.key, part, slice, settings: job.p, bypass: job.by, riff, idle });
   });
 }
 // Both versions are matched in loudness. With Real volume on, the louder one plays as usual and the
