@@ -178,7 +178,7 @@ def test_the_6v6_matches_its_datasheet():
 
 
 def test_the_12ay7_matches_its_datasheet():
-    """Fitted, not from Koren's table, so held to the RCA datasheet's typical operation: 250 V, -4 V grid, 3 mA,
+    """Fitted, not from Koren's table, so held to Tung-Sol's datasheet's typical operation: 250 V, -4 V grid, 3 mA,
     1750 µmho and 25k plate resistance."""
     def current(vp, vg):
         parts = {"IN": {"kind": "input", "pins": ["inp", "gnd"]}, "RIN": {"kind": "resistor", "value": 1e3, "pins": ["inp", "gnd"]},

@@ -117,9 +117,9 @@ triode:
   12AY7:
     about: >
       A low-gain twin triode, a gentler first stage than a 12AX7: Fender's choice for the tweed Deluxe and Bassman
-      inputs. Not in Koren's table: these numbers are fitted to the same equations from the RCA datasheet's typical
-      operation (250 V plate, -4 V grid: 3 mA, µ 44, 25k plate resistance, 1750 µmho), which they match within 1%.
-      tests/test_tubes.py checks the fit.
+      inputs. Not in Koren's table: these numbers are fitted to the same equations from Tung-Sol's 1956 datasheet's
+      typical operation (250 V plate, -4 V grid: 3 mA, µ 44, 25k plate resistance, 1750 µmho), which they match within
+      1%. RCA's 1953 sheet gives the same point with µ 40 and 22.8k. tests/test_tubes.py checks the fit.
     ccg: 1.3e-12
     ccp: 6.0e-13
     cgp: 1.3e-12
