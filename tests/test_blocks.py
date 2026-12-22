@@ -130,6 +130,33 @@ def test_a_riff_played_in_slices_sounds_the_same_as_played_whole(name):
         assert np.std(joined[near] - whole[near]) < .005 * max(np.std(whole[near]), 1e-3 * np.std(whole))
 
 
+WALL = [n for n in LESSONS if any(p["kind"] == "mains" for p in lessons.load(n)[1]["parts"].values())]
+
+
+@pytest.mark.parametrize("name", WALL)
+def test_an_idle_state_handed_to_a_worker_changes_nothing(name):
+    """The lesson page works out an amp's idle state for the numbers it shows, and hands it to its workers (idleFor and
+    useIdle in site/circuit.js). Each must play exactly what it would have, had it worked the state out itself. That also
+    needs a run to owe nothing to the runs before it in the kernel's memory."""
+    script = """const C = require("./site/circuit.js"), S = require("./site/sound.js"); let t = "";
+    process.stdin.on("data", (d) => (t += d)).on("end", () => {
+      const j = JSON.parse(t), x = Float32Array.from(j.input), page = JSON.parse(t).doc, worker = JSON.parse(t).doc;
+      const none = C.idleFor(page, j.settings);
+      C.idle(page, j.settings);
+      const known = structuredClone(C.idleFor(page, j.settings));
+      C.useIdle(worker, known);
+      const play = (doc) => Array.from(C.play(doc, j.settings, x, S.RATE, S.OVER, S, null, "", [], 1).out);
+      process.stdout.write(JSON.stringify({ none, own: play(j.doc), handed: play(worker) }));
+    });"""
+    lesson, doc = lessons.load(name)
+    x = dry("lead")[int(.25 * RATE): int(.35 * RATE)]
+    set_ = {k: circuit.number(v) for k, v in lesson["steps"][0].get("set", {}).items() if not k.endswith(".model")}
+    got = node(script, {"doc": circuit.for_browser(doc), "settings": {**settings(doc), **set_},
+                        "input": list(map(float, x * lesson.get("input_volts", 1) / abs(x).max()))})
+    assert got["none"] is None  # nothing's worked out just to hand it over
+    assert max(map(abs, got["own"])) > 0 and got["own"] == got["handed"]
+
+
 def test_a_split_must_name_points_in_the_circuit():
     doc = circuit.load("power-amp")
     for bad in (["nowhere"], ["gnd"], ["spk"]):
