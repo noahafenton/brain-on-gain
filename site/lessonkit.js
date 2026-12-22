@@ -84,6 +84,8 @@
   // ---- the circuit, as a lesson sees it ----
   const SWEEP = Array.from({ length: 241 }, (_, i) => 30 * Math.pow(600, i / 240)); // 30 Hz to 18 kHz
 
+  const WIDE = Array.from({ length: 201 }, (_, i) => Math.pow(10, i / 20 - 3)); // 0.001 Hz to 10 MHz: far past hearing, for basscut() and treblecut()
+
   /* A scope: the circuit run from the moment it's switched on, every point watched. For circuits that
      run from the wall, like a power supply. `scope.seconds` long, sampled `scope.rate` times a second (SCOPE_RATE
      unless it says: a long, slow scope can sample less often). `scope.connect: { at, parts }` clips resistors on
@@ -144,6 +146,15 @@
       if (!tones) throw Error("this step has no tone");
       const set = which === "compare" ? compare : settings;
       return (spec[JSON.stringify(set)] ??= spectrum(doc, set, tones, extra.input_volts ?? 1));
+    };
+    const edge = (dir) => { // from the curve's highest point, out to where it has fallen 3 dB: up in pitch (1) or down (-1)
+      const g = (curve["wide" + JSON.stringify(settings)] ??= C.response(doc, settings, WIDE));
+      let k = 0; for (let j = 1; j < g.length; j++) if (g[j] > g[k]) k = j;
+      const ref = g[k] / Math.SQRT2;
+      while (g[k] >= ref) if (!((k += dir) in g)) return WIDE[k - dir]; // it never falls that far
+      let inside = WIDE[k - dir], outside = WIDE[k];
+      for (let i = 0; i < 20; i++) { const f = Math.sqrt(inside * outside); if (at(settings, f) >= ref) inside = f; else outside = f; }
+      return Math.sqrt(inside * outside);
     };
     const vars = { pi: Math.PI, VT: 0.025865, ...more }; // VT: a diode's thermal voltage, kT/q at room temperature, as the solver uses
     for (const id in doc.parts) if (doc.parts[id].kind !== "opamp" && doc.parts[id].kind !== "input" && doc.parts[id].kind !== "diode") vars[id] = value(id);
@@ -241,6 +252,10 @@
         for (let i = top; i < w.length; i++) if (w[i] < v) return i / r.rate;
         return w.length / r.rate;
       },
+      // where a plain filter's bass cut and treble cut start: 3 dB below its curve's highest point, at any pitch, even
+      // outside hearing. bass() and corner() measure from fixed pitches instead, inside the range the page draws.
+      basscut: () => edge(-1),
+      treblecut: () => edge(1),
       // where the treble has fallen 3 dB below the level at 100 Hz; corner("x") for the part after point x,
       // corner("x", "y") for the part between points x and y
       corner: (from, to) => {
@@ -259,7 +274,7 @@
   // ---- how numbers read on the page ----
   const sig = (v, n = 2) => +v.toPrecision(n);
   const FORMAT = {
-    hz: (f) => (f >= 1000 ? sig(f / 1000, 2) + " kHz" : (f >= 100 ? Math.round(f / 10) * 10 : Math.round(f)) + " Hz"),
+    hz: (f) => (f < 1 ? sig(f, 2) + " Hz" : f >= 1000 ? sig(f / 1000, 2) + " kHz" : (f >= 100 ? Math.round(f / 10) * 10 : Math.round(f)) + " Hz"),
     db: (d) => (Math.abs(d) < 0.05 ? "0 dB" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1) + " dB"),
     dbabs: (d) => Math.abs(d).toFixed(1) + " dB",
     pct: (x) => (x * 100 >= 10 ? Math.round(x * 100) : sig(x * 100, 2)) + "%",

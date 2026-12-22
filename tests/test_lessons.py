@@ -1,6 +1,7 @@
 """Every lesson must be true. These fill in each lesson's formulas the way the page does, and check
 that each question's textbook answer agrees with what the simulated circuit actually does."""
 import json
+import math
 import subprocess
 
 import pytest
@@ -110,3 +111,39 @@ def test_a_swapped_transistor_reads_its_own_gain():
     assert stock["Q1.bf"] == fitted["bf"] and stock["Q1.is"] == fitted["is"]
     assert swapped["Q1.bf"] == silicon["bf"] and swapped["Q1.is"] == silicon["is"]
     assert swapped["Q2.bf"] == fitted["bf"]
+
+
+CUTS = """const K = require('./site/lessonkit.js'); let t = '';
+process.stdin.on('data', (d) => (t += d)).on('end', () => { const { doc, sets } = JSON.parse(t);
+  process.stdout.write(JSON.stringify(sets.map((s) => { const f = K.env(doc, s, null, {}).funcs; return [f.basscut(), f.treblecut()]; }))); });"""
+
+
+def test_a_filters_corners_are_right_wherever_its_sliders_go():
+    """corner() measures from 100 Hz and bass() from 1 kHz, so they misread this lesson's lower corners and its two cuts
+    together. The bass cut here is R1 + R2 with C2, the treble cut R1 beside R2 with C1, while they're far apart."""
+    doc = lesson.for_browser("filters")["circuit"]
+    settings = [{"R1": r1, "C1": c1, "R3": 1, "C3": 1e-12, "C2": 1e-5, "R2": 1e6}
+                for r1 in (1e3, 1e4, 1e5) for c1 in (1e-9, 1e-7, 1e-6)]
+    settings.append({**settings[0], "R1": 1e4, "C1": 1e-9, "C2": 1e-9})  # the Bass cut and Design steps
+    done = subprocess.run(["node", "-e", CUTS], input=json.dumps({"doc": doc, "sets": settings}), text=True,
+                          capture_output=True, check=True, cwd=ROOT)
+    for s, (bass, treble) in zip(settings, json.loads(done.stdout), strict=True):
+        r1, r2 = s["R1"], s["R2"]
+        if r1 * s["C1"] < r2 * s["C2"] / 50:
+            assert bass == pytest.approx(1 / (2 * math.pi * (r1 + r2) * s["C2"]), rel=.03), s
+            assert treble == pytest.approx(1 / (2 * math.pi * (r1 * r2 / (r1 + r2)) * s["C1"]), rel=.03), s
+
+
+def test_a_step_with_choices_opens_on_one_of_them():
+    """Otherwise no button shows as pressed, and switching away and back changes the circuit."""
+    for name in LESSONS:
+        found = lesson.for_browser(name)
+        values = {}
+        for step in found["steps"]:
+            values.update(step.get("set") or {})
+            for pid in step.get("controls") or []:
+                control = found["controls"][pid]
+                if "choices" not in control or not any(k in values for _, change in control["choices"] for k in change):
+                    continue  # it starts from the circuit's own values
+                assert any(all(values.get(k) == v for k, v in change.items()) for _, change in control["choices"]), \
+                    f"{name}, {step['id']}: {pid}"

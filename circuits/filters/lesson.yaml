@@ -18,6 +18,11 @@ controls:
     choices:
       - [One stage, { R3: 1, C3: 1p }]
       - [Two stages, { R3: 10k, C3: 10n }]
+  EQUAL_STAGES: # the two-stage step's own: its second stage matches its first
+    label: Treble cut
+    choices:
+      - [One stage, { R3: 1, C3: 1p }]
+      - [Two stages, { R3: 10k, C3: 100n }]
 
 curve: { min: -80, max: 10 }
 
@@ -65,7 +70,7 @@ steps:
     lead: >
       A treble cut doesn't switch on at one pitch. It eases in. Engineers mark where it has reached −3 dB,
       about 71% of the voltage, and call that the <b>corner frequency</b>.
-    now: The corner is at {corner()|hz}.
+    now: The corner is at {treblecut()|hz}.
     try: Make the resistor or the capacitor bigger and watch the corner slide left. Listen to the riff get darker.
     engineer:
       - title: One formula for every RC filter
@@ -114,7 +119,7 @@ steps:
             sim: ratio(10 * (1 / (2 * pi * par(R1, R2) * C1)))
             agree: 0.005
           - claim: (1 / (2 * pi * par(R1, R2) * C1))
-            sim: corner()
+            sim: treblecut()
             agree: 0.01
           - set: { R1: 100k, C1: 1n }
             claim: (R2 / (R1 + R2)) / sqrt(2)
@@ -125,7 +130,7 @@ steps:
       ask: With R1 at {R1|ohms} and C1 at {C1|farads}, where's the corner?
       answer: 1 / (2 * pi * R1 * C1)
       unit: hz
-      check: corner()
+      check: treblecut()
       agree: 0.05
       explain: The formula gives {answer|hz}, and the simulated filter is 3 dB down at {check|hz}.
 
@@ -138,7 +143,7 @@ steps:
       Well past the corner, the curve settles into a straight line on these axes. Its steepness tells you how
       hard the filter cuts.
     now: >
-      Here the corner is at {corner()|hz}. From 4 kHz to 8 kHz the curve falls {gain(4000) - gain(8000)|dbabs},
+      Here the corner is at {treblecut()|hz}. From 4 kHz to 8 kHz the curve falls {gain(4000) - gain(8000)|dbabs},
       and from 8 kHz to 16 kHz another {gain(8000) - gain(16000)|dbabs}.
     engineer:
       - title: Six decibels per octave
@@ -191,7 +196,7 @@ steps:
     nav: Two stages
     title: Twice as steep
     parts: [R1, C1, R3, C3]
-    controls: [STAGES]
+    controls: [EQUAL_STAGES]
     set: { R1: 10k, C1: 100n, R3: 10k, C3: 100n }
     compare: { labels: [Your setting, One stage], settings: { R3: 1, C3: 1p } }
     lead: >
@@ -294,7 +299,7 @@ steps:
     lead: >
       Swap the places of the resistor and capacitor, with the capacitor in the signal's path and the resistor to
       ground, and you get a bass cut. Same corner formula, same 6 dB per octave, mirrored.
-    now: The bass cut's corner is at {bass()|hz}.
+    now: The bass cut's corner is at {basscut()|hz}.
     try: Make C2 smaller and listen to the low strings thin out.
     engineer:
       - title: Every coupling capacitor is one
@@ -306,7 +311,7 @@ steps:
       ask: With C2 at {C2|farads} and R2 at {R2|ohms}, where does the bass cut start?
       answer: 1 / (2 * pi * R2 * C2)
       unit: hz
-      check: bass()
+      check: basscut()
       agree: 0.05
       explain: The formula gives {answer|hz}, and the simulated filter is 3 dB down at {check|hz}.
 
@@ -319,7 +324,7 @@ steps:
     lead: >
       With a bass cut and a treble cut together you can keep any band of pitches you like. Many pedals do exactly
       this before or after their clipping.
-    now: The bass cut starts around {bass()|hz} and the treble cut around {corner()|hz}.
+    now: The bass cut starts around {basscut()|hz} and the treble cut around {treblecut()|hz}.
     try: Make a band from about 300 Hz to 3 kHz, the range of an old telephone, and listen to the riff.
 
 sources:
