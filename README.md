@@ -313,7 +313,10 @@ stepping eight times per sample, at every setting its lesson uses (within 0.5%; 
 
 The lesson page renders a riff in slices on several cores at once (`slices` in `site/sound.js`). Each slice starts
 half a second early from the same input, so every capacitor has settled into the state it would be in had the riff
-played straight through. `tests/test_blocks.py` checks every lesson's riff, seams included.
+played straight through. `tests/test_blocks.py` checks every lesson's riff, seams included. An amp with an oscillator of
+its own (the tremolo in `circuits/valco-15`) never settles, so its circuit says `free_running: true`: each slice then
+first idles the amp, with no signal and coarse steps, up to its place in the riff (`later` in `site/circuit.js`), so the
+tremolo keeps time across the seams.
 
 Every ngspice run adds a 10^12 ohm leak from each point to ground (`rshunt` in `engine/sim.py`), as every real board
 has. Without it, a point joined to the rest only through capacitors (the whole amp's channel mixer) has no DC level,

@@ -744,14 +744,25 @@
     return memo.get(key);
   }
 
+  /* The idle state `since` seconds on. An amp at rest stays put, unless it has an oscillator of its own (`free_running:` in
+     its circuit.yaml): then a slice of a riff that starts `since` seconds in has to start with the tremolo where it would
+     have swung to by then. The amp idles there with no signal, as coarsely as it does to reach idle, so it costs little.
+     `since` must be a whole number of the wall's cycles (sliceOf in sound.js sees to it). */
+  function later(doc, settings, since) {
+    const start = idle(doc, settings);
+    if (!start || !doc.free_running || !since) return start;
+    return run(doc, settings, new Float64Array(Math.round(since * IDLE_RATE)), IDLE_RATE, 1, null, [], [], { hold: true, start }).state;
+  }
+
   // Who a setting belongs to: "V1.model" and "VOL.track" are V1's and VOL's
   const settingOwner = (key) => key.split(".")[0];
 
   /* Play a signal through a circuit that may be split into blocks (see blocks). `cache` (a Map) keeps each block's
      result between calls, under the riff's name (`tag`), the settings of its own parts, and the key of whatever fed
-     it, so turning a knob in the power amp leaves the preamp's work alone. Without a split it's just run. */
-  function play(doc, settings, input, rate, over, resample, cache = null, tag = "", watch = []) {
-    if (!doc.split?.length) return run(doc, settings, input, rate, over, resample, watch, [], { start: idle(doc, settings) }); // an amp run from the wall plays already on
+     it, so turning a knob in the power amp leaves the preamp's work alone. Without a split it's just run. `since`: how
+     many seconds into the riff the input starts (see later). */
+  function play(doc, settings, input, rate, over, resample, cache = null, tag = "", watch = [], since = 0) {
+    if (!doc.split?.length) return run(doc, settings, input, rate, over, resample, watch, [], { start: later(doc, settings, since) }); // an amp run from the wall plays already on
     const plan = (doc._blocks ??= blocks(doc)), done = {};
     const stubsNow = (b) => Object.fromEntries(Object.entries(b.stubs).map(([id, g]) => { // with any tube swapped in its socket
       const swap = settings?.[g.tube + ".model"], kind = doc.parts[g.tube].kind;

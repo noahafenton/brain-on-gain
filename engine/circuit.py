@@ -136,6 +136,8 @@ def check(doc):
         raise CircuitError("output must name a point in the circuit")
     if doc.get("oversample") not in (None, 2, 3, 4, 8):
         raise CircuitError("oversample: steps per sample must be 2, 3, 4 or 8")
+    if doc.get("free_running") not in (None, True) or (doc.get("free_running") and not mains):  # an oscillator of its own (see later() in site/circuit.js)
+        raise CircuitError("free_running: true is for an amp run from the wall with an oscillator in it; leave it out otherwise")
     for n in doc.get("split", []):  # where the browser may solve the circuit in blocks (see blocks() in site/circuit.js)
         if n not in seen or n == GROUND or n == doc["output"]:
             raise CircuitError(f"split: {n!r} must be a point in the circuit other than gnd and the output")
@@ -405,6 +407,8 @@ def for_browser(doc):
         out["split"] = list(doc["split"])
     if doc.get("oversample"):
         out["oversample"] = int(doc["oversample"])
+    if doc.get("free_running"):
+        out["free_running"] = True
     kinds = {p["kind"] for p in doc["parts"].values()} & set(TUBES)
     if kinds:  # every tube of each kind used, so a lesson can swap one for another
         out["tubes"] = {k: {name: tube(k, name) for name in library[k]} for k in sorted(kinds)}
