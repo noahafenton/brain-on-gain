@@ -10,9 +10,8 @@ import pytest
 
 from engine import circuit
 from engine.circuit import GROUND, models
-from engine.sim import ROOT
+from engine.sim import ROOT, WORK
 
-WORK = ROOT / ".work"
 SETTINGS = json.loads(subprocess.run(["node", "-e", "process.stdout.write(JSON.stringify(require('./site/meter.js').SETTINGS))"],
                                      text=True, capture_output=True, check=True, cwd=ROOT).stdout)
 METER = {"ohms": SETTINGS["ohmmeter"], "diode": SETTINGS["diode"]}

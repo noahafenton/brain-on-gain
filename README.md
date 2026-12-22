@@ -117,6 +117,12 @@ The site test uses Google Chrome and is skipped if you don't have it.
     python3 build.py
     python3 -m http.server -d dist      # http://localhost:8000
 
+To run the tests that don't need a browser side by side, which is much faster:
+
+    python3 -m pytest -q -n 4 --dist worksteal --ignore=tests/test_{site,editor,repair,pins,practice}.py
+
+Run the browser tests one at a time (leave out `-n`). Each page uses every core, and several at once can time out.
+
 ## The quality gate
 
 A pull request cannot pass unless:
