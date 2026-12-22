@@ -149,9 +149,9 @@
     for (const id in doc.parts) if (doc.parts[id].kind !== "opamp" && doc.parts[id].kind !== "input" && doc.parts[id].kind !== "diode") vars[id] = value(id);
     for (const id in doc.parts) if (doc.parts[id].kind === "pot") vars[id + ".track"] = track(id);
     for (const id in doc.parts) if (doc.parts[id].kind === "input") vars[id] = settings?.[id] ?? 1;      // how hard the input pushes
-    for (const id in doc.parts) if (doc.parts[id].kind === "transistor") vars[id + ".bf"] = doc.parts[id].model.bf; // its current gain
-    // a part's model, by name: "D1.is" and "D1.n" (a diode's law), "V2.mu", "U1.headroom", "OT.speaker.turns". A part
-    // swapped for another model in this setting (D1.model: red-led) reads the one fitted.
+    // a part's model, by name: "D1.is" and "D1.n" (a diode's law), "Q1.bf" (a transistor's current gain), "V2.mu",
+    // "U1.headroom", "OT.speaker.turns". A part swapped for another model in this setting (D1.model: red-led,
+    // Q1.model: silicon-npn) reads the one fitted.
     const library = { diode: doc.diodes, transistor: doc.transistors, rectifier: doc.tubes?.rectifier, triode: doc.tubes?.triode, pentode: doc.tubes?.pentode };
     for (const id in doc.parts) {
       const p = doc.parts[id], swap = settings?.[id + ".model"], m = (swap && library[p.kind]?.[swap]) || p.model;
