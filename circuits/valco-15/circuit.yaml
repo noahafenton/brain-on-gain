@@ -1,0 +1,627 @@
+title: A 15-watt amp from a Gretsch 6159
+about: >
+  One channel, about 15 watts: the tremolo channel, tremolo and phase inverter of the Valco-built Gretsch 6158/6159,
+  driving a cathode-biased pair of 6V6s in place of its 6L6s, with no feedback. A design to experiment with, not a
+  copy of an amp anyone sold. The Gretsch part comes from its factory schematic, with each value moved to the
+  nearest one made today (.005 µF is 4.7 nF, 35 µF is 33); the power tubes' end follows the tweed Deluxe. Pot tapers
+  aren't on the schematic, so those are guesses.
+
+parts:
+  IN:
+    kind: input
+    pins: [guitar, gnd]
+    name: Your guitar
+    why: Input 1. The 6159 has a second, duller input, left out here.
+
+  RI1:
+    kind: resistor
+    value: 100k
+    pins: [guitar, i1]
+    name: Input resistor
+    why: In series with your guitar, with a small capacitor around it for the treble.
+
+  CI1:
+    kind: capacitor
+    value: 4.7n
+    type: high voltage
+    pins: [guitar, i1]
+    name: Input capacitor
+    why: Carries most of the signal around the 100k, so the resistor holds back only the lowest notes.
+
+  RI2:
+    kind: resistor
+    value: 100k
+    pins: [i1, i2]
+    name: Input 2 resistor (upper)
+    why: The rest of the 6159's odd input network. In the Gretsch, input 2 joins below this resistor.
+
+  RI3:
+    kind: resistor
+    value: 2.2M
+    pins: [i2, gnd]
+    name: Grid leak
+    why: Holds the first tube's grid at 0 volts.
+
+  CI3:
+    kind: capacitor
+    value: 4.7n
+    type: high voltage
+    pins: [i2, gnd]
+    name: Input shunt capacitor
+    why: >
+      With RI2, about a 100k load on your pickups at all but the lowest notes: a tenth of the usual 1M, which
+      softens a real guitar's treble before the first tube. The recorded riffs here can't be loaded down, so you
+      won't hear that part.
+
+  RS1:
+    kind: resistor
+    value: 2.2k
+    pins: [i1, g1]
+    name: Grid stopper
+    why: Keeps radio and oscillation out of the grid.
+
+  V1A:
+    kind: triode
+    model: 12AX7
+    pins: { plate: a1, grid: g1, cathode: k1 }
+    name: First gain stage (half a 12AX7)
+    why: >
+      The tremolo works here. Its cathode is shared with the tremolo's tube, whose extra current holds this stage
+      colder than usual, and moves it up and down when the tremolo is on.
+
+  RK1:
+    kind: resistor
+    value: 1.5k
+    pins: [k1, gnd]
+    name: Shared cathode resistor
+    why: Carries both the first stage and the tremolo driver, so it sits well above the usual volt and a half.
+
+  CK1:
+    kind: capacitor
+    value: 33u
+    type: electrolytic
+    pins: [k1, gnd]
+    name: Shared cathode bypass capacitor
+    why: Full gain from the first stage. It also rounds off the tremolo wave a little.
+
+  RA1:
+    kind: resistor
+    value: 100k
+    pins: [m1, a1]
+    name: Plate resistor (first stage)
+    why: The first stage's load.
+
+  RB1:
+    kind: resistor
+    value: 100k
+    pins: [b3, m1]
+    name: Decoupling resistor (first stage)
+    why: A second 100k feeding the first, with its own small filter capacitor.
+
+  CB1:
+    kind: capacitor
+    value: 47n
+    type: high voltage
+    pins: [m1, gnd]
+    name: Decoupling capacitor (first stage)
+    why: Makes the point between the two 100k resistors a quiet supply for all but the lowest notes.
+
+  C1:
+    kind: capacitor
+    value: 4.7n
+    type: high voltage
+    pins: [a1, x1]
+    name: Coupling capacitor (first)
+    why: One of two small capacitors in a row that keep the tremolo's slow heave from getting through as a thump.
+
+  R1:
+    kind: resistor
+    value: 270k
+    pins: [x1, gnd]
+    name: High-pass resistor
+    why: With C1, the first of two bass cuts.
+
+  C2:
+    kind: capacitor
+    value: 4.7n
+    type: high voltage
+    pins: [x1, x2]
+    name: Coupling capacitor (second)
+    why: The second bass cut.
+
+  R2:
+    kind: resistor
+    value: 270k
+    pins: [x2, g2]
+    name: Divider (upper)
+    why: With the 12k below it, throws away all but a 23rd or so of the signal.
+
+  R3:
+    kind: resistor
+    value: 12k
+    pins: [g2, gnd]
+    name: Divider (lower)
+    why: The small end of the divider, so the second stage stays clean and the grit comes from further on.
+
+  V1B:
+    kind: triode
+    model: 12AX7
+    pins: { plate: a2, grid: g2, cathode: k2 }
+    name: Second gain stage (the other half)
+    why: Makes up for what the divider threw away.
+
+  RK2:
+    kind: resistor
+    value: 2.2k
+    pins: [k2, gnd]
+    name: Cathode resistor (second stage)
+    why: Biases the second stage.
+
+  CK2:
+    kind: capacitor
+    value: 100n
+    type: high voltage
+    pins: [k2, gnd]
+    name: Small cathode bypass capacitor
+    why: Too small to bypass the low notes, so the second stage has more gain for treble than for bass.
+
+  RA2:
+    kind: resistor
+    value: 100k
+    pins: [m2, a2]
+    name: Plate resistor (second stage)
+    why: The second stage's load.
+
+  RB2:
+    kind: resistor
+    value: 100k
+    pins: [b3, m2]
+    name: Decoupling resistor (second stage)
+    why: As in the first stage.
+
+  CB2:
+    kind: capacitor
+    value: 47n
+    type: high voltage
+    pins: [m2, gnd]
+    name: Decoupling capacitor (second stage)
+    why: As in the first stage.
+
+  C3:
+    kind: capacitor
+    value: 4.7n
+    type: high voltage
+    pins: [a2, vt]
+    name: Coupling capacitor (to the volume knob)
+    why: Passes the signal to the volume knob, with a little less bass.
+
+  VOL:
+    kind: pot
+    value: 500k
+    taper: audio
+    position: 0.7
+    pins: [gnd, vw, vt]
+    name: Volume
+    why: The taper isn't printed on the Gretsch schematic; audio is a guess.
+
+  CBR:
+    kind: capacitor
+    value: 500p
+    type: silver mica
+    pins: [vt, vw]
+    name: Bright capacitor
+    why: Lets treble around the volume knob when it is turned down.
+
+  TONE:
+    kind: pot
+    value: 500k
+    taper: linear
+    position: 0.7
+    pins: [tb, tw, vw]
+    name: Tone
+    why: >
+      The signal is taken from its wiper. Turned down, the wiper slides away from the signal and towards the
+      capacitor to ground, so the knob takes off treble and level together. Its taper isn't printed on the schematic
+      either.
+
+  CT:
+    kind: capacitor
+    value: 3.3n
+    type: high voltage
+    pins: [tb, gnd]
+    name: Tone capacitor
+    why: Drains treble to ground from the tone knob's far end.
+
+  RM1:
+    kind: resistor
+    value: 270k
+    pins: [tw, gp]
+    name: Mixing resistor
+    why: In the Gretsch, each channel reaches the phase inverter through one of these.
+
+  RM2:
+    kind: resistor
+    value: 270k
+    pins: [gp, gnd]
+    name: Mixing resistor (the missing channel)
+    why: >
+      Stands where the Gretsch's other channel joined, and is the phase inverter's path to ground. It keeps the tone
+      knob's load the same as in the original with that channel turned down.
+
+  V2B:
+    kind: triode
+    model: 12AX7
+    pins: { plate: ao, grid: go, cathode: ko }
+    name: The tremolo's oscillator (half a 12AX7)
+    why: >
+      Feeds its own output back through three capacitors and resistors, which turn the wave over at one slow speed,
+      so it swings up and down by itself a few times a second.
+
+  RAO:
+    kind: resistor
+    value: 270k
+    pins: [b3, ao]
+    name: Plate resistor (oscillator)
+    why: The oscillator's load.
+
+  RKO:
+    kind: resistor
+    value: 1k
+    pins: [ko, gnd]
+    name: Cathode resistor (oscillator)
+    why: Biases the oscillator.
+
+  CKO:
+    kind: capacitor
+    value: 33u
+    type: electrolytic
+    pins: [ko, gnd]
+    name: Cathode bypass capacitor (oscillator)
+    why: Enough gain, even this slowly, to keep it swinging.
+
+  CQ1:
+    kind: capacitor
+    value: 22n
+    type: high voltage
+    pins: [ao, q1]
+    name: Oscillator capacitor (first)
+    why: First of the three steps that set the speed.
+
+  RSP:
+    kind: resistor
+    value: 100k
+    pins: [q1, qs]
+    name: Fastest-speed resistor
+    why: What is left when the speed knob is all the way up.
+
+  SPEED:
+    kind: pot
+    value: 500k
+    taper: linear
+    position: 0.5
+    pins: [gnd, gnd, qs]
+    name: Tremolo speed
+    why: Changes the first step, and so the speed.
+
+  CQ2:
+    kind: capacitor
+    value: 22n
+    type: high voltage
+    pins: [q1, q2]
+    name: Oscillator capacitor (second)
+    why: The second step.
+
+  RQ2:
+    kind: resistor
+    value: 1M
+    pins: [q2, gnd]
+    name: Oscillator resistor (second)
+    why: The second step.
+
+  CQ3:
+    kind: capacitor
+    value: 10n
+    type: high voltage
+    pins: [q2, q3]
+    name: Oscillator capacitor (third)
+    why: The third step.
+
+  RQ3:
+    kind: resistor
+    value: 1.5M
+    pins: [q3, gnd]
+    name: Oscillator resistor (third)
+    why: The third step, and the oscillator's grid leak.
+
+  RGO:
+    kind: resistor
+    value: 2.2k
+    pins: [q3, go]
+    name: Grid stopper (oscillator)
+    why: Keeps the oscillator from doing anything faster.
+
+  CO:
+    kind: capacitor
+    value: 4.7n
+    type: high voltage
+    pins: [ao, o1]
+    name: Coupling capacitor (from the oscillator)
+    why: Passes the wave on without the plate voltage.
+
+  RO1:
+    kind: resistor
+    value: 2.2M
+    pins: [o1, o2]
+    name: Smoothing resistor (first)
+    why: With CO1, rounds the oscillator's lopsided wave. In the Gretsch the footswitch is here.
+
+  CO1:
+    kind: capacitor
+    value: 47n
+    type: high voltage
+    pins: [o2, gnd]
+    name: Smoothing capacitor (first)
+    why: The first smoothing step.
+
+  RO2:
+    kind: resistor
+    value: 1M
+    pins: [o2, o3]
+    name: Smoothing resistor (second)
+    why: With CO2, rounds the wave again.
+
+  CO2:
+    kind: capacitor
+    value: 47n
+    type: high voltage
+    pins: [o3, gnd]
+    name: Smoothing capacitor (second)
+    why: The second smoothing step. By here the wave is close to a pure one.
+
+  DEPTH:
+    kind: pot
+    value: 500k
+    taper: linear
+    position: 0
+    pins: [gnd, dw, o3]
+    name: Tremolo depth
+    why: How much of the wave reaches the tremolo's driver. Gretsch called it Intensity.
+
+  RGT:
+    kind: resistor
+    value: 2.2k
+    pins: [dw, gt]
+    name: Grid stopper (tremolo driver)
+    why: Between the depth knob and the driver's grid.
+
+  V2A:
+    kind: triode
+    model: 12AX7
+    pins: { plate: b3, grid: gt, cathode: k1 }
+    name: The tremolo's driver (the other half)
+    why: >
+      A cathode follower into the first stage's cathode. As it pulls that cathode up, the first stage gets colder
+      and quieter; as it lets it down, louder. It draws current even with the tremolo off, which is why the first
+      stage always runs cold.
+
+  V3A:
+    kind: triode
+    model: 12AX7
+    pins: { plate: pa, grid: gp, cathode: kp }
+    name: Phase inverter, first half (half a 12AX7)
+    why: Amplifies the signal for the first power tube, upside down.
+
+  RKP:
+    kind: resistor
+    value: 2.2k
+    pins: [kp, gnd]
+    name: Cathode resistor (first half)
+    why: Biases the first half.
+
+  CKP:
+    kind: capacitor
+    value: 33u
+    type: electrolytic
+    pins: [kp, gnd]
+    name: Cathode bypass capacitor (first half)
+    why: Full gain from the first half.
+
+  RPA:
+    kind: resistor
+    value: 270k
+    pins: [b3, pa]
+    name: Plate resistor (first half)
+    why: >
+      A big load: lots of gain from very little current.
+
+  CPA:
+    kind: capacitor
+    value: 47n
+    type: high voltage
+    pins: [pa, ga]
+    name: Coupling capacitor (to the first power tube)
+    why: To the first 6V6, and to the divider that feeds the other half.
+
+  RD1:
+    kind: resistor
+    value: 270k
+    pins: [ga, gd]
+    name: Paraphase divider (upper)
+    why: With the 12k, takes about a 23rd of the first power tube's signal for the second half to turn over.
+
+  RD2:
+    kind: resistor
+    value: 12k
+    pins: [gd, gnd]
+    name: Paraphase divider (lower)
+    why: Sets how well the two halves match. The path through both is also the first 6V6's grid leak.
+
+  V3B:
+    kind: triode
+    model: 12AX7
+    pins: { plate: pb, grid: gd, cathode: kq }
+    name: Phase inverter, second half (the other half)
+    why: >
+      A paraphase inverter: this half amplifies a small sample of the first half's output, turning it over. The
+      match depends on the tube, so the two sides are never quite equal.
+
+  RKQ:
+    kind: resistor
+    value: 3.9k
+    pins: [kq, gnd]
+    name: Cathode resistor (second half)
+    why: Left without a capacitor, which steadies its gain near what the divider took away.
+
+  RPB:
+    kind: resistor
+    value: 270k
+    pins: [b3, pb]
+    name: Plate resistor (second half)
+    why: The same load as the first half.
+
+  CPB:
+    kind: capacitor
+    value: 47n
+    type: high voltage
+    pins: [pb, gb]
+    name: Coupling capacitor (to the second power tube)
+    why: To the second 6V6.
+
+  RGB:
+    kind: resistor
+    value: 470k
+    pins: [gb, gnd]
+    name: Grid leak (second power tube)
+    why: Holds the second 6V6's grid at 0 volts.
+
+  RSA:
+    kind: resistor
+    value: 1.5k
+    pins: [ga, sa]
+    name: Grid stopper (first power tube)
+    why: Not in the Gretsch; borrowed from the tweed Deluxe circuit to keep the power tubes stable.
+
+  RSB:
+    kind: resistor
+    value: 1.5k
+    pins: [gb, sb]
+    name: Grid stopper (second power tube)
+    why: Not in the Gretsch; borrowed from the tweed Deluxe circuit to keep the power tubes stable.
+
+  V4:
+    kind: pentode
+    model: 6V6GT
+    pins: { plate: a5, screen: b2, grid: sa, cathode: kc }
+    name: First power tube (6V6GT)
+    why: >
+      A 6V6 where the 6159 has a 6L6: about half the power, and it breaks up sooner.
+
+  V5:
+    kind: pentode
+    model: 6V6GT
+    pins: { plate: a6, screen: b2, grid: sb, cathode: kc }
+    name: Second power tube (6V6GT)
+    why: The other side of the push-pull pair.
+
+  RKC:
+    kind: resistor
+    value: 270
+    type: 5 W
+    pins: [kc, gnd]
+    name: Shared cathode resistor (power tubes)
+    why: Both 6V6s bias themselves through it, as the 6L6s do through 200 ohms in the 6159.
+
+  CKC:
+    kind: capacitor
+    value: 33u
+    type: electrolytic
+    pins: [kc, gnd]
+    name: Shared cathode bypass capacitor (power tubes)
+    why: Holds the shared cathode steady until the tubes are pushed hard.
+
+  OT:
+    kind: transformer
+    model: 1750E
+    pins: [a5, bplus, bplus, a6, spk, gnd]
+    name: Output transformer (Hammond 1750E)
+    why: Matches an 8 ohm speaker to the pair of 6V6s.
+
+  SPK:
+    kind: resistor
+    value: 8
+    stand_in: An 8 ohm speaker
+    pins: [spk, gnd]
+    name: The speaker (stand-in)
+    why: One 12 inch speaker, as the plain resistor the transformer expects. No feedback is taken from it.
+
+  WALL:
+    kind: mains
+    value: 120
+    pins: [line, gnd]
+    name: The wall socket
+    why: 120 volts AC, 60 times a second.
+
+  PT:
+    kind: transformer
+    model: 290BX
+    windings: [primary, high1, high2]
+    pins: [line, gnd, ra, gnd, gnd, rb]
+    name: Power transformer (Hammond 290BX)
+    why: >
+      Three 12AX7s and two 6V6s need 1.8 amps for their heaters. The tweed Deluxe's transformer gives 1.65; this one
+      gives 3. Its heater and bias windings aren't drawn.
+
+  RECT:
+    kind: rectifier
+    model: 5Y3GT
+    pins: { plate1: rb, plate2: ra, cathode: bplus }
+    name: Rectifier tube (5Y3GT)
+    why: >
+      A soft rectifier that sags when you dig in. The schematic of the 6159 shows solid-state diodes; sellers list
+      others with a 5U4 tube.
+
+  CF1:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [bplus, gnd]
+    name: First filter capacitor
+    why: The reservoir, feeding the output transformer's centre tap.
+
+  RD5:
+    kind: resistor
+    value: 4.7k
+    type: 2 W
+    pins: [bplus, b2]
+    name: Dropping resistor (to the screens)
+    why: Feeds both 6V6s' screens.
+
+  CF2:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [b2, gnd]
+    name: Filter capacitor (screens)
+    why: Holds the screens steady.
+
+  RD6:
+    kind: resistor
+    value: 10k
+    type: 2 W
+    pins: [b2, b3]
+    name: Dropping resistor (to the preamp)
+    why: Drops and filters the supply once more, as in the 6159.
+
+  CF3:
+    kind: capacitor
+    value: 16u
+    type: high voltage electrolytic
+    pins: [b3, gnd]
+    name: Filter capacitor (preamp)
+    why: The quietest point in the supply, for the preamp, the tremolo and the phase inverter.
+
+output: spk
+oversample: 3
+# The tremolo swings by itself, so a riff played in slices starts each one where the swing has got to (later() in
+# site/circuit.js).
+free_running: true

@@ -115,7 +115,7 @@ def test_a_riff_played_in_slices_sounds_the_same_as_played_whole(name):
     process.stdin.on("data", (d) => (t += d)).on("end", () => {
       const j = JSON.parse(t), x = Float32Array.from(j.input), whole = C.play(j.doc, j.settings, x, S.RATE, S.OVER, S).out;
       const parts = S.slices(x.length, 3), joined = new Float32Array(x.length);
-      for (const p of parts) { const { x: y, skip } = S.sliceOf(x, p); joined.set(C.play(j.doc, j.settings, y, S.RATE, S.OVER, S).out.subarray(skip, skip + p.to - p.from), p.from); }
+      for (const p of parts) { const { x: y, skip, since } = S.sliceOf(x, p); joined.set(C.play(j.doc, j.settings, y, S.RATE, S.OVER, S, null, "", [], since).out.subarray(skip, skip + p.to - p.from), p.from); }
       process.stdout.write(JSON.stringify({ whole: Array.from(whole), joined: Array.from(joined), seams: parts.slice(1).map((p) => p.from) }));
     });"""
     lesson, doc = lessons.load(name)  # some lessons share another lesson's circuit
