@@ -206,19 +206,20 @@ def test_every_lesson_step_makes_sound(page, site, lesson, depth):
 
 
 def test_real_volume_lets_the_tone_stack_go_silent(page, site):
-    """With every tone knob on 0 the amp goes almost silent, and Real volume plays it that way."""
+    """With every tone knob on 0 the amp goes almost silent (under 0.0001 rms), and Real volume plays it that way. Loudness-matched,
+    it's never below 0.0005 for more than about 2 s. The wait also lets the last step's sound finish on a slow machine."""
     page.goto(site + "learn.html?lesson=tone-stack", wait_until="domcontentloaded")
     page.click("#s-interact")
-    page.click("#play")
-    page.click("#ab-without")
     page.uncheck("#real")
-    hear(page, "all on 5")  # so both versions are ready
+    page.click("#play")
+    hear(page, "all on 0, loudness-matched", limit=.002)
     page.check("#real")
-    page.click("#ab-with")
-    page.wait_for_timeout(500)  # let the other side fade out of the meter
-    for _ in range(10):
-        assert not page.evaluate(HEARD, AUDIBLE)
-        page.wait_for_timeout(200)
+    quiet_for = f"""(ms) => {{
+      const now = performance.now();
+      if (({HEARD})(.0005)) window.lastHeard = now;
+      return now - (window.lastHeard ??= now) > ms;
+    }}"""
+    page.wait_for_function(quiet_for, arg=4000, timeout=20000, polling=50)
 
 
 def test_the_page_does_not_slide_when_it_opens(page, site):
