@@ -61,6 +61,18 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  # The one check main's rules require for all of the above, so jobs can be added or renamed without touching the rules.
+  # It always runs: GitHub counts a skipped check as passed.
+  sound:
+    needs: [tests, site]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "$TESTS" = success && test "$SITE" = success
+        env:
+          TESTS: ${{ needs.tests.result }}
+          SITE: ${{ needs.site.result }}
+
   infra:
     runs-on: ubuntu-24.04
     defaults:
@@ -76,7 +88,7 @@ jobs:
   # Ships the exact build that passed the checks, only from main, and only
   # once the repository variables from the Terraform outputs are set.
   deploy:
-    needs: [tests, site, infra]
+    needs: [sound, infra]
     if: github.event_name == 'push' && vars.AWS_ROLE_ARN != ''
     runs-on: ubuntu-24.04
     permissions:
