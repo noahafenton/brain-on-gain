@@ -93,6 +93,7 @@
     root.matchMedia(WIDE).addEventListener("change", () => setOpen(start()));
     root.addEventListener("progress-changed", draw);
     setOpen(start());
+    void document.body.offsetWidth; // settle the layout as it opens, or the first frame slides the whole page across
     requestAnimationFrame(() => document.body.classList.add("navready")); // slide only once it's in place
     ready.then(draw, () => { nav.querySelector(".navlist").innerHTML = `<p>The lessons couldn't load. The <a href="course.html">course map</a> has them all.</p>`; });
   }
