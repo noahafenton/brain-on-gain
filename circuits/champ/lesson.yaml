@@ -45,8 +45,8 @@ steps:
       - title: Where the volts are
         text: >
           At rest the supply sits at {dc("bplus")|volts} at the rectifier, {dc("b2")|volts} for the 6V6's screen and
-          {dc("b3")|volts} for the preamp. Builders' layouts of the 5F1 mark about 370, 325 and 275, and real Champs
-          wander 10 or 20% from those with the wall, the tubes and the age of the parts.
+          {dc("b3")|volts} for the preamp. Fender's 5F1 layout marks +360, +295 and +250, and allows 20% either way:
+          real Champs wander with the wall, the tubes and the age of the parts.
 
     deeper:
       - title: Gain staging, point by point
@@ -204,17 +204,17 @@ steps:
         The 6V6's cathode sits at {dc("k3")|volts} above ground, across 470 ohms. How many mA does the tube draw?
       answer: 1000 * dc("k3") / RK3
       unit: n
-      check: 1000 * (dc("bplus") - dc("a3")) / 255.84
+      check: 1000 * (dc("bplus") - dc("a3")) / OT.primary.ohms
       agree: 0.1
       explain: >
         Ohm's law: {answer|n} mA through the cathode. The plate's share, worked out from the voltage it drops across
-        the transformer's 256 ohm primary, is {check|n} mA. The rest is the screen's current, which leaves by the
+        the transformer's primary ({OT.primary.ohms|ohms}), is {check|n} mA. The rest is the screen's current, which leaves by the
         cathode too.
     engineer:
       - title: Running hot
         text: >
-          The plate passes about {(dc("bplus") - dc("a3")) / 255.84 * 1000|n} mA with {dc("a3") - dc("k3")|volts}
-          across the tube: {(dc("a3") - dc("k3")) * (dc("bplus") - dc("a3")) / 255.84|n} watts, at or over the 6V6GT's
+          The plate passes about {(dc("bplus") - dc("a3")) / OT.primary.ohms * 1000|n} mA with {dc("a3") - dc("k3")|volts}
+          across the tube: {(dc("a3") - dc("k3")) * (dc("bplus") - dc("a3")) / OT.primary.ohms|n} watts, at or over the 6V6GT's
           12 watt rating, every moment it's on. Champs are famous for running their 6V6s hard and getting away with it.
 
     deeper:
@@ -246,22 +246,22 @@ steps:
           V1a idles at {dc("k1") / RK1|ma}, where the slopes differ again: the model
           gives gm = {gm("V1A", dc("a1") - dc("k1"), -dc("k1")) * 1000|n} mA per volt and rp = {rp("V1A", dc("a1") - dc("k1"), -dc("k1"))|ohms} there.
 
-          With its cathode bypassed, a stage gains µ × RL ÷ (RL + rp), where RL is the plate resistor with whatever comes
-          next across it: for V1a, {RA1|ohms} and the volume knob's {VOLUME.track|ohms}, {par(RA1, VOLUME.track)|ohms}.
+          With its cathode held still by a bypass capacitor, a stage gains µ × RL ÷ (RL + rp), where RL is the plate
+          resistor with whatever comes next across it: for V1a, {RA1|ohms} and the volume knob's {VOLUME.track|ohms},
+          {par(RA1, VOLUME.track)|ohms}. That would be {gm("V1A", dc("a1") - dc("k1"), -dc("k1")) * rp("V1A", dc("a1") - dc("k1"), -dc("k1")) * par(RA1, VOLUME.track) / (par(RA1, VOLUME.track) + rp("V1A", dc("a1") - dc("k1"), -dc("k1")))|n} times. But Fender bypassed neither 12AX7 cathode, so
+          each cathode resistor fights its stage's signal: a volt on the cathode costs (µ + 1) volts of drive, and the
+          gain becomes
 
-          = A = µ × RL ÷ (RL + rp)
+          = A = µ × RL ÷ (RL + rp + (µ + 1) × RK)
 
-          That predicts {gm("V1A", dc("a1") - dc("k1"), -dc("k1")) * rp("V1A", dc("a1") - dc("k1"), -dc("k1")) * par(RA1, VOLUME.track) / (par(RA1, VOLUME.track) + rp("V1A", dc("a1") - dc("k1"), -dc("k1")))|n}
-          times; the simulated stage gives {ratio(1000, "a1") / ratio(1000, "gi")|n}.
-
-          V1b has no bypass capacitor, so its cathode resistor fights the signal: a volt on the cathode costs (µ + 1) volts
-          of drive, and the gain becomes µ × RL ÷ (RL + rp + (µ + 1) × RK). That's one reason the Champ's second stage
-          gains so much less than its first.
+          For V1a that predicts {gm("V1A", dc("a1") - dc("k1"), -dc("k1")) * rp("V1A", dc("a1") - dc("k1"), -dc("k1")) * par(RA1, VOLUME.track) / (par(RA1, VOLUME.track) + rp("V1A", dc("a1") - dc("k1"), -dc("k1")) + (gm("V1A", dc("a1") - dc("k1"), -dc("k1")) * rp("V1A", dc("a1") - dc("k1"), -dc("k1")) + 1) * RK1)|n} times, {(gm("V1A", dc("a1") - dc("k1"), -dc("k1")) * rp("V1A", dc("a1") - dc("k1"), -dc("k1")) * par(RA1, VOLUME.track) / (par(RA1, VOLUME.track) + rp("V1A", dc("a1") - dc("k1"), -dc("k1")) + (gm("V1A", dc("a1") - dc("k1"), -dc("k1")) * rp("V1A", dc("a1") - dc("k1"), -dc("k1")) + 1) * RK1)) / (gm("V1A", dc("a1") - dc("k1"), -dc("k1")) * rp("V1A", dc("a1") - dc("k1"), -dc("k1")) * par(RA1, VOLUME.track) / (par(RA1, VOLUME.track) + rp("V1A", dc("a1") - dc("k1"), -dc("k1"))))|pct} of the bypassed figure; the simulated stage
+          gives {ratio(1000, "a1") / ratio(1000, "gi")|n}. V1b works the same way, with the 6V6's {RG3|ohms} grid
+          leak across its plate resistor, and its cathode also carries the speaker's feedback, which takes more again.
         checks:
           - claim: 1.6e-3
             sim: gm("V1A", 250, -2)
             agree: 0.05
-          - claim: gm("V1A", dc("a1") - dc("k1"), -dc("k1")) * rp("V1A", dc("a1") - dc("k1"), -dc("k1")) * par(RA1, VOLUME.track) / (par(RA1, VOLUME.track) + rp("V1A", dc("a1") - dc("k1"), -dc("k1")))
+          - claim: gm("V1A", dc("a1") - dc("k1"), -dc("k1")) * rp("V1A", dc("a1") - dc("k1"), -dc("k1")) * par(RA1, VOLUME.track) / (par(RA1, VOLUME.track) + rp("V1A", dc("a1") - dc("k1"), -dc("k1")) + (gm("V1A", dc("a1") - dc("k1"), -dc("k1")) * rp("V1A", dc("a1") - dc("k1"), -dc("k1")) + 1) * RK1)
             sim: ratio(1000, "a1") / ratio(1000, "gi")
             agree: 0.03
           - set: { RNF: 1G }
@@ -287,7 +287,7 @@ steps:
             - [6V6 screen, Pin 4, '{dc("b2")|volts}', Should match B+2]
             - [6V6 cathode, Pin 8, '{dc("k3")|volts}', 'The bias. High: the tube is drawing too much, or RK3 has drifted up. Near zero: no current, or a shorted bypass capacitor']
             - [V1a plate, Where RA1 meets C1, '{dc("a1")|volts}', 'Up near B+3: the triode isn''t conducting (a dead tube, or an open cathode resistor). Very low: RA1 has drifted up']
-            - [V1a cathode, Where RK1 meets CK1, '{dc("k1")|volts}', 'Nothing, with the plate up near B+3: no current, so the triode or RK1 is open. Nothing, with the plate low: CK1 has shorted']
+            - [V1a cathode, The top of RK1, '{dc("k1")|volts}', 'Nothing, with the plate up near B+3: no current, so the triode or RK1 is open. Nothing, with the plate low: RK1 or the cathode is shorted to ground']
             - [V1b plate, Where RA2 meets C2, '{dc("a2")|volts}', As for V1a]
             - [V1b cathode, RK2, '{dc("k2")|volts}', As for V1a]
         sources: [5f1, rdh]
@@ -429,7 +429,7 @@ sources:
 
 drawing:
   size: [1240, 790]
-  grounds: [[100, 300], [150, 300], [340, 350], [400, 350], [490, 300], [630, 370], [760, 310], [840, 360], [950, 360], [1080, 140], [1140, 150], [130, 650], [310, 580], [490, 750], [670, 750], [830, 750]]
+  grounds: [[100, 300], [150, 300], [340, 350], [490, 300], [630, 370], [760, 310], [840, 360], [950, 360], [1080, 140], [1140, 150], [130, 650], [310, 580], [490, 750], [670, 750], [830, 750]]
   wires:
     - [100, 240, 100, 210, 200, 210]
     - [200, 180, 200, 240]
@@ -439,7 +439,6 @@ drawing:
     - [340, 130, 380, 130]
     - [440, 130, 490, 130, 490, 160]
     - [340, 260, 340, 280]
-    - [340, 270, 400, 270, 400, 290]
     - [630, 110, 630, 180]
     - [630, 150, 680, 150]
     - [630, 280, 630, 300]
@@ -461,7 +460,7 @@ drawing:
     - [400, 630, 400, 670, 550, 670]
     - [630, 670, 710, 670]
     - [790, 670, 870, 670]
-  dots: [[150, 210], [200, 210], [280, 210], [340, 130], [340, 270], [630, 150], [630, 290], [760, 220], [840, 280], [1140, 80], [270, 580], [490, 670], [670, 670], [830, 670]]
+  dots: [[150, 210], [200, 210], [280, 210], [340, 130], [630, 150], [630, 290], [760, 220], [840, 280], [1140, 80], [270, 580], [490, 670], [670, 670], [830, 670]]
   labels: [[340, 40, "B+3", above], [630, 40, "B+3", above], [940, 200, "B+2", start], [1000, 170, "B+1", start], [450, 670, "B+1", above], [670, 670, "B+2", above], [870, 670, "B+3", start]]
   parts:
     IN: { from: [100, 240], to: [100, 300], short: Guitar, label: [-28, 0, end] }
@@ -470,7 +469,6 @@ drawing:
     RS2: { from: [200, 240], to: [280, 240], short: RS2, label: [0, 32, middle] }
     V1A: { at: [340, 210], short: V1a }
     RK1: { from: [340, 280], to: [340, 350], short: RK1, label: [-16, 0, end] }
-    CK1: { from: [400, 290], to: [400, 350], short: CK1 }
     RA1: { from: [340, 40], to: [340, 110], short: RA1 }
     C1: { from: [380, 130], to: [440, 130], short: C1, label: [0, -30, middle] }
     VOLUME: { from: [490, 300], to: [490, 160], short: Volume, wiper: { side: right, reach: 530, then: [[530, 230], [580, 230]] }, label: [-14, 0, end] }
