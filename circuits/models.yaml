@@ -117,9 +117,9 @@ triode:
   12AY7:
     about: >
       A low-gain twin triode, a gentler first stage than a 12AX7: Fender's choice for the tweed Deluxe and Bassman
-      inputs. Not in Koren's table: these numbers are fitted to the same equations from the RCA datasheet's typical
-      operation (250 V plate, -4 V grid: 3 mA, µ 44, 25k plate resistance, 1750 µmho), which they match within 1%.
-      tests/test_tubes.py checks the fit.
+      inputs. Not in Koren's table: these numbers are fitted to the same equations from Tung-Sol's 1956 datasheet's
+      typical operation (250 V plate, -4 V grid: 3 mA, µ 44, 25k plate resistance, 1750 µmho), which they match within
+      1%. RCA's 1953 sheet gives the same point with µ 40 and 22.8k. tests/test_tubes.py checks the fit.
     ccg: 1.3e-12
     ccp: 6.0e-13
     cgp: 1.3e-12
@@ -326,7 +326,10 @@ transformer:
       Hammond's replacement output transformer for the Fender Deluxe Reverb: 6.6k plate to plate (centre tapped)
       to an 8 ohm speaker, 20 W, for a pair of 6V6s. Everything below is from Hammond's datasheet: 6600 to 8 ohms
       (28.72 to 1), 428 ohms across the whole primary, 0.41 ohms secondary, 21.4 H primary inductance and 13.54 mH
-      leakage across the whole primary (1 kHz, secondary shorted).
+      leakage across the whole primary (1 kHz, secondary shorted). The turns follow the 6600 to 8 rating, the ratio
+      Hammond designs to. The sheet's open-circuit secondary, 27.36 mH, would put it a little lower, at
+      √(21.4 H ÷ 27.36 mH) ≈ 27.97, but that row disagrees with itself (27.36 mH is about 172 ohms at 1 kHz, not the
+      680.1 listed), so it isn't used (issue #53).
     henries: 21.4                 # the whole primary, plate to plate
     coupling: 0.999684            # sqrt(1 - 13.54 mH / 21.4 H)
     windings:
@@ -369,16 +372,16 @@ transformer:
   1750C:
     about: >
       Hammond's replacement output transformer for the Fender Champ (Fender 125A35A): one 6V6 into a 3.2 ohm speaker,
-      single-ended, 5 W, with primary taps for 5000 and 8000 ohms. This is the 8000 ohm tap. From Hammond's drawing:
-      256 ohms across that tap and 0.295 ohms secondary, 20.4 H primary inductance and 74.5 mH leakage (1 kHz,
-      secondary shorted), and at most 50 mA of standing current. The drawing's layout leaves which tap each figure
-      belongs to a little uncertain; these are the larger of each pair, which goes with the bigger winding. Its core
-      has an air gap, so the tube's standing current doesn't saturate it. That isn't modelled: the core here never
-      saturates at all.
+      single-ended, 5 W, with primary taps for 5000 and 8000 ohms. This is the 8000 ohm tap, red to blue. Hammond's
+      drawing gives the primary's resistance in two pieces, 255.84 ohms red to brown (the 5000 ohm tap) and 73.89 ohms
+      brown to blue, so red to blue is their sum, 329.73 ohms. The rest is the drawing's red-to-blue figures: 20.42 H
+      primary inductance and 74.48 mH leakage (1 kHz, secondary shorted); 0.295 ohms secondary; at most 50 mA of
+      standing current. Its core has an air gap, so the tube's standing current doesn't saturate it. That isn't
+      modelled: the core here never saturates at all.
     henries: 20.42
     coupling: 0.998175
     windings:
-      primary: { turns: 1, ohms: 255.84 }
+      primary: { turns: 1, ohms: 329.73 }       # 255.84 red to brown + 73.89 brown to blue
       speaker: { turns: 0.02, ohms: 0.295 }
   290AX:
     about: >
@@ -427,7 +430,9 @@ transformer:
       Hammond's replacement output transformer for the Vox AC15: 6200 ohms plate to plate, centre tapped, to an 8 ohm
       speaker, 15 W, for a pair of EL84s. From Hammond's drawing: 289 ohms across the whole primary and 0.48 ohms
       secondary, 14.6 H primary inductance and 14.0 mH leakage (1 kHz). The drawing's table is garbled in places,
-      so which figure is which is our best reading of it.
+      so which figure is which is our best reading of it. As with the 1750H, the turns follow the 6200 to 8 rating
+      (27.84 to 1); the drawing's inductances would imply a lower ratio, but its secondary row disagrees with
+      itself (issue #53).
     henries: 14.6
     coupling: 0.999519
     windings:

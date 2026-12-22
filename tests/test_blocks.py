@@ -41,6 +41,11 @@ def settings_to_try(name):
     return [dict(t) for t in {json.dumps(t, sort_keys=True): t for t in tries}.values()]
 
 
+def each_setting(names):
+    """A test for each circuit at each setting, so they can run side by side."""
+    return [pytest.param(name, setting, id=f"{name}-{i}") for name in names for i, setting in enumerate(settings_to_try(name))]
+
+
 def test_the_power_amp_splits_between_the_phase_inverter_and_the_power_tubes():
     plan = node("""const C = require("./site/circuit.js"); let t = ""; process.stdin.on("data", (d) => (t += d)).on("end", () =>
         process.stdout.write(JSON.stringify(C.blocks(JSON.parse(t)))));""", circuit.for_browser(circuit.load("power-amp")))
@@ -52,16 +57,15 @@ def test_the_power_amp_splits_between_the_phase_inverter_and_the_power_tubes():
     assert first["level"] == second["level"] == ["BIAS"]  # the bias supply only sets the DC level at the cut
 
 
-@pytest.mark.parametrize("name", SPLIT)
-def test_a_split_circuit_sounds_the_same_as_the_whole_circuit(name):
+@pytest.mark.parametrize("name, setting", each_setting(SPLIT))
+def test_a_split_circuit_sounds_the_same_as_the_whole_circuit(name, setting):
     doc, x = circuit.for_browser(circuit.load(name)), dry("lead")[: int(.4 * RATE)]
-    for setting in settings_to_try(name):
-        job = {"doc": doc, "settings": {**settings(circuit.load(name)), **setting}, "input": list(map(float, x))}
-        whole, split = np.array(browser(job)["out"]), np.array(browser({**job, "blocks": True})["out"])
-        skip = int(.05 * RATE)
-        error = np.std(split[skip:] - whole[skip:]) / np.std(whole[skip:])
-        print(name, setting, f"{error:.3%}")
-        assert error < .005, setting
+    job = {"doc": doc, "settings": {**settings(circuit.load(name)), **setting}, "input": list(map(float, x))}
+    whole, split = np.array(browser(job)["out"]), np.array(browser({**job, "blocks": True})["out"])
+    skip = int(.05 * RATE)
+    error = np.std(split[skip:] - whole[skip:]) / np.std(whole[skip:])
+    print(name, setting, f"{error:.3%}")
+    assert error < .005, setting
 
 
 def test_turning_the_bias_reuses_the_phase_inverter():
@@ -82,22 +86,21 @@ def test_turning_the_bias_reuses_the_phase_inverter():
 OVERSAMPLED = sorted(p.parent.name for p in (ROOT / "circuits").glob("*/circuit.yaml") if yaml.safe_load(p.read_text()).get("oversample"))
 
 
-@pytest.mark.parametrize("name", OVERSAMPLED)
-def test_stepping_less_often_sounds_the_same_as_stepping_eight_times_per_sample(name):
+@pytest.mark.parametrize("name, setting", each_setting(OVERSAMPLED))
+def test_stepping_less_often_sounds_the_same_as_stepping_eight_times_per_sample(name, setting):
     """A circuit can ask to be stepped fewer times per sample (oversample: in its circuit.yaml), which is faster. Here it's
     held against stepping eight times, at every setting its lesson uses, with the lesson's own riff."""
     doc, x = circuit.for_browser(circuit.load(name)), dry("lead")[int(.25 * RATE): int(.6 * RATE)]  # where the riff is playing
     lesson = yaml.safe_load((ROOT / "circuits" / name / "lesson.yaml").read_text())
     x = x * lesson.get("input_volts", 1) / abs(x).max()  # as hard as the lesson's riff
-    for setting in settings_to_try(name):
-        job = {"settings": {**settings(circuit.load(name)), **setting}, "input": list(map(float, x))}
-        coarse = np.array(browser({**job, "doc": doc, "blocks": True})["out"])  # as the page plays it (an amp run from the wall, from idle)
-        fine = np.array(browser({**job, "doc": {**doc, "oversample": 8}, "blocks": True})["out"])
-        skip = int(.05 * RATE)
-        # np.std leaves out any steady offset: the step size shifts the speaker's DC by microvolts, which no speaker plays
-        error = np.std(coarse[skip:] - fine[skip:]) / np.std(fine[skip:])
-        print(name, setting, f"{error:.3%}")
-        assert error < .005, setting
+    job = {"settings": {**settings(circuit.load(name)), **setting}, "input": list(map(float, x))}
+    coarse = np.array(browser({**job, "doc": doc, "blocks": True})["out"])  # as the page plays it (an amp run from the wall, from idle)
+    fine = np.array(browser({**job, "doc": {**doc, "oversample": 8}, "blocks": True})["out"])
+    skip = int(.05 * RATE)
+    # np.std leaves out any steady offset: the step size shifts the speaker's DC by microvolts, which no speaker plays
+    error = np.std(coarse[skip:] - fine[skip:]) / np.std(fine[skip:])
+    print(name, setting, f"{error:.3%}")
+    assert error < .005, setting
 
 
 LESSONS = sorted(p.parent.name for p in (ROOT / "circuits").glob("*/lesson.yaml")

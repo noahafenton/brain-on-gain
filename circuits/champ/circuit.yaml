@@ -42,24 +42,17 @@ parts:
     model: 12AX7
     pins: { plate: a1, grid: gi, cathode: k1 }
     name: First gain stage (half a 12AX7)
-    why: The guitar's signal drives this grid; the plate swings about sixty times as far, upside down.
+    why: The guitar's signal drives this grid; the plate swings about thirty times as far, upside down.
 
   RK1:
     kind: resistor
     value: 1.5k
     pins: [k1, gnd]
     name: Cathode resistor (first stage)
-    why: The tube's own current through it lifts the cathode about 1.5 volts above the grid, which biases the stage.
-
-  CK1:
-    kind: capacitor
-    value: 22u
-    type: electrolytic
-    pins: [k1, gnd]
-    name: Cathode bypass capacitor (first stage)
     why: >
-      Holds the cathode still, so the signal isn't fought by its own cathode resistor: full gain from the first stage.
-      Some 5F1s left it out, for a little less gain.
+      The tube's own current through it lifts the cathode about 1.5 volts above the grid, which biases the stage.
+      Fender left it unbypassed: the cathode moves with the signal and works against it, which halves the stage's gain
+      but keeps it cleaner.
 
   RA1:
     kind: resistor
