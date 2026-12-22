@@ -85,7 +85,7 @@ parts:
     name: Cable capacitance
     why: >
       A guitar cable is two conductors side by side, so it's also a capacitor: roughly 500 pF
-      for about 15 feet. Longer cable, more capacitance.
+      for about 12 feet. Longer cable, more capacitance.
     group: cable
 
   AMP:

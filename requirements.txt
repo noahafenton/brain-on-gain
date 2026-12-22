@@ -1,6 +1,7 @@
 numpy==2.5.3
 scipy==1.18.1
 pytest
+pytest-xdist
 playwright==1.63.0
 PyYAML==6.0.5
 boto3

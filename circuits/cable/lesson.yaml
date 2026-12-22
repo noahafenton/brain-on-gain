@@ -11,7 +11,7 @@ listen: dry
 input_volts: 0.3
 
 controls:
-  CABLE: { label: Cable length, min: 90p, max: 2.4n, log: true, show: ft, scale: 33333333333, low: Short, high: Long }
+  CABLE: { label: Cable length, min: 90p, max: 2.4n, log: true, show: ft, scale: 25000000000, low: Short, high: Long }
   AMP: { label: Amp input, min: 100k, max: 2M, log: true, show: ohms, low: Heavier load, high: Lighter load }
   PICKUP:
     label: Pickup
@@ -143,12 +143,12 @@ steps:
     parts: [CABLE]
     controls: [CABLE]
     set: { CABLE: 900p, VOL.track: 250k, TONE.track: 250k, AMP: 1M, PUL: 2.5, PUR: 6k, PUC: 100p }
-    compare: { labels: [Your cable, 15 feet], settings: { CABLE: 500p } }
+    compare: { labels: [Your cable, 15 feet], settings: { CABLE: 600p } }
     lead: >
-      A guitar cable is two conductors side by side, so it's a capacitor: roughly 30 pF for every foot, depending on
+      A guitar cable is two conductors side by side, so it's a capacitor: roughly 40 pF for every foot, depending on
       the cable. A longer cable adds capacitance to the pickup's ringing pair.
     now: >
-      With about {CABLE * 33333333333|ft} of cable, the peak is at {peak()|hz}, {peakgain()|db} high, and 5 kHz
+      With about {CABLE * 25000000000|ft} of cable, the peak is at {peak()|hz}, {peakgain()|db} high, and 5 kHz
       comes out {gain(5000)|db}.
     try: Drag the length from short to long while the chords play.
     after:
@@ -160,8 +160,11 @@ steps:
     engineer:
       - title: Why taller
         text: >
-          In the Q formula, more C makes the coil-resistance part bigger but the √(L ÷ C) ÷ R part smaller. Here the
-          second part dominates, so Q goes up.
+          In the Q formula, more C makes the coil-resistance part bigger but the √(L ÷ C) ÷ R part smaller. With the
+          knobs on, R is {par(VOL.track, TONE.track, AMP)|ohms} and the second part dominates, so Q goes up. That needs
+          the knobs. With the {AMP|ohms} amp alone, as in the first step, Q tops out at
+          {PUL / (PUR * AMP) - PUC|farads} of cable, about {(PUL / (PUR * AMP) - PUC) * 25000000000|ft}, and past that a
+          longer cable lowers Q.
     predict:
       ask: >
         With {CABLE|farads} of cable plus the pickup's {PUC|farads}, and a {PUL|henries} coil, where should the peak be?
@@ -177,8 +180,8 @@ steps:
         text: >
           Cable makers list capacitance by length. Mogami's sheet for its guitar cables gives 155 pF/m (47.3 pF/ft) for
           W2319 and 130 pF/m (39.7 pF/ft) for W2524, measured at 1 kHz and 20 °C. Canare lists 160 pF/m for its GS-6,
-          {160e-12 * 0.3048|farads} a foot. This lesson's length slider counts {1 / 33333333333|farads} a foot, a little
-          under all three. Here's each cable at 10 and 20 feet behind this lesson's pickup and 250k knobs, with f0 and the
+          {160e-12 * 0.3048|farads} a foot. This lesson's length slider counts {1 / 25000000000|farads} a foot, about
+          W2524's figure and a little under the other two. Here's each cable at 10 and 20 feet behind this lesson's pickup and 250k knobs, with f0 and the
           Q from the Handbook's formula:
         table:
           head: [Cable, Length, Capacitance, f0, Q]
