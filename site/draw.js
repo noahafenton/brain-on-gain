@@ -1,7 +1,7 @@
 /* Draws a schematic as SVG from a drawing (a lesson's `drawing:`, or an editor design) and its
    parts. Shared by the lessons and the editor, so a circuit looks the same in both. */
 (function (root) {
-  const L = "#fff", Y = "#ffe14d", SOFT = "#ffd9d6";
+  const L = "var(--draw)", Y = "var(--mark)", SOFT = "var(--soft)"; // the palette is in style.css
   const ln = (d, c = L, w = 2.5, x = "") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const tx = (x, y, s, c = L, a = "middle", z = 14) => `<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}" font-size="${z}">${s}</text>`;
@@ -58,7 +58,7 @@
   function circuit(d, parts, { values = {}, hot = new Set(), valueText = () => "", between = "" } = {}) {
     const col = (pid) => (hot.has(pid) ? Y : L);
     let s = "";
-    for (const [x1, y1, x2, y2, label] of d.boxes || []) s += `<rect x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" rx="10" fill="none" stroke="#ffffff33" stroke-dasharray="5 5"/>` + tx(x1 + 8, y1 - 6, esc(label), SOFT, "start", 12);
+    for (const [x1, y1, x2, y2, label] of d.boxes || []) s += `<rect x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" rx="10" fill="none" stroke="var(--outline)" stroke-dasharray="5 5"/>` + tx(x1 + 8, y1 - 6, esc(label), SOFT, "start", 12);
     (d.wires || []).forEach((w, i) => { let p = `M${w[0]} ${w[1]}`; for (let k = 2; k < w.length; k += 2) p += `L${w[k]} ${w[k + 1]}`; s += ln(p, L, 2.5, `data-wire="${i}"`); });
     for (const [x, y] of d.dots || []) s += `<circle cx="${x}" cy="${y}" r="4" fill="${L}"/>`;
     (d.grounds || []).forEach(([x, y], i) => { s += ln(`M${x} ${y}v6M${x - 14} ${y + 6}h28M${x - 9} ${y + 12}h18M${x - 4} ${y + 18}h8`, L, 2.5, `data-ground="${i}"`); });

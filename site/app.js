@@ -1,5 +1,5 @@
 {
-const $ = (id) => document.getElementById(id), S = self.Sound, P = self.Pedal, Y = "#ffe14d", L = "#fff", OLD = "#ff9d94";
+const $ = (id) => document.getElementById(id), S = self.Sound, P = self.Pedal, Y = "var(--mine)", MARK = "var(--mark)", L = "var(--draw)", OLD = "var(--other)";
 const RIFFS = { lead: { name: "Lead riff", at: 0.9745 }, chords: { name: "Chords", at: 2.75 } };
 const VIEW = 0.014; // seconds of wave on screen
 const values = { ...P.STOCK };            // what the visitor has dialed in, kept between steps
@@ -131,7 +131,8 @@ function update() { // call after any change to the circuit
 }
 
 // ---------- drawing ----------
-const ln = (d, c = L, w = 2.5, x = "") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;
+const dash = (c) => (c === OLD ? ' stroke-dasharray="7 5"' : ""); // what you're comparing with is always dashed, so it never rests on color alone
+const ln = (d, c = L, w = 2.5, x = "") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${dash(c)}${x}/>`;
 const tx = (x, y, s, c = L, a = "middle", z = 17) => `<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}" font-size="${z}" class="lbl">${s}</text>`;
 const res = (x, y, c) => ln(`M${x} ${y}l6 -10 12 20 12 -20 12 20 12 -20 6 10`, c);
 const dio = (x, y, r, c, led) => { const s = r ? 1 : -1; return `<path d="M${x - 11 * s} ${y - 11}v22l${22 * s} -11z" fill="${c}"/>` + ln(`M${x + 11 * s} ${y - 12}v24`, c, 3) + (led ? ln(`M${x + 2} ${y - 16}l9 -9m0 6v-6h-6`, c, 2) : ""); };
@@ -139,9 +140,9 @@ const dio = (x, y, r, c, led) => { const s = r ? 1 : -1; return `<path d="M${x -
 function drawCircuit() {
   const p = current(), n = now(), ghost = !isAdded() ? n.part : "", hot = n.part;
   const names = { signal: "Guitar signal", opamp: "Op amp", rf: "Drive resistor", rg: "Ground resistor", cg: "Bass capacitor", diodes: "Clipping diodes", cf: "Smoothing capacitor", tone: "Tone section" };
-  const col = (k) => (hot === k || (hot === "opamp" && (k === "rf" || k === "rg")) ? Y : L);
+  const col = (k) => (hot === k || (hot === "opamp" && (k === "rf" || k === "rg")) ? MARK : L);
   const part = (k, hit, body) => `<g class="part${fresh === k || (fresh === "opamp" && (k === "rf" || k === "rg")) ? " fresh" : ""}" data-part="${k}" tabindex="0" role="button" aria-label="${names[k]}"><rect x="${hit[0]}" y="${hit[1]}" width="${hit[2]}" height="${hit[3]}" fill="transparent"/>${body}</g>`;
-  const spot = (x, y, w, h, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="none" stroke="${Y}" stroke-width="2" stroke-dasharray="7 7"/>` + tx(x + w / 2, y + h / 2 + 6, t, Y, "middle", 15);
+  const spot = (x, y, w, h, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="none" stroke="${MARK}" stroke-width="2" stroke-dasharray="7 7"/>` + tx(x + w / 2, y + h / 2 + 6, t, MARK, "middle", 15);
   let s = "";
   s += part("signal", [4, 262, 92, 64], ln("M14 300h10l5 -14 8 28 8 -28 8 28 5 -14h14", col("signal"), 3) + tx(14, 338, "Guitar", col("signal"), "start"));
   s += tx(746, p.amp || ghost ? 290 : 330, "Out", L, "end");
@@ -151,7 +152,7 @@ function drawCircuit() {
     const c = col("opamp"), d = p.diodes !== "none";
     s += ln("M72 300H300M240 230H300M410 260H" + (p.tone != null || ghost === "tone" ? "545" : "740"));
     s += part("opamp", [298, 196, 114, 128], ln("M300 200V320L410 260Z", c, 3) + tx(316, 237, "−", c) + tx(316, 306, "+", c) + tx(345, 266, "Op amp", c, "middle", 15));
-    s += ln("M340 298V342M328 342h24M333 350h14", "#ffffff99", 2) + tx(360, 352, "9 V battery", "#ffd9d6", "start", 14);
+    s += ln("M340 298V342M328 342h24M333 350h14", "var(--soft)", 2) + tx(360, 352, "9 V battery", "var(--soft)", "start", 14);
     // feedback loop
     const top = d || ghost === "diodes" ? 35 : p.cf || ghost === "cf" ? 120 : 170;
     s += ln(`M240 230V${top}M480 260V${top}`);
@@ -165,17 +166,17 @@ function drawCircuit() {
     else if (n.free || n.id === "clip") s += part("diodes", [244, 16, 232, 60], tx(360, 52, "No diodes", col("diodes"), "middle", 15));
     // path to ground
     s += part("rg", [172, 206, 66, 48], ln("M232 230H240", col("rg")) + res(172, 230, col("rg")) + tx(202, 258, ohms(p.rg), col("rg"), "middle", 15));
-    if (p.cg) s += part("cg", [98, 204, 72, 66], ln("M172 230H146M134 230H98M146 214v32M134 214v32", col("cg"), col("cg") === Y ? 3.5 : 2.5) + tx(140, 266, farads(p.cg), col("cg"), "middle", 15));
+    if (p.cg) s += part("cg", [98, 204, 72, 66], ln("M172 230H146M134 230H98M146 214v32M134 214v32", col("cg"), col("cg") === MARK ? 3.5 : 2.5) + tx(140, 266, farads(p.cg), col("cg"), "middle", 15));
     else if (ghost === "cg") s += ln("M172 230H160M108 230H98") + spot(100, 180, 66, 34, "Here");
     else s += ln("M172 230H98");
-    s += ln("M98 230H84V244M72 244H96M77 250H91M81 256H87") + tx(84, 206, "Ground", "#ffd9d6", "middle", 14);
+    s += ln("M98 230H84V244M72 244H96M77 250H91M81 256H87") + tx(84, 206, "Ground", "var(--soft)", "middle", 14);
     if (p.tone != null) {
       const k = col("tone"), a = (-135 + 270 * p.tone) * Math.PI / 180;
       s += ln("M655 260H740") + part("tone", [545, 205, 110, 130], `<rect x="545" y="210" width="110" height="100" rx="8" fill="none" stroke="${k}" stroke-width="2.5"/><circle cx="600" cy="252" r="24" fill="none" stroke="${k}" stroke-width="3"/>` + ln(`M600 252L${600 + 20 * Math.sin(a)} ${252 - 20 * Math.cos(a)}`, k, 4) + tx(600, 301, "Tone", k));
     } else if (ghost === "tone") s += ln("M655 260H740") + spot(545, 210, 110, 100, "Tone here");
   }
   $("circuit").innerHTML = s;
-  $("tip").textContent = ghost ? "The dashed box is where the next part goes." : n.free ? "Tap a part to jump to its control." : p.amp ? "Yellow is the part you're working on. Tap any part to read about it." : "The circuit so far: a wire from your guitar to the output.";
+  $("tip").textContent = ghost ? "The dashed box is where the next part goes." : n.free ? "Tap a part to jump to its control." : p.amp ? "The highlighted part is the one you're working on. Tap any part to read about it." : "The circuit so far: a wire from your guitar to the output.";
 }
 
 function drawScreens() {
@@ -189,10 +190,10 @@ function drawScreens() {
   const y = (v) => H / 2 - (v / full) * (H / 2 - 12);
   const path = (w) => { let d = ""; for (let i = 0; i < w.length; i++) d += (i ? "L" : "M") + (x0 + (i / (w.length - 1)) * (W - x0 - 6)).toFixed(1) + " " + y(w[i]).toFixed(1); return d; };
   let s = "";
-  for (const v of [mark, 0, -mark]) s += ln(`M${x0} ${y(v)}H${W - 6}`, "#ffffff44", 1) + tx(x0 - 6, y(v) + 5, (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + " V", "#ffd9d6", "end", 13);
+  for (const v of [mark, 0, -mark]) s += ln(`M${x0} ${y(v)}H${W - 6}`, "var(--grid)", 1) + tx(x0 - 6, y(v) + 5, (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + " V", "var(--soft)", "end", 13);
   if (b) s += ln(path(b.view), OLD, 2);
   svg.innerHTML = s + ln(path(a.view), Y, 3);
-  $("scopecap").innerHTML = "The wave coming out, 14 thousandths of a second of it." + (b ? ` <span class="tag">Yellow</span> is ${now().free ? "yours" : "with the new part"}, <span style="color:${OLD};font-weight:700">pink</span> is ${now().free ? "stock" : "without it"}.` : "");
+  $("scopecap").innerHTML = "The wave coming out, 14 thousandths of a second of it." + (b ? ` <b style="color:${Y}">Solid</b> is ${now().free ? "yours" : "with the new part"}, <span style="color:${OLD};font-weight:700">dashed</span> is ${now().free ? "stock" : "without it"}.` : "");
   const show = now().free || (now().curve && isAdded());
   $("curvebox").hidden = !show;
   if (show) drawCurve();
@@ -203,8 +204,8 @@ function drawCurve() {
   const x = (f) => l + (Math.log(f / 60) / Math.log(12000 / 60)) * (W - l - 8), y = (g) => bot - (Math.log(g) / Math.log(600)) * (bot - 10);
   const path = (p) => { let d = ""; for (let i = 0; i <= 80; i++) { const f = 60 * Math.pow(200, i / 80); d += (i ? "L" : "M") + x(f).toFixed(1) + " " + y(gain(p, CURVE[i])).toFixed(1); } return d; };
   let s = "";
-  for (const g of [1, 10, 100]) s += ln(`M${l} ${y(g)}H${W - 8}`, "#ffffff44", 1) + tx(l - 6, y(g) + 5, g + "×", "#ffd9d6", "end", 13);
-  for (const [f, t, a] of [[82, "Low E", "start"], [330, "High E", "middle"], [5000, "Pick attack", "middle"]]) s += ln(`M${x(f)} 10V${bot}`, "#ffffff44", 1, 'stroke-dasharray="3 5"') + tx(x(f) - (a === "start" ? 8 : 0), H - 6, t, "#ffd9d6", a, 13);
+  for (const g of [1, 10, 100]) s += ln(`M${l} ${y(g)}H${W - 8}`, "var(--grid)", 1) + tx(l - 6, y(g) + 5, g + "×", "var(--soft)", "end", 13);
+  for (const [f, t, a] of [[82, "Low E", "start"], [330, "High E", "middle"], [5000, "Pick attack", "middle"]]) s += ln(`M${x(f)} 10V${bot}`, "var(--grid)", 1, 'stroke-dasharray="3 5"') + tx(x(f) - (a === "start" ? 8 : 0), H - 6, t, "var(--soft)", a, 13);
   const b = other();
   if (b) s += ln(path(b), OLD, 2);
   svg.innerHTML = s + ln(path(current()), Y, 3);
@@ -212,7 +213,7 @@ function drawCurve() {
 
 // What the real part looks like
 const ART = {
-  signal: () => ln("M6 50h10l8 -30 14 60 14 -60 14 60 14 -60 8 30h16", Y, 4),
+  signal: () => ln("M6 50h10l8 -30 14 60 14 -60 14 60 14 -60 8 30h16", MARK, 4),
   opamp: () => `<rect x="20" y="30" width="70" height="40" rx="3" fill="#1b1b1d" stroke="#777"/><circle cx="29" cy="50" r="4" fill="none" stroke="#999"/>` + [28, 45, 62, 79].map((x) => ln(`M${x} 30v-12M${x} 70v12`, "#cfd3d6", 5)).join("") + tx(58, 55, "4558", "#ddd", "middle", 13),
   cg: () => ln("M40 66v24M70 66v24", "#cfd3d6", 3) + `<rect x="24" y="22" width="62" height="46" rx="6" fill="#b8321f"/>` + tx(55, 51, "47n", "#fff", "middle", 15),
   cf: () => ln("M47 60l-6 30M63 60l6 30", "#cfd3d6", 3) + `<circle cx="55" cy="42" r="22" fill="#d98a35"/>` + tx(55, 48, "51", "#3a1c00", "middle", 15),
