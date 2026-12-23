@@ -1,5 +1,4 @@
-# Module 3, lesson 6. Steps are shown at both depths unless they say `depth: engineer`.
-# `engineer:` sections and `predict:` questions only appear at the Engineer depth.
+# Module 3, lesson 6.
 # This circuit runs from the wall, so there's nothing to hear: each step shows a scope, the voltages over time from
 # the moment it's switched on (see site/lessonkit.js). `WALL.off` pulls the plug that many seconds in, and a scope's
 # `connect` clips the discharge tool on partway through. Anything in {braces} is worked out from the circuit.
@@ -107,10 +106,10 @@ steps:
     deeper:
       - title: The energy waiting
         text: >
-          A capacitor holds half its capacitance times the voltage squared. The two at A hold
-          {0.5 * (CA1 + CA2) * when("bplus", 6) ^ 2|n} joules, and all five {0.5 * (CA1 + CA2 + CB2) * when("b2", 6) ^ 2 +
-          0.5 * CC3 * when("b3", 6) ^ 2 + 0.5 * CD4 * when("b4", 6) ^ 2|n} joules. It isn't the energy that kills, it's the
-          current it can push through you; but it's plenty to keep pushing while your muscles lock on.
+          The two capacitors at A hold {0.5 * (CA1 + CA2) * when("bplus", 6) ^ 2|n} joules of energy, and all five
+          {0.5 * (CA1 + CA2 + CB2) * when("b2", 6) ^ 2 + 0.5 * CC3 * when("b3", 6) ^ 2 + 0.5 * CD4 * when("b4", 6) ^ 2|n}
+          joules. It isn't the energy that kills, it's the current it can push through you; but it's plenty to keep
+          pushing while your muscles lock on.
         sources: none
       - title: The charge stays; the voltages share it
         text: >
@@ -174,12 +173,33 @@ steps:
           that share the voltage.
 
     deeper:
-      - title: Its time constant
+      - title: How long the bleeder takes
         text: >
           The bleeder and the capacitors behind it form one big RC: {RBL|ohms} times all five capacitors,
-          {(CA1 + CA2 + CB2 + CC3 + CD4)|farads}, is a time constant of {RBL * (CA1 + CA2 + CB2 + CC3 + CD4)|n}
-          seconds. The voltage falls to 37% in each one. While the amp is on, at the 420 volts Fender marks at A, it
-          burns {420 ^ 2 / RBL|n} watts, which is why it's a 2 watt part.
+          {(CA1 + CA2 + CB2 + CC3 + CD4)|farads}, is a time constant of {RBL * (CA1 + CA2 + CB2 + CC3 + CD4)|n} seconds.
+          Through a resistor, a capacitor's current is its voltage over the resistance, so it drains fastest at the
+          start and slows as the voltage falls. The voltage t seconds in is
+
+          = V = V₀ × e^(−t ÷ RC)
+
+          In each time constant, RC, it falls to 1 ÷ e, 36.8%, of where it was. After five it's down to e⁻⁵,
+          {exp(-5)|pct} of where it started, which is where the rule of thumb that a capacitor is drained after 5 RC
+          comes from. That rule is about circuits settling, not fingers: from {when("bplus", 1)|volts}, five time
+          constants still leaves {when("bplus", 1) * exp(-5)|volts}. Getting below 5 volts takes RC × ln(V₀ ÷ 5),
+          {RBL * (CA1 + CA2 + CB2 + CC3 + CD4) * ln(when("bplus", 1) / 5)|n} seconds with {RBL|ohms}.
+
+          With 220k, the formula puts A at {when("bplus", 1) * exp(-44 / (220000 * (CA1 + CA2 + CB2 + CC3 + CD4)))|volts}
+          after 44 seconds, and the simulation at {when("bplus", 45)|volts}: close, but not the same, because C and D
+          drain into A through the dropping resistors rather than all at once.
+        checks:
+          - set: { RBL: 220k }
+            claim: when("bplus", 1) * exp(-44 / (RBL * (CA1 + CA2 + CB2 + CC3 + CD4)))
+            sim: when("bplus", 45)
+            agree: 0.05
+          - set: { RBL: 100k }
+            claim: when("bplus", 1) * exp(-10 / (RBL * (CA1 + CA2 + CB2 + CC3 + CD4)))
+            sim: when("bplus", 11)
+            agree: 0.05
         question:
           set: { RBL: 220k }
           ask: >
@@ -193,40 +213,19 @@ steps:
             The time constant times the natural log of how far it has to fall: {answer|n} seconds. The simulation says
             {check|n}. Close, because the dropping resistors and choke are small next to 220k, so all five capacitors drain
             almost as one. Over half a minute, either way: long enough to forget about.
-        sources: none
-      - title: Five time constants
+        sources: [rdh-capacitors]
+      - title: Choosing a bleeder
         text: >
-          Through a resistor, a capacitor's current is its voltage over the resistance, so it drains fastest at the
-          start and slows as the voltage falls. The voltage t seconds in is
-
-          = V = V₀ × e^(−t ÷ RC)
-
-          In each time constant, RC, it falls to 1 ÷ e, 36.8%, of where it was. After five it's down to e⁻⁵,
-          {exp(-5)|pct} of where it started, which is where the rule of thumb that a capacitor is drained after 5 RC
-          comes from. That rule is about circuits settling, not fingers: from {when("bplus", 1)|volts}, five time
-          constants still leaves {when("bplus", 1) * exp(-5)|volts}. Getting below 5 volts takes RC × ln(V₀ ÷ 5),
-          {RBL * (CA1 + CA2 + CB2 + CC3 + CD4) * ln(when("bplus", 1) / 5)|n} seconds with {RBL|ohms}.
-
           Choosing a bleeder trades the two things in the table: a smaller one drains faster, and burns V² ÷ R the whole
-          time the amp is on. With 220k, the formula puts A at {when("bplus", 1) * exp(-44 / (220000 * (CA1 + CA2 + CB2 + CC3 + CD4)))|volts}
-          after 44 seconds, and the simulation at {when("bplus", 45)|volts}: close, but not the same, because C and D
-          drain into A through the dropping resistors rather than all at once.
+          time the amp is on. At the 420 volts Fender marks at A, 220k burns {420 ^ 2 / 220000|n} watts, which is why it's
+          a 2 watt part.
         table:
           head: [Bleeder, Time constant (s), 5 RC (s), Burns at 420 V (W)]
           rows:
             - [470k, '{470000 * (CA1 + CA2 + CB2 + CC3 + CD4)|n}', '{5 * 470000 * (CA1 + CA2 + CB2 + CC3 + CD4)|n}', '{420 ^ 2 / 470000|n}']
             - [220k, '{220000 * (CA1 + CA2 + CB2 + CC3 + CD4)|n}', '{5 * 220000 * (CA1 + CA2 + CB2 + CC3 + CD4)|n}', '{420 ^ 2 / 220000|n}']
             - [100k, '{100000 * (CA1 + CA2 + CB2 + CC3 + CD4)|n}', '{5 * 100000 * (CA1 + CA2 + CB2 + CC3 + CD4)|n}', '{420 ^ 2 / 100000|n}']
-        checks:
-          - set: { RBL: 220k }
-            claim: when("bplus", 1) * exp(-44 / (RBL * (CA1 + CA2 + CB2 + CC3 + CD4)))
-            sim: when("bplus", 45)
-            agree: 0.05
-          - set: { RBL: 100k }
-            claim: when("bplus", 1) * exp(-10 / (RBL * (CA1 + CA2 + CB2 + CC3 + CD4)))
-            sim: when("bplus", 11)
-            agree: 0.05
-        sources: [rdh-capacitors, rdh-bleeder]
+        sources: [rdh-bleeder]
       - title: Volts as well as watts
         text: >
           A resistor has two limits. Its power rating allows a voltage of
@@ -275,8 +274,7 @@ steps:
         text: >
           The moment it goes on, the tool carries {when("bplus", 1.99) / RDIS * 1000|n} mA, and burns
           {when("bplus", 1.99) ^ 2 / RDIS|n} watts. That falls away within seconds, and the whole charge is only a few
-          joules, so a 5 watt part shrugs it off. The screwdriver's ohm or so lets {when("bplus", 1.99, "compare")|n}
-          amps flow, for a few millionths of a second: that's the bang.
+          joules, so a 5 watt part shrugs it off.
         sources: none
       - title: Two speeds of draining
         text: >
@@ -290,9 +288,10 @@ steps:
           onto each capacitor in turn.
 
           The screwdriver, an ohm in the model, has a time constant of 1 × {(CA1 + CA2 + CB2)|farads}:
-          {(CA1 + CA2 + CB2) * 1e6|n} millionths of a second, against the tool's
-          {RDIS * (CA1 + CA2 + CB2)|n} seconds. The {0.5 * (CA1 + CA2 + CB2) * when("bplus", 1.99) ^ 2|n} joules at A and
-          B leave in a few of those, at a peak of V² ÷ R, {when("bplus", 1.99) ^ 2 / 1000|n} kilowatts. That's the bang.
+          {(CA1 + CA2 + CB2) * 1e6|n} millionths of a second, against the tool's {RDIS * (CA1 + CA2 + CB2)|n} seconds.
+          The {0.5 * (CA1 + CA2 + CB2) * when("bplus", 1.99) ^ 2|n} joules at A and B leave in a few of those. The
+          current peaks at {when("bplus", 1.99, "compare")|n} amps, and the power at V² ÷ R,
+          {when("bplus", 1.99) ^ 2 / 1000|n} kilowatts. That's the bang.
         checks:
           - set: { RD1: 1G }
             claim: when("bplus", 1.99) * exp(-1 / (RDIS * (CA1 + CA2 + CB2)))
@@ -333,20 +332,14 @@ steps:
           is unclear, that's the sign to stop.
 
     deeper:
-      - title: Why skin matters
-        text: >
-          Dry skin resists current; wet or broken skin resists far less. NIOSH, the US workplace safety institute, puts a dry
-          body at up to 100k, which lets {avg("b4") / 100000 * 1000|n} mA through at D's voltage: enough to make you jump.
-          Wet or broken skin can bring it down to 1k, and then A pushes {avg("bplus") / 1000 * 1000|n} mA: far past what it
-          takes to stop a heart. Don't count on the dry figure: it's the most you can hope for.
-        sources: none
       - title: What the current does
         text: >
-          It's the current through you that does the harm, and OSHA's guide to electrical hazards lists what each level
-          does, flowing from hand to foot for one second. Its figures come from W. B. Kouwenhoven's 1968 monograph for
-          the Instrument Society of America. The guide also says the harm depends on the current's path, how long it
-          flows and its frequency, so a capacitor's direct current, by another path or for longer, won't match the
-          table exactly. Read it as a guide to the size of the danger, not a safe margin.
+          It's the current through you that does the harm, and the guide to electrical hazards from OSHA, the US
+          workplace safety agency, lists what each level does, flowing from hand to foot for one second. Its figures
+          come from W. B. Kouwenhoven's 1968 monograph for the Instrument Society of America. The guide also says the
+          harm depends on the current's path, how long it flows and its frequency, so a capacitor's direct current, by
+          another path or for longer, won't match the table exactly. Read it as a guide to the size of the danger, not a
+          safe margin.
         table:
           head: [Current, "What it does (OSHA's table, paraphrased)"]
           rows:
@@ -357,16 +350,20 @@ steps:
             - [50 to 150 mA, "Extreme pain, breathing stops, death possible"]
             - ["1,000 to 4,300 mA", "The heart's rhythmic pumping stops; death likely"]
         sources: [osha-3075]
-      - title: Ohm's law at each point
+      - title: Your skin, and Ohm's law at each point
         text: >
           The current is the voltage over the resistance of the path through you:
 
           = I = V ÷ R
 
+          Dry skin resists current; wet or broken skin resists far less. NIOSH, the US workplace safety institute, says a
+          dry body may offer as much as 100k, which lets {avg("b4") / 100000 * 1000|n} mA through at D's voltage: enough to
+          make you jump. Wet or broken skin can bring it down to 1k, and then A pushes {avg("bplus") / 1000 * 1000|n} mA:
+          far past what it takes to stop a heart. Don't count on the dry figure: it's the most you can hope for.
+
           So the useful question at each point is how much resistance it takes to keep the current under the 50 mA
           where OSHA's table starts to list death as possible. Any path through you with less resistance than this
-          column is in that range. NIOSH says a dry body may offer as much as 100k, but that wet or broken skin can drop it
-          to 1k, well under every figure here.
+          column is in that range, and the 1k of wet or broken skin is well under every figure here.
         table:
           head: [Point, Voltage, Under 50 mA needs more than]
           rows:

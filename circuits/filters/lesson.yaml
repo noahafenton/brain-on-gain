@@ -1,10 +1,10 @@
-# Lesson 4, an Engineer lesson.
+# Lesson 4.
 # Anything in {braces} is worked out from the circuit (see site/lessonkit.js), so it's always true.
 
 id: filters
 number: 4
 title: Reading a frequency curve
-summary: The plots engineers use. Decibels, the log axis, corner frequencies, and how steeply a filter cuts.
+summary: How to read the curve in every lesson. What the two axes mean, where a filter starts to cut, and how steeply.
 listen: dry
 input_volts: 0.3
 
@@ -33,8 +33,11 @@ steps:
     set: { R1: 10k, C1: 10n, R3: 1, C3: 1p, C2: 10u }
     compare: { labels: [Through the filter, Straight through], bypass: true }
     lead: >
-      Every lesson so far has shown a curve of how loud each pitch comes out. Engineers call it a
-      <b>frequency response</b> or <b>Bode plot</b>, and it has two tricks in its axes.
+      Every lesson so far has shown a curve of how loud each pitch comes out. It's called a <b>frequency
+      response</b>. Pitch runs along the bottom, from low notes on the left to treble on the right, and each marked
+      step is ten times the one before. Loudness runs up the side in <b>decibels</b> (dB). 0 dB means unchanged, and
+      every 20 dB down leaves a tenth of the voltage. The circuit here is a <b>filter</b>: it lets some
+      pitches through more easily than others. This one cuts treble.
     now: At 10 kHz this filter lets through {gain(10000)|db}, which is {ratio(10000)|pct} of the voltage.
 
     deeper:
@@ -42,7 +45,8 @@ steps:
         text: >
           Across the bottom, each grid line is ten times the one before: 100 Hz, 1 kHz, 10 kHz. That's a
           <b>log scale</b>, and it matches how we hear. Each doubling of pitch is an <b>octave</b>, the same
-          distance along the axis wherever it is, just as every octave sounds the same size.
+          distance along the axis wherever it is, just as every octave sounds the same size. Engineers call a curve
+          drawn on these axes a <b>Bode plot</b>.
         sources: none
       - title: Loudness in decibels
         text: >
@@ -70,8 +74,9 @@ steps:
     set: { R1: 10k, C1: 10n }
     compare: { labels: [Your setting, Straight through], bypass: true }
     lead: >
-      A treble cut doesn't switch on at one pitch. It eases in. Engineers mark where it has reached −3 dB,
-      about 71% of the voltage, and call that the <b>corner frequency</b>.
+      This treble cut is two parts: a resistor the signal passes through, and a capacitor that drains treble to
+      ground after it. It doesn't switch on at one pitch. It eases in. Engineers mark the pitch where it has reached
+      −3 dB, about 71% of the voltage, and call that the <b>corner frequency</b>.
     now: The corner is at {treblecut()|hz}.
     try: Make the resistor or the capacitor bigger and watch the corner slide left. Listen to the riff get darker.
 
@@ -156,7 +161,9 @@ steps:
           through. Half the voltage is about −6 dB, so a single resistor and capacitor cut at <b>6 dB per octave</b>,
           or 20 dB per decade. Engineers call it a <b>first-order</b> filter.
         question:
-          ask: How many dB lower should 16 kHz be than 8 kHz? (Half the voltage, in decibels.)
+          ask: >
+            With one resistor and one capacitor, and both pitches well above the corner, how many dB lower should 16 kHz
+            be than 8 kHz? (Half the voltage, in decibels.)
           answer: 20 * log10(2)
           unit: db
           check: gain(8000) - gain(16000)
@@ -167,8 +174,7 @@ steps:
         text: >
           Well above the corner, the 1 in 1 ÷ √(1 + (f ÷ f<sub>c</sub>)<sup>2</sup>) hardly matters and out ÷ in is
           close to f<sub>c</sub> ÷ f. Ten times the pitch, a tenth of the voltage: 20 × log<sub>10</sub>(10) =
-          {20 * log10(10)|dbabs} per decade. Twice the pitch, half the voltage: {20 * log10(2)|dbabs} per octave. On
-          log–log axes that's a straight line, and here the decade from {10 * (1 / (2 * pi * par(R1, R2) * C1))|hz} to {100 * (1 / (2 * pi * par(R1, R2) * C1))|hz} falls
+          {20 * log10(10)|dbabs} per decade. On log–log axes that's a straight line, and here the decade from {10 * (1 / (2 * pi * par(R1, R2) * C1))|hz} to {100 * (1 / (2 * pi * par(R1, R2) * C1))|hz} falls
           {gain(10 * (1 / (2 * pi * par(R1, R2) * C1))) - gain(100 * (1 / (2 * pi * par(R1, R2) * C1)))|dbabs}.
 
           The Radiotron Designer's Handbook draws the same curve against two straight lines: flat up to the corner,
@@ -204,13 +210,13 @@ steps:
     set: { R1: 10k, C1: 100n, R3: 10k, C3: 100n }
     compare: { labels: [Your setting, One stage], settings: { R3: 1, C3: 1p } }
     lead: >
-      Put a second resistor and capacitor after the first, and well past the corners each stage cuts on its own.
-      Their cuts add up.
+      Put a second resistor and capacitor after the first. The second pair, or <b>stage</b>, cuts what the first one
+      lets through. Well past the corner their cuts add up, and the curve falls twice as steeply.
     now: From 8 kHz to 16 kHz the curve falls {gain(8000) - gain(16000)|dbabs}.
     try: Switch between one and two stages and compare the slopes on the curve.
 
     deeper:
-      - title: Order and slope
+      - title: Twelve decibels per octave
         text: >
           Two stages make a <b>second-order</b> filter: 12 dB per octave. The pickup and cable in lessons 1 and 2 were
           second-order too, which is why their treble fell away so fast above the peak. The second stage also loads
@@ -303,14 +309,16 @@ steps:
     compare: { labels: [Your setting, No bass cut], settings: { C2: 10u } }
     lead: >
       Swap the places of the resistor and capacitor, with the capacitor in the signal's path and the resistor to
-      ground, and you get a bass cut. Same corner formula, same 6 dB per octave, mirrored.
+      ground, and you get a bass cut. It's the treble cut in a mirror: the high notes come through untouched, and
+      below its corner the low notes fall away just as steeply.
     now: The bass cut's corner is at {basscut()|hz}.
     try: Make C2 smaller and listen to the low strings thin out.
 
     deeper:
-      - title: Every coupling capacitor is one
+      - title: The bass cut in every pedal
         text: >
-          Every input and output capacitor in every pedal is a bass cut like this, with whatever comes next acting as
+          The corner formula is the same as the treble cut's, f = 1 ÷ (2π × R × C), and so is the slope, 6 dB per octave,
+          only mirrored. Every input and output capacitor in every pedal is a bass cut like this, with whatever comes next acting as
           the resistor. Designers make sure its corner sits well below the lowest note, around 82 Hz on a guitar, unless
           they want to thin the sound on purpose.
         question:

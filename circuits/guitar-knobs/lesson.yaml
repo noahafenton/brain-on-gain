@@ -1,5 +1,4 @@
-# Lesson 1. Steps are shown at both depths unless they say `depth: engineer`.
-# `engineer:` sections and `predict:` questions only appear at the Engineer depth.
+# Lesson 1.
 # Anything in {braces} is worked out from the circuit (see site/lessonkit.js), so it's always true.
 
 id: guitar-knobs
@@ -55,10 +54,9 @@ steps:
           explain: >
             The formula gives {answer|hz}. The simulated guitar peaks at {check|hz}. The gap is damping: whatever
             soaks up the ringing also pulls the peak down. Most of it isn't the coil's {PUR|ohms} of wire but the
-            {par(VOL.track, TONE.track, AMP)|ohms} that the knobs and the amp hang across the output. Their share of
-            1 ÷ Q is {sqrt(PUL / (CABLE + PUC)) / par(VOL.track, TONE.track, AMP)|n}, against the wire's
-            {PUR / sqrt(PUL / (CABLE + PUC))|n}, {(sqrt(PUL / (CABLE + PUC)) / par(VOL.track, TONE.track, AMP)) / (PUR / sqrt(PUL / (CABLE + PUC)))|n}
-            times as much. Simple formulas rarely match a real circuit exactly, but they tell you where to look.
+            {par(VOL.track, TONE.track, AMP)|ohms} that the knobs and the amp hang across the output. They soak up
+            {(sqrt(PUL / (CABLE + PUC)) / par(VOL.track, TONE.track, AMP)) / (PUR / sqrt(PUL / (CABLE + PUC)))|n}
+            times as much as the wire does. Simple formulas rarely match a real circuit exactly, but they tell you where to look.
         sources: none
       - title: A pickup on paper
         text: >
@@ -138,7 +136,7 @@ steps:
         question:
           set: { VOL: 0.5 }
           ask: >
-            At 5, the wiper has {below("VOL")|ohms} of track below it, out of {VOL.track|ohms}. What fraction of the
+            With the volume on 5, the wiper has {below("VOL")|ohms} of track below it, out of {VOL.track|ohms}. What fraction of the
             signal should reach the amp? (A percentage is fine.)
           answer: below("VOL") / VOL.track
           unit: pct
@@ -146,7 +144,7 @@ steps:
           agree: 0.15
           explain: >
             The divider gives {answer|pct}. The simulated guitar sends {check|pct}: the amp's input and the pickup's
-            resistance take a little more, just as the formula ignored.
+            resistance take a little more, and the formula left them out.
         sources: none
       - title: Why 250k, and why 500k
         text: >
@@ -254,7 +252,7 @@ steps:
         question:
           set: { VOL: 0.7 }
           ask: >
-            At 7, the knob has {below("VOL")|ohms} below the wiper and {above("VOL")|ohms} above it. Side by side,
+            With the volume on 7, the knob has {below("VOL")|ohms} below the wiper and {above("VOL")|ohms} above it. Side by side,
             that's {par(below("VOL"), above("VOL"))|ohms}. With {CABLE|farads} of cable, where does the treble cut start?
           answer: 1 / (2*pi*par(below("VOL"), above("VOL"))*CABLE)
           unit: hz
@@ -289,10 +287,12 @@ steps:
           <b>woman tone</b>, and plenty of classic solos use it.
 
     deeper:
-      - title: Same formula, bigger capacitor
+      - title: Why the honk is so much lower
         text: >
-          At 0, the tone capacitor joins the cable and the pickup's own capacitance, all side by side, so they add up.
-          The coil now rings against about 38 times more capacitance, so the peak moves down by about √38, roughly 6 times.
+          With the tone on 0, the tone capacitor joins the cable and the pickup's own capacitance, all side by side, so
+          they add up. The coil now rings against about {(CT + CABLE + PUC) / (CABLE + PUC)|n} times as much
+          capacitance. The peak still sits at f = 1 ÷ (2π√(LC)), and the square root means it moves down by about
+          {sqrt((CT + CABLE + PUC) / (CABLE + PUC))|n} times.
         question:
           set: { TONE: 0 }
           ask: >

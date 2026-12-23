@@ -1,5 +1,4 @@
-# Module 3, lesson 3. Steps are shown at both depths unless they say `depth: engineer`.
-# `engineer:` sections and `predict:` questions only appear at the Engineer depth.
+# Module 3, lesson 3.
 # Anything in {braces} is worked out from the circuit (see site/lessonkit.js), so it's always true.
 
 id: tone-stack
@@ -222,8 +221,10 @@ steps:
           hundreds of volts, and so must anyone building or repairing one.
 
     deeper:
-      - title: Work it out
-        text: TODO
+      - title: The steady voltage across the capacitors
+        text: >
+          Two rules are enough to work out the steady voltages in the stack. A capacitor lets no steady current through,
+          and a resistor with no current through it drops no voltage, so both of its ends sit at the same voltage.
         question:
           ask: >
             No steady current can flow through the slope resistor, because capacitors block both of its paths to ground.
@@ -235,7 +236,8 @@ steps:
           explain: >
             With no current through it, the slope resistor drops nothing, so its far end sits at the plate's
             {answer|volts}, while the middle pot holds the capacitor's other side at ground. The simulation says
-            {check|volts}. A 63 V pedal capacitor here would fail.
+            {check|volts}. A 63 V pedal capacitor here would fail: every tone capacitor in a tube
+            amp has to be rated for the plate's voltage, not just the signal.
         sources: none
       - title: The loss, in decibels
         text: >
@@ -243,9 +245,6 @@ steps:
           {db(ratio(1000) / ratio(1000, "a"))|db}. On the settings players actually use, it loses more: at the bottom of the
           scoop, on 5, it can be well over 20 dB. A 12AX7 stage gains around 30 to 35 dB, so the stack can throw away most of
           one stage's gain, which is why the amp needs the next one.
-
-          The plate also has the full high-voltage supply on it, so the stack's capacitors sit at {dc("a")|volts} with no signal.
-          Every tone capacitor in a tube amp has to be rated for the plate voltage, not just the signal.
         sources: [yeh-smith, ge-12ax7]
 
 sources:

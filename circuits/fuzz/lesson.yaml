@@ -1,5 +1,4 @@
-# Lesson 5. Steps are shown at both depths unless they say `depth: engineer`.
-# `engineer:` sections and `predict:` questions only appear at the Engineer depth.
+# Lesson 5.
 # Anything in {braces} is worked out from the circuit (see site/lessonkit.js), so it's always true.
 
 id: fuzz
@@ -70,12 +69,11 @@ steps:
           Any drift corrects itself. That's <b>feedback</b> again, this time holding the resting point still.
 
     deeper:
-      - title: Following the loop
+      - title: From the second emitter to the second collector
         text: >
-          The second emitter sits at the first transistor's turn-on voltage plus the drop across the 100k from the
-          first base current: {dc("b1")|volts} plus {dc("e2") - dc("b1")|volts} here. That sets the current
-          through the 1k fuzz track, and nearly all of that current flows through the 470 and 8.2k collector
-          resistors above the second transistor.
+          The loop holds the second emitter at {dc("e2")|volts}. That sets the current through the 1k fuzz track, and
+          nearly all of that current flows through the 470 and 8.2k collector resistors above the second transistor.
+          So once you know the emitter's voltage, Ohm's law gives you the collector's.
         question:
           ask: >
             The second emitter rests at {dc("e2")|volts}, across the {FUZZ.track|ohms} fuzz track. That current also
@@ -99,7 +97,7 @@ steps:
           The first transistor's collector current is what comes down the {R1|ohms} less the second base's share:
           {((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) * 1e6|n} µA. With a current gain of {Q1.bf|n}, that's {((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / Q1.bf * 1e6|n} µA of base current,
           and V<sub>E2</sub> = {dc("b1")|volts} + {R4 * ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / Q1.bf|volts} = {dc("b1") + R4 * ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / Q1.bf|volts}.
-          The simulator says {dc("e2")|volts}. With germanium fitted, most of the gap is leakage, which the
+          The simulator says {dc("e2")|volts}, with {dc("e2") - dc("b1")|volts} of it across the 100k. With germanium fitted, most of the gap is leakage, which the
           Germanium step works out.
 
           Look at what isn't in the formula: anything about the second transistor. Put a silicon one in its place,
@@ -158,9 +156,9 @@ steps:
           skips, and the less resistance the second emitter sees, so its gain goes up.
 
     deeper:
-      - title: The clean boost rule again
+      - title: How much the second transistor boosts
         text: >
-          With the fuzz on 0, the second stage is just a clean boost: gain is about the collector resistance
+          With the fuzz on 0, the second stage is just the clean boost from lesson 3: gain is about the collector resistance
           divided by the emitter resistance. On 10, the emitter is shorted to ground for audio, and only the
           transistor's own small emitter resistance holds the gain back.
         question:
@@ -183,11 +181,12 @@ steps:
     parts: [R2, R3, C3]
     set: { FUZZ: 1 }
     lead: >
-      With all that gain, you might expect a fuzz to be deafening. It isn't, because the output is taken from
-      between the two collector resistors, not from the collector itself.
+      With all that gain, you might expect a fuzz to be deafening. It isn't. The big signal is at the second
+      transistor's <b>collector</b>, the leg where its boosted signal appears. Two resistors run from there up to the
+      battery, and the fuzz takes its output from the point between them, where the signal is much smaller.
     now: >
-      The second collector swings by {ratio(1000, "c2")|times} the input, but the output only gets
-      {ratio(1000, "x") / ratio(1000, "c2")|pct} of that.
+      A quiet note is boosted {ratio(1000, "c2")|times} by the time it reaches the second collector, but only
+      {ratio(1000, "x") / ratio(1000, "c2")|pct} of that gets to the point between the resistors.
 
     deeper:
       - title: A divider on the collector
@@ -233,12 +232,12 @@ steps:
           Silicon transistors usually have more gain too, which makes the fuzz harsher and brighter.
 
     deeper:
-      - title: A note on the originals
+      - title: How the originals differ from this one
         text: >
           Most vintage fuzzes used germanium PNP transistors, with the battery connected the other way round
           (positive ground). It's the same circuit with every voltage flipped. This lesson uses NPN transistors so
-          the voltages read the usual way. The germanium model here also has only a trace of leakage current.
-          Real germanium has far more, and it's the main reason those transistors vary so much from one to the next.
+          the voltages read the usual way. Real germanium transistors also leak far more current than the model here,
+          and it's the main reason they vary so much from one to the next.
         sources: none
       - title: Leakage, and why a warm fuzz changes
         text: >
@@ -324,7 +323,7 @@ steps:
           shields the pickup from it, so the treble comes back.
 
     deeper:
-      - title: A divider again
+      - title: The volume knob and the fuzz make a divider
         text: >
           The guitar's volume knob and the fuzz's input form a divider, just like the volume knob and the amp in
           lesson 1. The difference is the bottom of the divider: a million ohms there, ten thousand at most here. This is

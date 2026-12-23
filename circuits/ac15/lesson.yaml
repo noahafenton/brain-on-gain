@@ -1,6 +1,5 @@
-# Module 4, lesson 3. Steps are shown at both depths unless they say `depth: engineer`.
-# `engineer:` sections and `predict:` questions only appear at the Engineer depth. A step with a `scope` shows the
-# voltages over time with a steady tone going in, instead of the curve (see site/lessonkit.js).
+# Module 4, lesson 3. A step with a `scope` shows the voltages over time with a steady tone going in, instead of the
+# curve (see site/lessonkit.js).
 # Anything in {braces} is worked out from the circuit, so it's always true.
 
 id: ac15
@@ -73,9 +72,14 @@ steps:
     deeper:
       - title: Against a triode
         text: >
-          A 12AX7 with the same 220k load and the 500k volume knob beyond it would gain about
-          μ R / (R + ra), {100 * par(RA1, 500000) / (par(RA1, 500000) + 62500)|n} with a 12AX7's 62.5k plate resistance.
-          The EF86's plate resistance is millions of ohms, so it keeps nearly all of its gm × R.
+          A triode's own plate resistance, rp, takes a share of its gain. With μ for its amplification factor and R for its
+          load, what's left is:
+
+          = gain = μ × R ÷ (R + rp)
+
+          A 12AX7 has a μ of 100. With the same 220k load as here, and the 500k volume knob beyond it, it would gain about
+          {100 * par(RA1, 500000) / (par(RA1, 500000) + 62500)|n} times with its 62.5k plate resistance.
+          The EF86's plate resistance is millions of ohms, so it loses hardly anything that way.
         sources: none
       - title: The EF86 from its datasheet
         text: >
@@ -96,9 +100,9 @@ steps:
         sources: [philips-ef86]
       - title: Its gain, worked out
         text: >
-          A pentode's plate resistance is so high that its gain is nearly its transconductance times its load. The load
-          is the {RA1|ohms} plate resistor beside the {VOL.track|ohms} volume knob, with the tube's own plate resistance
-          across them too:
+          A pentode's plate resistance is so high that its gain is nearly its transconductance, gm (how much more current
+          it passes per volt on its grid), times its load. The load is the {RA1|ohms} plate resistor
+          beside the {VOL.track|ohms} volume knob, with the tube's own plate resistance across them too:
 
           = gain = gm × (RA1 ∥ Rvolume ∥ rp)
 
@@ -252,7 +256,8 @@ steps:
     scope: { seconds: 0.3, tone: 400, window: [0.29, 0.3], show: [ga], labels: { ga: First EL84's grid } }
     compare: { labels: [Your setting, Volume on 4], settings: { VOL: 0.4 } }
     lead: >
-      The two EL84s share a 130 ohm cathode resistor, half the tweed Deluxe's for tubes that each draw about as much. That's a hot bias: each tube rests at nearly its full rated dissipation, and as the signal swings one
+      The two EL84s share a 130 ohm cathode resistor, half the tweed Deluxe's for tubes that each draw
+      about as much. That's a hot bias: each tube rests at nearly its full rated dissipation, and as the signal swings one
       tube up and the other down, neither turns off until the amp is well into its 15 watts or so. People call the
       AC15 class A for that. Strictly it's class AB, biased very hot.
     now: >
@@ -262,14 +267,18 @@ steps:
     try: Compare, and watch how far the grid swings against the bias.
 
     deeper:
-      - title: Right at the limit
+      - title: How much each tube draws at rest
         text: >
-          Each plate dissipates about {(dc("a3") - dc("kc")) * (dc("bplus") - dc("a3")) / 144.5|n} watts at rest,
-          against an EL84's 12 watt rating. EL84s in AC15s and AC30s run hot and wear out faster than most power
-          tubes for it.
+          The two tubes' whole current leaves through the cathode resistor they share. So one voltage reading there gives
+          it to you, and each tube has about half:
+
+          = I per tube = Vk ÷ RKC ÷ 2
+
+          That current makes heat in the tubes even when nobody's playing. EL84s in AC15s and AC30s run hot and wear out
+          faster than most power tubes for it.
         question:
           ask: >
-            The EL84s' shared cathode sits at {dc("kc")|volts} across 130 ohms. How many mA does each tube draw?
+            At rest, the EL84s' shared cathode sits at {dc("kc")|volts} across 130 ohms. How many mA does each tube draw?
           answer: 1000 * dc("kc") / RKC / 2
           unit: n
           check: 1000 * (dc("bplus") - dc("a3")) / 144.5
@@ -295,8 +304,9 @@ steps:
         sources: [philips-el84]
       - title: Where the cathode settles
         text: >
-          Everything both EL84s draw, plates and screens, leaves through {RKC|ohms}. Each plate's current is the drop
-          across its half of the primary, {dc("bplus") - dc("a3")|volts} across {OT.plate1.ohms|ohms},
+          Now the other way round: start from the currents and find the cathode's voltage. Plates and screens all count,
+          and they leave through {RKC|ohms}. Each plate's current is the drop across its half of the primary,
+          {dc("bplus") - dc("a3")|volts} across {OT.plate1.ohms|ohms},
           {(dc("bplus") - dc("a3")) / OT.plate1.ohms|ma}; each screen's is the drop across its {RC3|ohms} screen resistor,
           {(dc("bplus") - dc("c3")) / RC3|ma}.
 

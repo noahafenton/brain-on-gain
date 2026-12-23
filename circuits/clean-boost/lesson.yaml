@@ -1,5 +1,4 @@
-# Lesson 3. Steps are shown at both depths unless they say `depth: engineer`.
-# `engineer:` sections and `predict:` questions only appear at the Engineer depth.
+# Lesson 3.
 # Anything in {braces} is worked out from the circuit (see site/lessonkit.js), so it's always true.
 
 id: clean-boost
@@ -83,7 +82,7 @@ steps:
           0 V, and one half of the wave hits a limit sooner than the other, so the boost distorts early.
 
     deeper:
-      - title: Two rules of thumb
+      - title: What the two resistors set
         text: >
           The base voltage comes from the divider: 9 V × R2 ÷ (R1 + R2). The emitter sits about 0.65 V below
           the base, because that's what it takes to turn a silicon junction on. The emitter resistor then sets
@@ -157,13 +156,17 @@ steps:
     title: Where the collector rests
     parts: [RE, RC]
     lead: >
-      Engineers check the resting point by hand before building anything. Follow the current from the base
-      to the collector, one rule of thumb at a time.
-    now: "Collector at rest: {dc(\"c\")|volts}. Room to rise before it hits the battery: {BAT - dc(\"c\")|volts}."
+      Even with no signal, some current flows. It comes from the battery, through the collector resistor, through the
+      transistor and out through the emitter resistor to ground. The collector resistor uses up part of the battery's
+      voltage on the way, and the collector rests at what's left. More current means a lower collector.
+    now: >
+      At rest, the collector sits at {dc("c")|volts}. It can rise by {BAT - dc("c")|volts} before it reaches the
+      battery's own voltage.
 
     deeper:
-      - title: Base, emitter, current, collector
+      - title: From the base to the collector, by hand
         text: >
+          Engineers check the resting point by hand before building anything, one rule of thumb at a time.
           Emitter voltage = base voltage − 0.65 V. Emitter current = emitter voltage ÷ R<sub>E</sub>. Nearly all
           of it comes through the collector, so the collector sits at 9 V − R<sub>C</sub> × that current.
         question:
@@ -223,7 +226,8 @@ steps:
     after:
       - title: A ratio of two resistors
         text: >
-          Roughly, the boost is the collector resistor divided by the emitter resistor: 10k ÷ 390 is about 26.
+          Roughly, the boost is the collector resistor divided by the emitter resistor: {RC|ohms} divided by
+          {RE|ohms} is about {RC / RE|n}.
           That's why this circuit is so dependable. Resistors are accurate and don't drift. Transistors vary a lot.
       - title: Why not smaller still
         text: >
@@ -232,7 +236,7 @@ steps:
           the control stops before that.
 
     deeper:
-      - title: Three answers, each closer
+      - title: Working out the gain, three ways
         text: >
           The rule of thumb is R<sub>C</sub> ÷ R<sub>E</sub>. A better answer adds the transistor's own emitter
           resistance, about 26 mV ÷ the emitter current, to R<sub>E</sub>. The best answer also notices that the
@@ -250,7 +254,7 @@ steps:
             simulation says {check|times}: the Boost knob and the amp's input sit alongside the collector resistor
             and take a little more.
         sources: none
-      - title: gm and re
+      - title: Where the transistor's own resistance comes from
         text: >
           Ebers–Moll says the collector current grows by the factor e for every V<sub>T</sub> on the base. Its slope,
           the <b>transconductance</b>, is
@@ -294,21 +298,24 @@ steps:
     set: { CIN: 100n }
     compare: { labels: [Your setting, Stock], stock: true }
     lead: >
-      Look at the left end of the curve: the lowest notes get less boost. The input capacitor and everything
-      behind it form a filter that lets bass through less easily.
+      Look at the left end of the curve: the lowest notes get less boost. Your guitar comes in through a
+      <b>capacitor</b>, a part that lets treble through easily and holds bass back. It's there to keep the battery's
+      steady voltage out of your pickups. The smaller it is, the more bass it holds back.
     now: The bass starts dropping around {bass()|hz}.
+    try: Make the input capacitor smaller and listen to the low strings thin out.
 
     deeper:
-      - title: What the capacitor sees
+      - title: Working out where the bass drops
         text: >
           Looking in from the capacitor, R1, R2 and the transistor's base all lead to ground side by side. The
           base looks like {Q1.bf + 1|n} × (R<sub>E</sub> + the transistor's own resistance), because the base
-          current is that many times smaller than the emitter current.
+          current is that many times smaller than the emitter current. With that resistance as R and the input
+          capacitor as C, the bass is 3 dB down at f = 1 ÷ (2π × R × C).
         question:
           ask: >
             R1 ({R1|ohms}), R2 ({R2|ohms}) and the base (about {(Q1.bf + 1) * (RE + VT / (dc("e") / RE))|ohms}) side by
             side make {par(R1, R2, (Q1.bf + 1) * (RE + VT / (dc("e") / RE)))|ohms}. With the {CIN|farads} input
-            capacitor, where does the bass start to drop? Use f = 1 ÷ (2π × R × C).
+            capacitor, where does the bass start to drop?
           answer: 1 / (2 * pi * par(R1, R2, (Q1.bf + 1) * (RE + VT / (dc("e") / RE))) * CIN)
           unit: hz
           check: bass()

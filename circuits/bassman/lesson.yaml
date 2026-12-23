@@ -1,6 +1,5 @@
-# Module 4, lesson 4. Steps are shown at both depths unless they say `depth: engineer`.
-# `engineer:` sections and `predict:` questions only appear at the Engineer depth. A step with a `scope` shows the
-# voltages over time with a steady tone going in, instead of the curve (see site/lessonkit.js).
+# Module 4, lesson 4. A step with a `scope` shows the voltages over time with a steady tone going in, instead of the
+# curve (see site/lessonkit.js).
 # Anything in {braces} is worked out from the circuit, so it's always true.
 
 id: bassman
@@ -143,6 +142,14 @@ steps:
           beside it. At 5 kHz the capacitor is {1 / (2 * pi * 5000 * CBR)|ohms}, and at 100 Hz {1 / (2 * pi * 100 * CBR)|ohms}.
           Whichever path is smaller carries most of the signal. Turn the volume up and the track shrinks until the
           capacitor no longer matters, so the Bright channel is only bright when it's turned down.
+        sources: none
+      - title: How the two channels add up
+        text: >
+          Each channel reaches the meeting point through its own 270k resistor. When only one is plugged in, the other's
+          resistor is still there, leading back to a silent volume knob, so the pair make a voltage divider. When both are
+          plugged in, both ends have a signal, and what each sends adds at the middle. To put the difference in decibels:
+
+          = dB = 20 × log10(new level ÷ old level)
         question:
           ask: >
             Say you plug into both channels, with both volumes on 4. The mixing resistors add the two signals. At 100 Hz, where
@@ -180,11 +187,16 @@ steps:
           saves half a tube. The stack then has to be built from bigger resistances, so it doesn't drag the plate down.
 
     deeper:
-      - title: Work it out
-        text: TODO
+      - title: Why it can never quite keep up
+        text: >
+          A tube answers to the difference between its grid and its cathode. If the cathode rose exactly as far as the grid,
+          there'd be no difference left to push it up. So it always stops a little short. The bigger the tube's
+          amplification factor, µ, the smaller the gap it needs, and the best a follower can do is:
+
+          = highest gain = µ ÷ (µ + 1)
         question:
           ask: >
-            A cathode follower's gain can never pass µ ÷ (µ + 1). At rest this one's µ is {gm("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) * rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf"))|n}. What percentage of the
+            At rest this follower's µ is {gm("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) * rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf"))|n}. What percentage of the
             gain stage's swing can reach the tone stack, at best?
           answer: gm("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) * rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) / (gm("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) * rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) + 1)
           unit: pct
@@ -378,8 +390,13 @@ steps:
     try: Sweep the Presence from 0 to 10. Then try it against the treble knob, and hear how it sits higher and rawer.
 
     deeper:
-      - title: Work it out
-        text: TODO
+      - title: What the feedback costs, with the Presence on 0
+        text: >
+          On 0 the capacitor does nothing, so this is plain feedback. The {RNF|ohms} resistor and the knob's
+          {PRESENCE.track|ohms} track are a voltage divider, and the share of the speakers' voltage they hand back is called
+          β. The phase inverter subtracts it from what comes in. If the gain without feedback is A, the gain with it is:
+
+          = gain = A ÷ (1 + A × β)
         question:
           set: { PRESENCE: 0 }
           ask: >

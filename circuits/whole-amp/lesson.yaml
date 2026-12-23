@@ -1,6 +1,5 @@
-# Module 3, lesson 5. Steps are shown at both depths unless they say `depth: engineer`.
-# `engineer:` sections and `predict:` questions only appear at the Engineer depth. A step with a `scope` shows the
-# voltages over time with a steady tone going in, instead of the curve (see site/lessonkit.js).
+# Module 3, lesson 5.
+# A step with a `scope` shows the voltages over time with a steady tone going in, instead of the curve (see site/lessonkit.js).
 # Anything in {braces} is worked out from the circuit, so it's always true.
 
 id: whole-amp
@@ -67,6 +66,13 @@ steps:
           A single triode gives about 60 times at most, and the tone stack wastes most of it on purpose. Stages in a row
           multiply: two 12AX7 stages and the phase inverter could give tens of thousands of times, far more than the power
           tubes need. That spare gain is what lets the tone stack, the volume and the mixer all take their share.
+        sources: none
+      - title: What the mixer costs
+        text: >
+          Two resistors in a row, from a signal to ground, share its voltage in proportion to their ohms. Take the signal
+          from the point where they join and you get the bottom one's share:
+
+          = fraction = Rbottom ÷ (Rtop + Rbottom)
         question:
           ask: >
             The mixer is two 220k resistors: this channel's, and the silent reverb channel's, whose far end is as good as
@@ -196,8 +202,15 @@ steps:
     try: Tap the choke and each filter capacitor to read what it does.
 
     deeper:
-      - title: Work it out
-        text: TODO
+      - title: Ohm's law down the supply
+        text: >
+          Each dropping resistor carries the current for everything fed from the points after it, and loses voltage by
+          Ohm's law:
+
+          = V = I × R
+
+          Techs use it the other way round too: measure the voltage across a resistor, divide by its ohms, and you know
+          the current without unsoldering anything.
         question:
           ask: >
             About 4.5 mA flows from C to D through the 10k resistor, for the preamp tubes. How many volts lower than C is D?
@@ -232,7 +245,7 @@ steps:
     deeper:
       - title: Why it isn't five times the sag
         text: >
-          The tube's own drop is five times the 5AR4's, but the transformer's windings and the reservoir capacitor give
+          The 5Y3GT's own drop is five times the 5AR4's, but the transformer's windings and the reservoir capacitor give
           way by the same amount whichever tube is in the socket. So the whole supply sags about one and a half times as
           far. It also idles lower, which takes a little off the amp's top volume, and players hear that as part of the
           5Y3GT's softness.
@@ -251,9 +264,9 @@ steps:
       difference: <b>negative feedback</b>. It costs gain, but whatever the power tubes and transformer add that wasn't
       in the signal is partly cancelled: some hum, a looser bass, a harsher edge.
     now: >
-      Without the feedback the amp would be {abs(change(1000))|dbabs} louder at 1 kHz. That's light, as feedback goes.
-      Fender's bigger amps have 100 ohms in place of the 47, to make up for their 4 and 2 ohm speakers, which have
-      less voltage to send back.
+      Without the feedback the amp would be {abs(change(1000))|dbabs} louder at 1 kHz. That's light, as feedback goes. A
+      47 ohm resistor to ground helps set how much of the speaker's voltage comes back. Fender's bigger amps have 100
+      ohms there, to make up for their 4 and 2 ohm speakers, which have less voltage to send back.
     try: Compare the two curves, then listen to both. Without feedback it's louder, rawer, and breaks up sooner.
     after:
       - title: Wired backwards
@@ -264,8 +277,12 @@ steps:
           wires doesn't do it: the feedback is taken from the transformer, before the speaker.
 
     deeper:
-      - title: Work it out
-        text: TODO
+      - title: How much of the speaker's voltage comes back
+        text: >
+          The feedback wire ends at the join between two resistors: 820 ohms from the speaker, and 47 ohms on to ground.
+          The share of the speaker's voltage at that point is called β (beta):
+
+          = β = Rbottom ÷ (Rtop + Rbottom)
         question:
           ask: >
             The 820 ohm and 47 ohm resistors make a divider from the speaker to ground. What fraction of the speaker's
@@ -280,9 +297,9 @@ steps:
       - title: How much the loop takes back
         text: >
           Feedback is a loop: the amp's gain A forward, a fraction β of the output sent back to subtract from the input.
-          Here β is the divider the 820 and 47 ohm resistors make, {RFB / (RNF + RFB)|n}, and A is the gain from the phase inverter's
-          grid to the speaker with the loop open, {(compared(1000, "spk") / compared(1000, "ga"))|times}. Their product, Aβ, is the loop gain, and the gain with the
-          loop closed is:
+          Here β is {RFB / (RNF + RFB)|n}, and A is the gain from the phase inverter's grid to the speaker with the loop
+          open, {(compared(1000, "spk") / compared(1000, "ga"))|times}. Their product, Aβ, is the loop gain, and the
+          gain with the loop closed is:
 
           = gain with feedback = A ÷ (1 + Aβ)
 

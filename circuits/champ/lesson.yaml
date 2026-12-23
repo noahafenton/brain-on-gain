@@ -1,6 +1,5 @@
-# Module 4, lesson 1. Steps are shown at both depths unless they say `depth: engineer`.
-# `engineer:` sections and `predict:` questions only appear at the Engineer depth. A step with a `scope` shows the
-# voltages over time with a steady tone going in, instead of the curve (see site/lessonkit.js).
+# Module 4, lesson 1. A step with a `scope` shows the voltages over time with a steady tone going in, instead of the
+# curve (see site/lessonkit.js).
 # Anything in {braces} is worked out from the circuit, so it's always true.
 
 id: champ
@@ -203,12 +202,16 @@ steps:
     deeper:
       - title: Running hot
         text: >
-          The plate passes about {(dc("bplus") - dc("a3")) / OT.primary.ohms * 1000|n} mA with {dc("a3") - dc("k3")|volts}
-          across the tube: {(dc("a3") - dc("k3")) * (dc("bplus") - dc("a3")) / OT.primary.ohms|n} watts, at or over the 6V6GT's
+          Everything the tube draws leaves through its cathode resistor, so one voltage reading there gives you its current:
+
+          = I = Vk ÷ RK3
+
+          Most of that is the plate's, about {(dc("bplus") - dc("a3")) / OT.primary.ohms * 1000|n} mA. With
+          {dc("a3") - dc("k3")|volts} across the tube, that makes {(dc("a3") - dc("k3")) * (dc("bplus") - dc("a3")) / OT.primary.ohms|n} watts, at or over the 6V6GT's
           12 watt rating, every moment it's on. Champs are famous for running their 6V6s hard and getting away with it.
         question:
           ask: >
-            The 6V6's cathode sits at {dc("k3")|volts} above ground, across 470 ohms. How many mA does the tube draw?
+            At rest, the 6V6's cathode sits at {dc("k3")|volts} above ground, across 470 ohms. How many mA does the tube draw?
           answer: 1000 * dc("k3") / RK3
           unit: n
           check: 1000 * (dc("bplus") - dc("a3")) / OT.primary.ohms
@@ -238,8 +241,8 @@ steps:
       - title: Each stage's gain, from the datasheet
         text: >
           A datasheet gives a triode three numbers: µ, how much more a volt on the grid moves the plate than a volt on the
-          plate itself; gm, as above; and rp, its plate resistance. µ = gm × rp. RCA's 12AX7-A sheet gives µ 100, gm
-          1.6 mA per volt and rp 62.5k at 250 V on the plate, −2 V on the grid and 1.2 mA; 1.6 mA per volt × 62.5k is
+          plate itself; gm, how much more current it passes per volt on the grid; and rp, its plate
+          resistance. µ = gm × rp. RCA's 12AX7-A sheet gives µ 100, gm 1.6 mA per volt and rp 62.5k at 250 V on the plate, −2 V on the grid and 1.2 mA; 1.6 mA per volt × 62.5k is
           {1.6e-3 * 62500|n}, as µ = gm × rp says. The model, set to RCA's 250 V and −2 V, gives gm =
           {gm("V1A", 250, -2) * 1000|n} mA per volt, rp = {rp("V1A", 250, -2)|ohms} and {plate("V1A", 250, -2)|ma}:
           the slope is close, and the current {plate("V1A", 250, -2) / 1.2e-3|pct} of RCA's.
@@ -395,8 +398,8 @@ steps:
       - title: Why at the cathode
         text: >
           The second stage amplifies the difference between its grid and its cathode. Feedback that lifts the cathode
-          in step with the grid shrinks that difference, so less comes out. With 1.5k to ground and 22k from the
-          speaker, about {RK2 / (RK2 + RNF)|pct} of the speaker's swing reaches the cathode.
+          in step with the grid shrinks that difference, so less comes out. The 22k from the speaker and the stage's own
+          1.5k to ground are a voltage divider, and they set how much of the speaker's swing gets there.
         sources: none
       - title: Feedback by the numbers
         text: >
