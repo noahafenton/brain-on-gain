@@ -74,7 +74,9 @@ parts:
     value: 22n
     pins: [t, gnd]
     name: Tone capacitor
-    why: Treble passes through a capacitor easily, so this is the drain the tone knob opens.
+    why: >
+      Treble passes through a capacitor easily, so this is the drain the tone knob opens. Fender fitted .022 µF, as
+      here, in its American Standard Strat, and .1 µF in its '57 and '62 reissues.
     group: tone
 
   CABLE:

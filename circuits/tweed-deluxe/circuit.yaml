@@ -3,10 +3,10 @@ about: >
   The tweed Fender Deluxe, model 5E3: two channels on one 12AY7 sharing a cathode, their volume knobs wired straight
   together, one tone knob, a 12AX7 gain stage and a cathodyne phase inverter, and a pair of 6V6s in push-pull sharing
   one cathode resistor, with no negative feedback at all. A 5Y3GT and three filter stages run it from the wall. The
-  guitar is in the Normal channel; the Bright channel's inputs are empty. Values are Fender's, except the
-  electrolytics, which are today's 22 µF in place of 25, and two resistors, each the nearest value made today: the
-  power tubes' cathode resistor, 270 ohms in place of Fender's 250, and the screens' dropping resistor, 4.7k in place
-  of Fender's 5000.
+  guitar is in the Normal channel; the Bright channel's inputs are empty. Values are Fender's, except where a value
+  made today stands in: 22 µF electrolytics for 25, 22 nF and 4.7 nF capacitors for .02 and .005 µF, a 4.7k screen
+  dropping resistor for 5000 ohms, and a 270 ohm cathode resistor on the power tubes for 250, which runs them a little
+  cooler.
 
 parts:
   IN:
@@ -203,7 +203,7 @@ parts:
     type: high voltage
     pins: [a2, gp]
     name: Coupling capacitor (to the phase inverter)
-    why: Passes the signal to the phase inverter's grid.
+    why: Passes the signal to the phase inverter's grid. Fender's layout marks it .02 µF.
 
   V2B:
     kind: triode
@@ -312,7 +312,7 @@ parts:
     name: Shared cathode resistor (power tubes)
     why: >
       Both 6V6s' current, about 80 mA, lifts the cathode about 20 volts: cathode bias for the pair, as in the Champ,
-      but shared. Fender used 250 ohms; 270 is the nearest made today.
+      but shared. Fender used 250 ohms; 270 is easy to find today, and runs the tubes a little cooler.
 
   CKC:
     kind: capacitor
