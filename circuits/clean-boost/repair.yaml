@@ -3,7 +3,8 @@
 # Faults (site/faults.js): open, short, value (the wrong value fitted), low (a tired battery).
 # `shows:` is what the meter reads with the fault (DC volts at a pin), and `signal:` how big the
 # guitar's signal is there (times, at 1 kHz). tests/test_repair.py holds both to the simulator,
-# so what the explanation says is what the learner measures.
+# so what the explanation says is what the learner measures. `deeper:` sections (README, "Dig
+# deeper") show once the fault is fixed.
 title: Fix the clean boost
 noun: boost                     # what's on the bench: "Boost 2 of 6", "Next boost"
 summary: >
@@ -135,7 +136,7 @@ faults:
           them, which normally blocks, has started to conduct. Solving the Ebers–Moll equations with both junctions on gives what's
           left from collector to emitter:
 
-          = V<sub>CE</sub> = V<sub>T</sub> × ln( (1 + (I<sub>C</sub> ÷ I<sub>B</sub> + 1) ÷ β<sub>R</sub>) ÷ (1 − I<sub>C</sub> ÷ (I<sub>B</sub> × β<sub>F</sub>)) )
+          = V<sub>CE</sub> = V<sub>T</sub> × ln((1 + (I<sub>C</sub> ÷ I<sub>B</sub> + 1) ÷ β<sub>R</sub>) ÷ (1 − I<sub>C</sub> ÷ (I<sub>B</sub> × β<sub>F</sub>)))
 
           That's {(VT * ln((1 + (((BAT - broken.dc("c")) / RC) / ((BAT - broken.dc("b")) / R1 - broken.dc("b") / R2) + 1) / Q1.br) / (1 - ((BAT - broken.dc("c")) / RC) / ((BAT - broken.dc("b")) / R1 - broken.dc("b") / R2) / Q1.bf)))|volts}, and the simulator says {(broken.dc("c") - broken.dc("e"))|volts}. Add the
           {broken.dc("e")|volts} across RE and you have the reading that gave this fault away. A few tenths of a volt from
@@ -221,7 +222,7 @@ faults:
 
           = V<sub>knob</sub> = V<sub>C</sub> × R<sub>knob</sub> ÷ (R<sub>C</sub> + R<sub>knob</sub>) = {dc("c") * (above("BOOST") + par(below("BOOST"), AMP)) / (RC + (above("BOOST") + par(below("BOOST"), AMP)))|volts}
 
-          The wiper hands on its share of that, {broken.dc("out")|volts} where your knob is set. Each time the wiper loses touch with the
+          The wiper hands on its share: all of it with the knob at the top, {broken.dc("out")|volts} where yours is set. Each time the wiper loses touch with the
           track for a moment, that voltage comes and goes at the output. That's the crackle.
 
           A capacitor that only leaks does the same thing, more gently. Put its leakage resistance in series with R<sub>C</sub>: at 1 MΩ

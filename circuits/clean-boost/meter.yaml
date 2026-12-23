@@ -1,7 +1,8 @@
 # "Your multimeter": meter practice on the clean boost. Each task asks for one measurement; it's
 # done when the meter is on that setting with its leads on those points (either way round, except
 # for the diode test). `reads:` is what the meter shows there, held to the simulator by
-# tests/test_practice.py, so what the explanation says is what the learner sees.
+# tests/test_practice.py, so what the explanation says is what the learner sees. `deeper:` sections
+# (README, "Dig deeper") show once the task is done.
 title: Your multimeter
 summary: >
   Measure a working clean boost with every setting on the meter: volts with the power on,
@@ -69,10 +70,11 @@ tasks:
           {loaded("b", 20000 * 2.5)|volts}. That's too low for the transistor to conduct, so touching the base with it turns
           the boost off. It isn't faulty; it's being measured.
         table:
-          head: [Point, Nothing connected, 'Fluke, 10 MΩ', 'Simpson 260, and its range']
+          head: [Meter, Base, Collector]
           rows:
-            - [Base, '{dc("b")|volts}', '{loaded("b", 10e6)|volts}', '{loaded("b", 20000 * 2.5)|volts} (2.5 V)']
-            - [Collector, '{dc("c")|volts}', '{loaded("c", 10e6)|volts}', '{loaded("c", 20000 * 10)|volts} (10 V)']
+            - [None, '{dc("b")|volts}', '{dc("c")|volts}']
+            - ['Fluke, 10 MΩ', '{loaded("b", 10e6)|volts}', '{loaded("c", 10e6)|volts}']
+            - ['Simpson 260', '{loaded("b", 20000 * 2.5)|volts} (2.5 V range)', '{loaded("c", 20000 * 10)|volts} (10 V range)']
         checks:
           - claim: dc("b") * 10e6 / (10e6 + par(R1, R2, (Q1.bf + 1) * (RE + VT / (dc("e") / RE))))
             sim: loaded("b", 10e6)
@@ -107,11 +109,11 @@ tasks:
           for R<sub>E</sub> is small, so small errors in R1 and R2 count for a lot. These rows push all four
           resistors 5% the wrong way at once, first to turn the transistor down, then up:
         table:
-          head: [R1, R2, RE, RC, Emitter current, Collector]
+          head: [Resistors, Emitter current, Collector]
           rows:
-            - ['+5%', '−5%', '+5%', '−5%', '{(((BAT * R2 * 0.95 / (R1 * 1.05 + R2 * 0.95)) - (dc("b") - dc("e")) - VT * ln((((BAT * R2 * 0.95 / (R1 * 1.05 + R2 * 0.95)) - (dc("b") - dc("e"))) / (RE * 1.05 + par(R1 * 1.05, R2 * 0.95) / (Q1.bf + 1))) / (dc("e") / RE))) / (RE * 1.05 + par(R1 * 1.05, R2 * 0.95) / (Q1.bf + 1)))|ma}', '{(BAT - RC * 0.95 * (((BAT * R2 * 0.95 / (R1 * 1.05 + R2 * 0.95)) - (dc("b") - dc("e")) - VT * ln((((BAT * R2 * 0.95 / (R1 * 1.05 + R2 * 0.95)) - (dc("b") - dc("e"))) / (RE * 1.05 + par(R1 * 1.05, R2 * 0.95) / (Q1.bf + 1))) / (dc("e") / RE))) / (RE * 1.05 + par(R1 * 1.05, R2 * 0.95) / (Q1.bf + 1))) * Q1.bf / (Q1.bf + 1))|volts}']
-            - [as marked, as marked, as marked, as marked, '{dc("e") / RE|ma}', '{dc("c")|volts}']
-            - ['−5%', '+5%', '−5%', '+5%', '{(((BAT * R2 * 1.05 / (R1 * 0.95 + R2 * 1.05)) - (dc("b") - dc("e")) - VT * ln((((BAT * R2 * 1.05 / (R1 * 0.95 + R2 * 1.05)) - (dc("b") - dc("e"))) / (RE * 0.95 + par(R1 * 0.95, R2 * 1.05) / (Q1.bf + 1))) / (dc("e") / RE))) / (RE * 0.95 + par(R1 * 0.95, R2 * 1.05) / (Q1.bf + 1)))|ma}', '{(BAT - RC * 1.05 * (((BAT * R2 * 1.05 / (R1 * 0.95 + R2 * 1.05)) - (dc("b") - dc("e")) - VT * ln((((BAT * R2 * 1.05 / (R1 * 0.95 + R2 * 1.05)) - (dc("b") - dc("e"))) / (RE * 0.95 + par(R1 * 0.95, R2 * 1.05) / (Q1.bf + 1))) / (dc("e") / RE))) / (RE * 0.95 + par(R1 * 0.95, R2 * 1.05) / (Q1.bf + 1))) * Q1.bf / (Q1.bf + 1))|volts}']
+            - ['R1, RE +5%; R2, RC −5%', '{(((BAT * R2 * 0.95 / (R1 * 1.05 + R2 * 0.95)) - (dc("b") - dc("e")) - VT * ln((((BAT * R2 * 0.95 / (R1 * 1.05 + R2 * 0.95)) - (dc("b") - dc("e"))) / (RE * 1.05 + par(R1 * 1.05, R2 * 0.95) / (Q1.bf + 1))) / (dc("e") / RE))) / (RE * 1.05 + par(R1 * 1.05, R2 * 0.95) / (Q1.bf + 1)))|ma}', '{(BAT - RC * 0.95 * (((BAT * R2 * 0.95 / (R1 * 1.05 + R2 * 0.95)) - (dc("b") - dc("e")) - VT * ln((((BAT * R2 * 0.95 / (R1 * 1.05 + R2 * 0.95)) - (dc("b") - dc("e"))) / (RE * 1.05 + par(R1 * 1.05, R2 * 0.95) / (Q1.bf + 1))) / (dc("e") / RE))) / (RE * 1.05 + par(R1 * 1.05, R2 * 0.95) / (Q1.bf + 1))) * Q1.bf / (Q1.bf + 1))|volts}']
+            - [As marked, '{dc("e") / RE|ma}', '{dc("c")|volts}']
+            - ['R1, RE −5%; R2, RC +5%', '{(((BAT * R2 * 1.05 / (R1 * 0.95 + R2 * 1.05)) - (dc("b") - dc("e")) - VT * ln((((BAT * R2 * 1.05 / (R1 * 0.95 + R2 * 1.05)) - (dc("b") - dc("e"))) / (RE * 0.95 + par(R1 * 0.95, R2 * 1.05) / (Q1.bf + 1))) / (dc("e") / RE))) / (RE * 0.95 + par(R1 * 0.95, R2 * 1.05) / (Q1.bf + 1)))|ma}', '{(BAT - RC * 1.05 * (((BAT * R2 * 1.05 / (R1 * 0.95 + R2 * 1.05)) - (dc("b") - dc("e")) - VT * ln((((BAT * R2 * 1.05 / (R1 * 0.95 + R2 * 1.05)) - (dc("b") - dc("e"))) / (RE * 0.95 + par(R1 * 0.95, R2 * 1.05) / (Q1.bf + 1))) / (dc("e") / RE))) / (RE * 0.95 + par(R1 * 0.95, R2 * 1.05) / (Q1.bf + 1))) * Q1.bf / (Q1.bf + 1))|volts}']
         checks:
           - claim: 9 - 9500 * (((9 * 40850 / (451500 + 40850)) - 0.6395 - VT * ln((((9 * 40850 / (451500 + 40850)) - 0.6395) / (409.5 + par(451500, 40850) / 401)) / 0.0003666)) / (409.5 + par(451500, 40850) / 401)) * 400 / 401
             sim: dc("c")

@@ -195,8 +195,8 @@ faults:
           Then do the same with the half that's left. On a path of eight stages that takes {ln(8) / ln(2)|n} measurements, and the manual puts it at almost twice
           as fast, on average, as working along from one end.
 
-          Here's this fault, with how big the guitar's signal was at each point at 1 kHz. Start at U1's output: good. The middle of what's left is
-          U2's output: good. That leaves one part.
+          Here's this fault, with how big the guitar's signal was at each point at 1 kHz. Start halfway along, at the tone
+          circuit: good. Then U2's output: good. All that's left before the jack is C7.
         table:
           head: [Point, A working one, This one]
           rows:
@@ -274,7 +274,7 @@ faults:
     deeper:
       - title: Where that reading comes from
         text: >
-          You measured {broken.ohms("n1", "d")|ohms}, and no resistor in the pedal has that value. With RF open, the meter's current takes the long way round: through the clipping diodes to U1's output, then back through
+          With the Drive knob where it is, the broken one reads {broken.ohms("n1", "d")|ohms}, and that isn't any one resistor. With RF open, the meter's current takes the long way round: through the clipping diodes to U1's output, then back through
           the Drive knob. The knob is {below("DRIVE")|ohms} where it's set now. The rest is a diode.
 
           A diode isn't a resistor, but a meter gives it a resistance anyway: the voltage across it over the current through it. Only

@@ -72,7 +72,8 @@ independently in Python.
 
 "Your multimeter" (`editor.html?practice=<name>`, tasks in `circuits/<name>/meter.yaml`) is meter
 practice: each task is one measurement, done when the leads are on the right points on the right
-setting, and `tests/test_practice.py` holds what each task says it reads to the meter.
+setting, and `tests/test_practice.py` holds what each task says it reads to the meter. A task can carry
+`deeper:` sections ([Dig deeper](#dig-deeper)), shown once it's done.
 
 ### The repair bench
 
@@ -81,7 +82,8 @@ in with one part secretly broken (`site/faults.js`: open, shorted, the wrong val
 tired battery), while the drawing still shows it as good. You measure and listen, compare with
 what a working one reads, and replace the part you think failed. Each fault states the readings
 its explanation relies on, and `tests/test_repair.py` holds them to the simulator, along with
-checking that every fault changes something a meter or a listener could find.
+checking that every fault changes something a meter or a listener could find. A fault can carry
+`deeper:` sections too, shown only once it's fixed, since they can name it.
 
 Every course circuit opens in it from its lesson ("Open in the editor"), drawn exactly as there.
 A design is plain JSON in the same drawing format the lessons use; it saves to your account
@@ -236,6 +238,18 @@ Their formulas can also read a part's model: `D1.is` and `D1.n` (the fitted diod
 `U1.slew_v_per_us`, `V1A.mu`, `OT.speaker.turns`; and a tube's own law: `plate("V1A", vpk, vgk)` (a pentode adds its
 screen, `plate("V2", vpk, vg1k, vg2k)`), with its slopes `gm()` and `rp()` at that point, as a datasheet gives them.
 `VT` is the thermal voltage, `ln()` and `exp()` are there for the diode law, and `sin()`, `cos()` and `acos()` (radians) for rectifier angles. The Tube Screamer and Champ lessons use them.
+
+Meter tasks (`meter.yaml`) and faults (`repair.yaml`) take the same `deeper:` list, one under each task or fault, with
+`sources:` at the end of the file. A whole bench can't have one: it would be on show before the fault is found. Their
+formulas follow the bench's knobs, and can also use:
+
+- the meter, with the power off, red lead first: `ohms("b", "gnd")` and `diode("b", "e")` (`Infinity` is OL);
+- `loaded("b", 10e6)`: the DC volts at a point with that resistance from it to ground, as a real meter's own would be;
+- `broken.` in front of any name or function, on a repair bench: the circuit with that fault still in it, as in
+  `broken.dc("c")`, `broken.ratio(1000, "o1")` and `broken.RE`.
+
+`engine/deeper.py` checks the sections, `site/deeper.js` shows them, and `tests/test_bench_deeper.py` holds the benches'
+figures to the simulator with every knob at its starting place, all the way down and all the way up.
 
 Add it to a module in `circuits/course.yaml` to put it on the map. Lessons are numbered by
 their place in their module ("Module 1 · Lesson 7"), and a lesson.yaml's `number:` must match.
