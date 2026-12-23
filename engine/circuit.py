@@ -30,6 +30,7 @@ TUBES = ("triode", "pentode", "rectifier")
 NEEDS_VALUE = {"resistor", "capacitor", "inductor", "battery", "source", "pot", "mains"}
 LEAK = 1e9  # ohms from each transformer winding to ground, as site/circuit.js
 TAPERS = {"linear", "audio", "reverse"}  # B, A and C on a pot's label
+SUPPLY_KNEE = 2  # volts: an op amp's supply current fades out below a few of these, as site/circuit.js
 SMALLEST_OHMS = 1  # a pot turned all the way still has about an ohm of contact
 
 
@@ -334,13 +335,13 @@ def tube_lines(pid, kind, pins, name):
 
 def opamp_parts(model):
     """The op amp model as plain numbers: an input resistor, a current set by the input
-    difference, one slow internal pole, and an output buffer. Shared with the browser."""
+    difference, one slow internal pole, an output buffer, and the steady current it runs on. Shared with the browser."""
     gain = 10 ** (model["gain_db"] / 20)
     cc = 30e-12
     gm = 2 * 3.141592653589793 * model["bandwidth_hz"] * cc
     return {"rin": float(model["input_ohms"]), "gm": gm, "rp": gain / gm, "cc": cc,
             "ro": float(model["output_ohms"]), "headroom": float(model["headroom_v"]),
-            "imax": float(model["slew_v_per_us"]) * 1e6 * cc}
+            "imax": float(model["slew_v_per_us"]) * 1e6 * cc, "supply_a": float(model["supply_a"])}
 
 
 def opamp_model(name, model):
@@ -351,7 +352,7 @@ def opamp_model(name, model):
 
 def opamp_subckt(name, model):
     """The same model in ngspice, and the same as OPAMP4558 in parts.lib: a speed limit on the
-    input stage, and diodes that stop the output short of each supply rail."""
+    input stage, diodes that stop the output short of each supply rail, and the current the chip runs on."""
     o = opamp_parts(model)
     return [f".subckt OPAMP_{name} inp inn vcc out",
             f"Rin inp inn {o['rin']:.9g}",
@@ -364,6 +365,7 @@ def opamp_subckt(name, model):
             "Dl lo x D_RAIL",
             "Eo o1 0 x 0 1",
             f"Ro o1 out {o['ro']:.9g}",
+            f"Bq vcc 0 I = {o['supply_a']:.9g}*tanh(V(vcc)/{SUPPLY_KNEE})",
             ".ends",
             ".model D_RAIL D(Is=1e-12 N=0.5 Rs=1)"]
 

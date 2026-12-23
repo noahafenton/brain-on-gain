@@ -134,6 +134,26 @@ def test_a_filters_corners_are_right_wherever_its_sliders_go():
             assert treble == pytest.approx(1 / (2 * math.pi * (r1 * r2 / (r1 + r2)) * s["C1"]), rel=.03), s
 
 
+CORNERS = """const K = require('./site/lessonkit.js'); let t = '';
+process.stdin.on('data', (d) => (t += d)).on('end', () => { const { doc, sets } = JSON.parse(t);
+  process.stdout.write(JSON.stringify(sets.map((s) => { const f = K.env(doc, s, null, {}).funcs; return [f.corner(), f.corner('in'), f.corner('in', 'out')]; }))); });"""
+
+
+def test_corner_is_right_past_the_end_of_its_sweep():
+    """corner() sweeps to 18 kHz. A cut that starts above that is looked for, not guessed at from the sweep's last two points."""
+    doc = {"output": "out", "diodes": {}, "transistors": {}, "parts": {
+        "IN": {"kind": "input", "pins": ["in", "gnd"]}, "R": {"kind": "resistor", "value": 1e3, "pins": ["in", "out"]},
+        "C": {"kind": "capacitor", "value": 1e-8, "pins": ["out", "gnd"]}}}
+    want = [5e3, 17e3, 17.9e3, 18.1e3, 32e3, 200e3, 3e6]
+    settings = [{"C": 1 / (2 * math.pi * 1e3 * f)} for f in want] + [{"C": 1e-15}]  # the last never falls 3 dB
+    done = subprocess.run(["node", "-e", CORNERS], input=json.dumps({"doc": doc, "sets": settings}), text=True,
+                          capture_output=True, check=True, cwd=ROOT)
+    *found, never = json.loads(done.stdout)
+    for f, corners in zip(want, found, strict=True):
+        assert corners == pytest.approx([f] * 3, rel=.002)
+    assert never == [pytest.approx(1e7)] * 3  # as far as it looks
+
+
 def test_a_step_with_choices_opens_on_one_of_them():
     """Otherwise no button shows as pressed, and switching away and back changes the circuit."""
     for name in LESSONS:

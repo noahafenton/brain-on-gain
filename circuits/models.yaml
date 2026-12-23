@@ -1,25 +1,34 @@
 # Models for parts that are more than a single value.
 # The numbers match circuits/parts.lib, which the older ngspice files use.
+# An op amp's supply_a is counted once for each op amp drawn. That only shows where something stands between the battery
+# and the chip, like the power lesson's filter resistor.
 
 opamp:
   "4558":
-    about: A dual op amp found in many classic pedals.
+    about: >
+      A dual op amp found in many classic pedals. Its supply current is the whole chip's, both halves, read from the
+      graph in Nisshinbo's NJM4558 sheet (page 4) at a pedal's 8 or 9 V; the sheet's table gives 3.5 mA typical on ±15 V.
     gain_db: 100            # boost with no feedback, at DC
     bandwidth_hz: 3.0e+6    # gain falls to 1 at this frequency
     input_ohms: 5.0e+6      # between the two inputs
     output_ohms: 75
     headroom_v: 1.5         # the output can't get closer than this to either supply rail
     slew_v_per_us: 1        # the fastest the output can move
+    supply_a: 3.0e-3        # what the chip draws from its power pin just by being on
   LM308:
     about: >
       The RAT's op amp. An old, slow design: with the 30 pF compensation capacitor the RAT gives it, it slews
-      at about a third of a volt per microsecond, a third of a 4558's speed.
+      at about a third of a volt per microsecond, a third of a 4558's speed. The bandwidth is TI's open-loop curve
+      for 30 pF in the guitar's range (SNOSBS5B, figure 28): about 53 dB at 1 kHz and 33 dB at 10 kHz, 450 kHz of gain
+      times pitch. The curve flattens near the top and only reaches a gain of 1 at about 1 MHz, but one straight line can't
+      fit both ends, and 1 MHz would give the chip over twice its real gain at any pitch you can hear.
     gain_db: 106
-    bandwidth_hz: 1.0e+6
+    bandwidth_hz: 4.5e+5
     input_ohms: 4.0e+7
     output_ohms: 75
     headroom_v: 1.0
     slew_v_per_us: 0.3
+    supply_a: 3.0e-4        # TI's table: 0.3 mA typical, 0.8 mA at most
 
 # Diodes. Junction capacitance is treated as fixed in the browser; ngspice also varies it with voltage.
 diode:

@@ -449,6 +449,36 @@ def test_power_curve_matches_ngspice(settings):
     assert np.max(abs(db(got) - db(abs(v)))) < .05
 
 
+@pytest.mark.parametrize("settings", [{}, {"BAT": 18}, {"BAT": 7}, {"RFP": 1e3}, {"RFP": 1e5}], ids=str)
+def test_the_op_amps_supply_current_matches_ngspice(settings):
+    """The chip draws its 3 mA through the diode and filter resistor, and less once there's too little voltage to run on."""
+    points = ("d", "vcc", "vref", "o")
+    text = circuit.netlist(POWER, settings) + ".control\nop\nprint " + " ".join(f"v({p})" for p in points) + "\n.endc\n.end\n"
+    WORK.mkdir(exist_ok=True)
+    path = WORK / f"power_op_{'_'.join(f'{k}{v:g}' for k, v in settings.items()) or 'stock'}.cir"
+    path.write_text(text)
+    out = subprocess.run(["ngspice", "-b", str(path)], capture_output=True, text=True).stdout
+    want = [float(next(l for l in out.splitlines() if l.strip().startswith(f"v({p})")).split("=")[1]) for p in points]
+    script = ("const C=require('./site/circuit.js');let t='';process.stdin.on('data',d=>t+=d).on('end',()=>{const j=JSON.parse(t);"
+              "process.stdout.write(JSON.stringify(C.operating(j.doc,j.settings)))})")
+    done = subprocess.run(["node", "-e", script], input=json.dumps({"doc": circuit.for_browser(POWER), "settings": settings}),
+                          text=True, capture_output=True, check=True, cwd=ROOT)
+    got = json.loads(done.stdout)
+    assert [got[p] for p in points] == pytest.approx(want, abs=2e-3)
+    if not settings:  # 3 mA for the op amp and 0.4 mA for the divider, through 100 ohms
+        assert (got["d"] - got["vcc"]) / 100 == pytest.approx(3e-3 + got["vcc"] / 20e3, rel=1e-3)
+
+
+def test_a_battery_straight_to_the_op_amp_isnt_moved_by_its_supply_current():
+    """Every other op amp circuit here feeds its chip straight from the battery, so nothing extra is solved."""
+    for name in ("rat", "tube-screamer", "ts-tone", "power"):
+        script = ("const C=require('./site/circuit.js');let t='';process.stdin.on('data',d=>t+=d).on('end',()=>{"
+                  "process.stdout.write(JSON.stringify(C.pieces(JSON.parse(t),{}).N.filter((n)=>/ supply$/.test(n.id)).length))})")
+        done = subprocess.run(["node", "-e", script], input=json.dumps(circuit.for_browser(circuit.load(name))),
+                              text=True, capture_output=True, check=True, cwd=ROOT)
+        assert json.loads(done.stdout) == (1 if name == "power" else 0), name
+
+
 @pytest.mark.parametrize("supply", (9, 18))
 def test_power_sound_matches_ngspice(supply):
     """The same hot boost: clipping at the op amp's limits on 9 V, clean on 18 V."""
