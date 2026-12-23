@@ -73,6 +73,53 @@ steps:
           first base current: {dc("b1")|volts} plus {dc("e2") - dc("b1")|volts} here. That sets the current
           through the 1k fuzz track, and nearly all of that current flows through the 470 and 8.2k collector
           resistors above the second transistor.
+    deeper:
+      - title: What the loop fixes, and what it can't
+        text: >
+          R.G. Keen's account of the Fuzz Face calls this <b>voltage feedback biasing</b>. The first base takes its
+          current through the 100k from the second emitter, so the second emitter has to sit at
+
+          = V<sub>E2</sub> = V<sub>BE1</sub> + R4 × I<sub>B1</sub> = V<sub>BE1</sub> + R4 × I<sub>C1</sub> ÷ β1
+
+          The first transistor's collector current is what comes down the {R1|ohms} less the second base's share:
+          {((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) * 1e6|n} µA. With a current gain of {Q1.bf|n}, that's {((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / Q1.bf * 1e6|n} µA of base current,
+          and V<sub>E2</sub> = {dc("b1")|volts} + {R4 * ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / Q1.bf|volts} = {dc("b1") + R4 * ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / Q1.bf|volts}.
+          The simulator says {dc("e2")|volts}. With germanium fitted, most of the gap is leakage, which the
+          Germanium step works out.
+
+          Look at what isn't in the formula: anything about the second transistor. Put a silicon one in its place,
+          which needs about 0.4 V more to turn on, and the first collector rises to supply it, while the second
+          emitter moves by less than 5%.
+
+          The first transistor's gain <i>is</i> in there, and nothing corrects for it. Mullard's AC128 sheet allows a
+          gain of 55 to 175, typically 90, at 50 mA. That's far more current than here, so take it only as a measure
+          of the spread. Holding V<sub>BE1</sub> and I<sub>C1</sub> where they are:
+        table:
+          head: [Gain of the first transistor, Its base current, Second emitter, Second collector]
+          rows:
+            - ['55 (sheet minimum)', '{((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / 55 * 1e6|n} µA', '{(dc("b1") + R4 * ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / 55)|volts}', '{(BAT - (R2 + R3) * (dc("b1") + R4 * ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / 55) / FUZZ.track)|volts}']
+            - ['90 (sheet typical)', '{((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / 90 * 1e6|n} µA', '{(dc("b1") + R4 * ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / 90)|volts}', '{(BAT - (R2 + R3) * (dc("b1") + R4 * ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / 90) / FUZZ.track)|volts}']
+            - ['175 (sheet maximum)', '{((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / 175 * 1e6|n} µA', '{(dc("b1") + R4 * ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / 175)|volts}', '{(BAT - (R2 + R3) * (dc("b1") + R4 * ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / 175) / FUZZ.track)|volts}']
+        checks:
+          - claim: dc("b1") + R4 * ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / Q1.bf
+            sim: dc("e2")
+            agree: 0.08
+          - set: { Q1.model: silicon-npn, Q2.model: silicon-npn }
+            claim: dc("b1") + R4 * ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / Q1.bf
+            sim: dc("e2")
+            agree: 0.01
+          - set: { Q2.model: silicon-npn }      # the second emitter's stock 0.423 V, with a silicon Q2
+            claim: 0.423
+            sim: dc("e2")
+            agree: 0.05
+          - set: { Q2.model: silicon-npn }      # and its extra turn-on voltage, against germanium's 0.188 V
+            claim: 0.188 + 0.44
+            sim: dc("c1") - dc("e2")
+            agree: 0.02
+          - claim: BAT - (R2 + R3) * dc("e2") / FUZZ.track
+            sim: dc("c2")
+            agree: 0.02
+        sources: [keen-fuzz-face, fuzz-central, mullard-ac128]
     predict:
       ask: >
         The second emitter rests at {dc("e2")|volts}, across the {FUZZ.track|ohms} fuzz track. That current also
@@ -185,6 +232,62 @@ steps:
           (positive ground). It's the same circuit with every voltage flipped. This lesson uses NPN transistors so
           the voltages read the usual way. The germanium model here also leaves out leakage current, the main
           reason real germanium transistors vary so much from one to the next.
+    deeper:
+      - title: Leakage, and why a warm fuzz changes
+        text: >
+          A transistor's collector junction is meant to block, but a little current leaks back through it into the
+          base. Data sheets call it I<sub>CBO</sub>. General Electric's transistor manual gives what comes out of the
+          collector with nothing connected to the base at all, where α is the share of the emitter's current that
+          reaches the collector:
+
+          = I<sub>CEO</sub> = I<sub>CBO</sub> ÷ (1 − α) = (β + 1) × I<sub>CBO</sub>
+
+          The transistor amplifies its own leak. Mullard's AC128 sheet allows up to 10 µA of I<sub>CBO</sub> at 10 V
+          and 25 °C, and its typical curve starts near 4 µA. General Electric's manual says the pairs of charges
+          behind it double about every 10 °C in germanium. Mullard's 10 V curve agrees: from about 4 µA at 25 °C to
+          about 500 µA at 90 °C is a doubling every {(90 - 25) * ln(2) / ln(500 / 4)|n} °C.
+
+          (The figures from here on read the transistors fitted, so leave the switch on Germanium.)
+
+          In this circuit, leakage does part of the base current's job, so the 100k has less to carry:
+
+          = V<sub>E2</sub> = V<sub>BE1</sub> + R4 × (I<sub>C1</sub> − I<sub>CEO</sub>) ÷ β1
+
+          The lesson's simplified model has only a trace, {(Q1.is * (1 / (Q1.bf + 1) + 1 / Q1.br)) * 1e6|n} µA of I<sub>CBO</sub>, set by its
+          reverse gain rather than fitted to a real part. Even so, the formula gives {(dc("b1") + R4 * (((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) - (Q1.bf + 1) * (Q1.is * (1 / (Q1.bf + 1) + 1 / Q1.br))) / Q1.bf)|volts}
+          and the simulator {dc("e2")|volts}. The leak also flatters the transistor. Divide the collector current by
+          the base current and you'd read a gain of {((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / ((dc("e2") - dc("b1")) / R4)|n}, not {Q1.bf|n}. That's the trap Keen warns
+          about when testing germanium transistors on a multimeter.
+
+          Keen finds 100 µA of I<sub>CEO</sub> common in old germanium, is suspicious past 300 µA and calls more than
+          500 µA bad. The formula shows why. Once I<sub>CEO</sub> reaches
+          {(((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) + Q1.bf * dc("b1") / R4) * 1e6|n} µA, the second emitter is down at 0 V and the second transistor is
+          off. Warming gets you there. This table takes a 100 µA part and doubles its leakage every 10 °C, holding
+          V<sub>BE1</sub> and I<sub>C1</sub> still. It leaves out everything else that changes with temperature,
+          and the simulator doesn't model temperature at all.
+        table:
+          head: [First transistor, I<sub>CEO</sub>, Second emitter, Second collector]
+          rows:
+            - ['This model', '{((Q1.bf + 1) * (Q1.is * (1 / (Q1.bf + 1) + 1 / Q1.br))) * 1e6|n} µA', '{(dc("b1") + R4 * (((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) - ((Q1.bf + 1) * (Q1.is * (1 / (Q1.bf + 1) + 1 / Q1.br)))) / Q1.bf)|volts}', '{(BAT - (R2 + R3) * (dc("b1") + R4 * (((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) - ((Q1.bf + 1) * (Q1.is * (1 / (Q1.bf + 1) + 1 / Q1.br)))) / Q1.bf) / FUZZ.track)|volts}']
+            - ['A 100 µA part at 25 °C', '{100e-6 * 1e6|n} µA', '{(dc("b1") + R4 * (((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) - 100e-6) / Q1.bf)|volts}', '{(BAT - (R2 + R3) * (dc("b1") + R4 * (((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) - 100e-6) / Q1.bf) / FUZZ.track)|volts}']
+            - ['The same part at 35 °C', '{200e-6 * 1e6|n} µA', '{(dc("b1") + R4 * (((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) - 200e-6) / Q1.bf)|volts}', '{(BAT - (R2 + R3) * (dc("b1") + R4 * (((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) - 200e-6) / Q1.bf) / FUZZ.track)|volts}']
+            - ['The same part at 45 °C', '{400e-6 * 1e6|n} µA', '{(dc("b1") + R4 * (((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) - 400e-6) / Q1.bf)|volts}', '{(BAT - (R2 + R3) * (dc("b1") + R4 * (((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) - 400e-6) / Q1.bf) / FUZZ.track)|volts}']
+        checks:
+          - claim: (((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) - (Q1.bf + 1) * (Q1.is * (1 / (Q1.bf + 1) + 1 / Q1.br))) / Q1.bf
+            sim: ((dc("e2") - dc("b1")) / R4)
+            agree: 0.02
+          - set: { R4: 220k }
+            claim: (dc("b1") + R4 * (((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) - (Q1.bf + 1) * (Q1.is * (1 / (Q1.bf + 1) + 1 / Q1.br))) / Q1.bf)
+            sim: dc("e2")
+            agree: 0.02
+          - set: { R1: 22k }
+            claim: (dc("b1") + R4 * (((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) - (Q1.bf + 1) * (Q1.is * (1 / (Q1.bf + 1) + 1 / Q1.br))) / Q1.bf)
+            sim: dc("e2")
+            agree: 0.02
+          - claim: Q1.bf + (Q1.bf + 1) * (Q1.is * (1 / (Q1.bf + 1) + 1 / Q1.br)) / ((dc("e2") - dc("b1")) / R4)
+            sim: ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / ((dc("e2") - dc("b1")) / R4)
+            agree: 0.02
+        sources: [mullard-ac128, ge-manual, keen-fuzz-face]
 
   - id: cleanup
     nav: Clean up
@@ -216,6 +319,112 @@ steps:
           The guitar's volume knob and the fuzz's input form a divider, just like the volume knob and the amp in
           lesson 1. The difference is the bottom of the divider: a million ohms there, a few thousand here. This is
           why some players put a fuzz first in their chain, and it's the subject of the impedance and buffers lesson.
+    deeper:
+      - title: What your guitar is plugged into
+        text: >
+          Two things hang on the first base: the transistor's own input, and the 100k. For small signals the
+          transistor looks like
+
+          = r<sub>π</sub> = β × n V<sub>T</sub> ÷ I<sub>C</sub>
+
+          which is {(Q1.nf * VT / ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) * Q1.bf)|ohms} at the first transistor's {((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) * 1e6|n} µA (n is {Q1.nf|n} for this germanium model, and
+          would be 1 for an ideal junction). With the fuzz on 10, if the big capacitor held the second emitter
+          perfectly still, the 100k would be just a resistor to a quiet point: {par((Q1.nf * VT / ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) * Q1.bf), R4)|ohms} in all. The simulated input is
+          within 10% of that at 1 kHz. At 200 Hz the capacitor is less of a short, the emitter moves a little, and
+          the input is down to about 5k.
+
+          Turn the fuzz down and the second emitter moves, upside down and much further than the base. From the first
+          base to the second emitter, the gain with the fuzz on 0 is
+
+          = A = I<sub>C1</sub> ÷ (n V<sub>T</sub>) × (R1 ∥ the second base) × 1k ÷ (1k + r<sub>e2</sub>)
+
+          or {(((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / (Q1.nf * VT) * par(R1, (Q2.bf + 1) * ((Q2.nf * VT / (dc("e2") / FUZZ.track)) + par(FUZZ.track, R4))) * par(FUZZ.track, R4) / ((Q2.nf * VT / (dc("e2") / FUZZ.track)) + par(FUZZ.track, R4)))|times}. The 100k then has A + 1 times the base's own swing across it, takes A + 1 times the
+          current, and looks A + 1 times smaller. The guitar sees r<sub>π</sub> ∥ R4 ÷ (A + 1) = {par((Q1.nf * VT / ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) * Q1.bf), R4 / (1 + (((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / (Q1.nf * VT) * par(R1, (Q2.bf + 1) * ((Q2.nf * VT / (dc("e2") / FUZZ.track)) + par(FUZZ.track, R4))) * par(FUZZ.track, R4) / ((Q2.nf * VT / (dc("e2") / FUZZ.track)) + par(FUZZ.track, R4)))))|ohms}. Keen's
+          article makes both points: this kind of biasing has a very low input impedance, and the fuzz knob
+          also sets how much signal the 100k feeds back to the first stage.
+        checks:
+          - set: { PUL: 1u, PUC: 1e-15, CABLE: 1e-15, C1: 1, C2: 1, PUR: 10k, GVOL: 1, FUZZ: 1 }
+            claim: par((Q1.nf * VT / ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) * Q1.bf), R4)
+            sim: 1 / (1 / (PUR * ratio(1000, "b1") / (1 - ratio(1000, "b1"))) - 1 / GVOL.track)
+            agree: 0.08
+          - set: { PUL: 1u, PUC: 1e-15, CABLE: 1e-15, C1: 1, PUR: 10k, GVOL: 1, FUZZ: 1 }      # with the real 22 uF capacitor
+            claim: par((Q1.nf * VT / ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) * Q1.bf), R4)
+            sim: 1 / (1 / (PUR * ratio(1000, "b1") / (1 - ratio(1000, "b1"))) - 1 / GVOL.track)
+            agree: 0.1
+          - set: { PUL: 1u, PUC: 1e-15, CABLE: 1e-15, C1: 1, PUR: 10k, GVOL: 1, FUZZ: 1 }
+            claim: 5000
+            sim: 1 / (1 / (PUR * ratio(200, "b1") / (1 - ratio(200, "b1"))) - 1 / GVOL.track)
+            agree: 0.1
+          - set: { PUL: 1u, PUC: 1e-15, CABLE: 1e-15, C1: 1, C2: 1, PUR: 10k, GVOL: 1, FUZZ: 0 }
+            claim: par((Q1.nf * VT / ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) * Q1.bf), R4 / (1 + (((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / (Q1.nf * VT) * par(R1, (Q2.bf + 1) * ((Q2.nf * VT / (dc("e2") / FUZZ.track)) + par(FUZZ.track, R4))) * par(FUZZ.track, R4) / ((Q2.nf * VT / (dc("e2") / FUZZ.track)) + par(FUZZ.track, R4)))))
+            sim: 1 / (1 / (PUR * ratio(1000, "b1") / (1 - ratio(1000, "b1"))) - 1 / GVOL.track)
+            agree: 0.03
+          - set: { FUZZ: 0 }
+            claim: (((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) / (Q1.nf * VT) * par(R1, (Q2.bf + 1) * ((Q2.nf * VT / (dc("e2") / FUZZ.track)) + par(FUZZ.track, R4))) * par(FUZZ.track, R4) / ((Q2.nf * VT / (dc("e2") / FUZZ.track)) + par(FUZZ.track, R4)))
+            sim: ratio(1000, "e2") / ratio(1000, "b1")
+            agree: 0.03
+        sources: [keen-fuzz-face, fuzz-central, adi-ch8]
+      - title: The guitar's volume sets the fuzz's gain
+        text: >
+          An input that low makes the resistance in front of it matter. On 10 that's only the pickup:
+          {PUR|ohms} of wire and its coil. On {GVOL|knob}, the volume track adds {above("GVOL")|ohms}.
+
+          With the fuzz on 0 it's easy to work out. The first base hardly moves, so the current your strings push
+          through that resistance has to go on through the 100k, and
+
+          = gain to the second emitter ≈ R4 ÷ (pickup wire + track above the wiper)
+
+          which is {R4 / (PUR + above("GVOL"))|times} with the guitar on {GVOL|knob}. (On 10 itself the coil does more to hold the
+          current back than the wire does, so the formula reads too high.) The guitar's knob isn't only dividing the
+          signal: its resistance is one half of the feedback pair that sets the gain.
+
+          With the fuzz on 10 there's little feedback left, and it's a divider again: the track above the wiper against
+          what's below it with the fuzz alongside. For the guitar on 8 that lets through about 5%.
+
+          At your settings, the second collector has {BAT - dc("c2")|volts} of room to rise. Divide by the gain and
+          a steady 1 kHz note stays clean up to about {(BAT - dc("c2")) / ratio(1000, "c2")|volts} at the strings, against
+          {(BAT - dc("c2")) / compared(1000, "c2")|volts} with the guitar on 10. Your strings peak around {input_volts|volts}.
+          So the more fuzz you have on, the further you roll back before the loudest notes come clean.
+
+          Keen adds that a resistance in series makes the pickup look more like a current source and less like a
+          voltage source.
+        checks:
+          - set: { FUZZ: 0, GVOL: 0.8 }
+            claim: R4 / (PUR + above("GVOL"))
+            sim: ratio(1000, "e2")
+            agree: 0.08
+          - set: { FUZZ: 0, GVOL: 0.5 }
+            claim: R4 / (PUR + above("GVOL"))
+            sim: ratio(1000, "e2")
+            agree: 0.08
+          - set: { FUZZ: 1, GVOL: 0.8 }
+            claim: par(below("GVOL"), par((Q1.nf * VT / ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) * Q1.bf), R4)) / (PUR + above("GVOL") + par(below("GVOL"), par((Q1.nf * VT / ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) * Q1.bf), R4)))
+            sim: ratio(1000, "b1")
+            agree: 0.1
+          - set: { FUZZ: 1, GVOL: 0.8 }
+            claim: 0.05
+            sim: ratio(1000, "b1")
+            agree: 0.05
+        sources: [keen-fuzz-face]
+      - title: Where the treble goes
+        text: >
+          The pickup's coil is {PUL|henries}, and with the guitar on 10 it feeds that low input directly. A coil in series with
+          a resistance is a low-pass filter. Its corner, with the fuzz on 10 too, is
+
+          = f = (pickup wire + input resistance) ÷ (2π × L)
+
+          = ({PUR|ohms} + {par((Q1.nf * VT / ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) * Q1.bf), R4)|ohms}) ÷ (2π × {PUL|henries}) = {((PUR + par((Q1.nf * VT / ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) * Q1.bf), R4)) / (2 * pi * PUL))|hz}
+
+          That's low for a guitar, and a lower input resistance pulls it lower still. Add the volume track's resistance
+          to the top line and the corner climbs. At your settings, a 5 kHz overtone reaches the first transistor at
+          {ratio(5000, "b1") / ratio(1000, "b1")|pct} of the strength of a 1 kHz one. With the guitar on 10 it's
+          {compared(5000, "b1") / compared(1000, "b1")|pct}. That's the brightness that comes back as you roll down.
+        checks:
+          - set: { FUZZ: 1, GVOL: 1, C1: 1, C2: 1 }      # big capacitors, to leave the coil's filter on its own
+            claim: 1 / sqrt(2)
+            sim: ratio(((PUR + par((Q1.nf * VT / ((BAT - dc("c1")) / R1 - dc("e2") / FUZZ.track / (Q2.bf + 1)) * Q1.bf), R4)) / (2 * pi * PUL)), "b1") / ratio(20, "b1")
+            agree: 0.03
+        sources: [keen-fuzz-face, fuzz-central]
 
   - id: design
     nav: Design
@@ -229,6 +438,13 @@ steps:
     now: >
       First collector: {dc("c1")|volts}. Second collector: {dc("c2")|volts}. Gain: {ratio(1000, "c2")|times}.
     try: Switch to silicon, then lower R3 until the second collector sits near 4.5 V. That's how silicon builds are biased.
+
+sources:
+  keen-fuzz-face: "R.G. Keen, The Technology of the Fuzz Face (1998), text and schematic (geofex.com/article_folders/fuzzface/fftech.htm)"
+  fuzz-central: "Fuzz Central, Dallas-Arbiter Fuzz Face, germanium PNP schematic: a redrawing, not the maker's own (fuzzcentral.ssguitar.com/fuzzface.php)"
+  mullard-ac128: "Mullard Technical Handbook, Book 1 Part 1 (1974), AC128 data sheet, pages 3 and 5 (worldradiohistory.com)"
+  adi-ch8: "Analog Devices Wiki, Electronics I text, Chapter 8: Transistors, section 8.7.1 (wiki.analog.com)"
+  ge-manual: "General Electric Transistor Manual, 6th edition (1962), pages 69 and 76 (worldradiohistory.com)"
 
 drawing:
   size: [900, 360]
