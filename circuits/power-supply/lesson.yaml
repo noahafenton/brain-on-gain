@@ -86,6 +86,12 @@ steps:
           Many classic amps use a rectifier tube instead, two diodes in one bottle with a heater, like a 5AR4. It drops more
           voltage, more so the harder the amp is played, which softens the attack of loud notes. Players call that
           <b>sag</b>.
+      - title: If you build one
+        text: >
+          While one diode conducts, the other has to hold back B+ and its own end of the winding together:
+          {high("bplus") + high("rb")|volts} here. A 1N4007 is rated for 1000, so a high wall voltage could break it
+          down. Builders fit two in series in place of each one, so they share the voltage. This circuit keeps one of
+          each to stay simple.
 
     deeper:
       - title: What each diode has to hold off
@@ -286,11 +292,16 @@ steps:
           A bleeder is a compromise. A smaller one drains faster but burns power all the time the amp is on: this one
           dissipates V² ÷ R, {when("bplus", 0.49)^2 / RBL|n} W, so it needs a 2 W part to run cool. That steady heat is why
           bleeders eventually fail, usually open, and why you measure rather than trust one.
+
+          Watts aren't the only limit. A resistor also has a highest working voltage, and it depends on the part: Yageo's
+          2 W metal oxide resistors allow 450 V in the normal size and 350 V in the miniature one, and Vishay's 2 W PR02
+          allows 500 V. The bleeder has the whole of B+ across it, {when("bplus", 0.49)|volts} here, so use one rated above that, or two in series to
+          share it.
         checks:
           - claim: when("bplus", 1) * exp(-4 / (RBL * (C1 + C2)))
             sim: when("bplus", 5)
             agree: 0.03
-        sources: [rdh-filtering]
+        sources: [rdh-filtering, yageo-rsf, vishay-pr02]
 
 sources:
   hammond-290: Hammond 290 series power transformers, 290DX listing (650 V centre-tapped at 230 mA)
@@ -298,6 +309,8 @@ sources:
   rdh-transformers: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 5 (transformers and iron-cored inductors)
   rdh-rectification: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 30 (rectification)
   rdh-filtering: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 31 (filtering and hum)
+  yageo-rsf: "Yageo, Leaded Resistors catalogue (2011), RSF series metal oxide film resistors, electrical characteristics (RSF200 and RSF2WS)"
+  vishay-pr02: "Vishay, PR01/PR02/PR03 power metal film leaded resistors data sheet, document 28729 (2025)"
 
 drawing:
   size: [1090, 270]

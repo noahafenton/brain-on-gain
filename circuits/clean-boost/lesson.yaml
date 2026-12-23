@@ -14,7 +14,8 @@ controls:
   R1: { min: 100k, max: 1M, log: true, show: ohms, low: Collector lower, high: Collector higher }
   R2: { min: 10k, max: 100k, log: true, show: ohms, low: Collector higher, high: Collector lower }
   RC: { min: 2.2k, max: 22k, log: true, show: ohms, low: Less boost, high: More boost }
-  RE: { min: 47, max: 2.2k, log: true, show: ohms, low: More boost, high: Less boost }
+  # Not below 150: RE sets the bias too, and smaller ones leave the collector no room to swing.
+  RE: { min: 150, max: 2.2k, log: true, show: ohms, low: More boost, high: Less boost }
   CIN: { min: 4.7n, max: 1u, log: true, show: farads, low: Thinner bass, high: Fuller bass }
   BOOST: { min: 0, max: 1, show: knob, low: "0", high: "10" }
 
@@ -222,6 +223,11 @@ steps:
         text: >
           Roughly, the boost is the collector resistor divided by the emitter resistor: 10k ÷ 390 is about 26.
           That's why this circuit is so dependable. Resistors are accurate and don't drift. Transistors vary a lot.
+      - title: Why not smaller still
+        text: >
+          The emitter resistor also sets how much current the transistor passes at rest. Make it smaller and the
+          collector rests lower: it's at {dc("c")|volts} now. Go far enough and it has no room left to swing down, so
+          the control stops before that.
     engineer:
       - title: Three answers, each closer
         text: >
@@ -259,7 +265,7 @@ steps:
             claim: (par(RC, BOOST.track, AMP) / (RE + VT / (dc("e") / RE * Q1.bf / (Q1.bf + 1))))
             sim: ratio(1000, "c")
             agree: 0.02
-          - set: { RE: 100 }
+          - set: { RE: 150 }
             claim: (par(RC, BOOST.track, AMP) / (RE + VT / (dc("e") / RE * Q1.bf / (Q1.bf + 1))))
             sim: ratio(1000, "c")
             agree: 0.02
@@ -349,7 +355,9 @@ steps:
       eye on where the collector rests: the middle of the battery gives the most room.
     now: >
       Collector at rest: {dc("c")|volts}. Gain: {ratio(1000, "c")|times}. The bass starts dropping around {bass()|hz}.
-    try: Set the emitter resistor to 100 ohms for a big boost, then raise the pickup output and find where it starts to clip.
+    try: >
+      Set the emitter resistor to 150 ohms for a big boost. The collector drops, so raise R1 until it's back near the
+      middle of the battery. Then raise the pickup output and find where it starts to clip.
 
 sources:
   adi-ch8: "Analog Devices Wiki, Electronics I text, Chapter 8: Transistors, sections 8.3.1, 8.4.1 and 8.7.1 (wiki.analog.com)"

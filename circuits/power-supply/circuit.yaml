@@ -33,14 +33,16 @@ parts:
     model: 1N4007
     pins: [ra, bplus]
     name: Rectifier diode (first half)
-    why: Lets current through only when its end of the winding swings above the supply, so it only ever pushes the supply up.
+    why: >
+      Lets current through only when its end of the winding swings above the supply, so it only ever pushes the supply
+      up. In a real amp with a supply this high, fit two in series here: one alone works too close to its 1000 volt limit.
 
   D2:
     kind: diode
     model: 1N4007
     pins: [rb, bplus]
     name: Rectifier diode (second half)
-    why: The same for the other half of the winding, which swings up while the first half swings down. Between them, the supply gets a push 120 times a second.
+    why: The same for the other half of the winding, which swings up while the first half swings down. Between them, the supply gets a push 120 times a second. A real amp wants two in series here as well.
 
   C1:
     kind: capacitor
@@ -60,7 +62,8 @@ parts:
     name: Bleeder resistor
     why: >
       Slowly drains the capacitors once the amp is off, so they don't hold their charge for days. It wastes about
-      a watt while the amp is on, which is why it's a 2 watt part.
+      a watt while the amp is on, which is why it's a 2 watt part. Pick one rated for the voltage as well: some 2 watt
+      resistors stop at 350 volts.
 
   RD:
     kind: resistor
