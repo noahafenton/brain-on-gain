@@ -72,7 +72,7 @@ parts:
     why: >
       Drains the capacitors on its own once the amp is off, whether the tubes are warm or not. Many amps have one;
       the Deluxe Reverb doesn't, so many techs add one. It wastes about a watt while the amp is on, so it's a 2 watt
-      part.
+      part. It needs the voltage rating too: some 2 watt resistors stop at 350 volts.
 
   RDIS:
     kind: resistor

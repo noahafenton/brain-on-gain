@@ -167,6 +167,11 @@ steps:
         text: >
           A bleeder can fail, or come unsoldered, and you can't see that from outside. Treat it as a second line of
           defence: drain and measure anyway.
+      - title: If you fit one
+        text: >
+          Check its voltage rating, not only its watts. With the tubes cold this one has {when("bplus", 0.99)|volts} across
+          it, and some 2 watt resistors are only rated for 350. Use one rated for 500 volts or more, or two in series
+          that share the voltage.
     engineer:
       - title: Its time constant
         text: >
@@ -222,6 +227,23 @@ steps:
             sim: when("bplus", 11)
             agree: 0.05
         sources: [rdh-capacitors, rdh-bleeder]
+      - title: Volts as well as watts
+        text: >
+          A resistor has two limits. Its power rating allows a voltage of
+
+          = V = √(P × R)
+
+          which for 2 W in 220k is {sqrt(2 * 220000)|volts}. But its datasheet also gives a highest working voltage,
+          whatever the resistance, and the lower of the two is the one that counts. For a big resistor on a high supply,
+          that's usually the working voltage. This bleeder has {when("bplus", 0.99)|volts} across it when the plug comes
+          out with the tubes cold. Here are three real 2 W parts:
+        table:
+          head: [2 W resistor, Highest working voltage, This supply's share of it]
+          rows:
+            - ['Vishay PR02', 500 V, '{when("bplus", 0.99) / 500|pct}']
+            - ['Yageo RSF200 (normal size)', 450 V, '{when("bplus", 0.99) / 450|pct}']
+            - ['Yageo RSF2WS (miniature)', 350 V, '{when("bplus", 0.99) / 350|pct}']
+        sources: [yageo-rsf, vishay-pr02]
 
   - id: discharge
     nav: Drain it
@@ -312,9 +334,10 @@ steps:
     engineer:
       - title: Why skin matters
         text: >
-          Your body's resistance from hand to hand is mostly your skin. Dry, it can be 100k or more, letting
-          {avg("b4") / 100000 * 1000|n} mA through at D's voltage: enough to make you jump. Wet, or through a cut, it
-          can be closer to 1k, and {avg("bplus") / 1000 * 1000|n} mA at A: far past what it takes to stop a heart.
+          Dry skin resists current; wet or broken skin resists far less. NIOSH, the US workplace safety institute, puts a dry
+          body at up to 100k, which lets {avg("b4") / 100000 * 1000|n} mA through at D's voltage: enough to make you jump.
+          Wet or broken skin can bring it down to 1k, and then A pushes {avg("bplus") / 1000 * 1000|n} mA: far past what it
+          takes to stop a heart. Don't count on the dry figure: it's the most you can hope for.
 
 
     deeper:
@@ -343,7 +366,8 @@ steps:
 
           So the useful question at each point is how much resistance it takes to keep the current under the 50 mA
           where OSHA's table starts to list death as possible. Any path through you with less resistance than this
-          column is in that range.
+          column is in that range. NIOSH says a dry body may offer as much as 100k, but that wet or broken skin can drop it
+          to 1k, well under every figure here.
         table:
           head: [Point, Voltage, Under 50 mA needs more than]
           rows:
@@ -351,12 +375,15 @@ steps:
             - [B, '{avg("b2")|volts}', '{avg("b2") / 0.05|ohms}']
             - [C, '{avg("b3")|volts}', '{avg("b3") / 0.05|ohms}']
             - [D, '{avg("b4")|volts}', '{avg("b4") / 0.05|ohms}']
-        sources: [osha-3075]
+        sources: [osha-3075, niosh-98-131]
 
 sources:
   rdh-capacitors: "F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 4, section 4, capacitance (pages 135 to 137): the energy stored in a capacitor, and its charge and discharge through a resistor"
   rdh-bleeder: "F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), glossary, page 1398, 'Bleeder resistor'"
   osha-3075: "OSHA, Controlling Electrical Hazards, publication 3075 (2002, revised), page 7, 'Effects of Electric Current in the Human Body', after W. B. Kouwenhoven, 'Human Safety and Electric Shock' (Instrument Society of America, 1968)"
+  niosh-98-131: "NIOSH, Worker Deaths by Electrocution, publication 98-131 (May 1998), Part I, Overview: the body's resistance, dry and wet"
+  yageo-rsf: "Yageo, Leaded Resistors catalogue (2011), RSF series metal oxide film resistors, electrical characteristics (RSF200 and RSF2WS)"
+  vishay-pr02: "Vishay, PR01/PR02/PR03 power metal film leaded resistors data sheet, document 28729 (2025)"
 
 drawing:
   size: [1110, 520]
