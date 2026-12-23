@@ -61,6 +61,13 @@ def test_the_first_stage_is_unbypassed():
     assert node(script, circuit.for_browser(CHAMP)) == pytest.approx(30, rel=.15)
 
 
+def test_the_biggest_filter_capacitor_is_at_the_rectifier():
+    """Fender's 5F1 schematic (K-EE): 16 µF at the rectifier, then 8 µF for the screen and 8 µF for the preamp."""
+    parts = CHAMP["parts"]
+    assert [(parts[c]["pins"][0], parts[c]["value"]) for c in ("CF1", "CF2", "CF3")] == [
+        ("bplus", "16u"), ("b2", "8u"), ("b3", "8u")]
+
+
 def test_the_transformer_is_on_its_8000_ohm_tap():
     """Hammond's 1750C drawing: 255.84 ohms red to brown (5000 ohm tap) plus 73.89 brown to blue gives red to blue."""
     assert CHAMP["parts"]["OT"]["model"] == "1750C"
