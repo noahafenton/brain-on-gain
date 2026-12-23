@@ -198,11 +198,13 @@ parts:
 
   CF1:
     kind: capacitor
-    value: 8u
+    value: 16u
     type: high voltage electrolytic
     pins: [bplus, gnd]
     name: First filter capacitor
-    why: The reservoir, feeding the output transformer and the 6V6's plate. Small, so there's more ripple and more sag than in bigger amps.
+    why: >
+      The reservoir the rectifier tops up 120 times a second, feeding the output transformer and the 6V6's plate. It's
+      twice the size of the other two, because the ripple is biggest here.
 
   RD1:
     kind: resistor
@@ -226,11 +228,13 @@ parts:
     type: 2 W
     pins: [b2, b3]
     name: Dropping resistor (to the preamp)
-    why: Drops the supply again, to about 250 volts, and filters it once more for the 12AX7.
+    why: >
+      Drops the supply again, to about 294 volts here (Fender's layout marks 250, give or take 20%), and, with the
+      next capacitor, filters it once more for the 12AX7.
 
   CF3:
     kind: capacitor
-    value: 16u
+    value: 8u
     type: high voltage electrolytic
     pins: [b3, gnd]
     name: Filter capacitor (preamp)
