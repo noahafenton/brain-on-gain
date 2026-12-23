@@ -1,6 +1,5 @@
-# Module 4, lesson 1. Steps are shown at both depths unless they say `depth: engineer`.
-# `engineer:` sections and `predict:` questions only appear at the Engineer depth. A step with a `scope` shows the
-# voltages over time with a steady tone going in, instead of the curve (see site/lessonkit.js).
+# Module 4, lesson 1. A step with a `scope` shows the voltages over time with a steady tone going in, instead of the
+# curve (see site/lessonkit.js).
 # Anything in {braces} is worked out from the circuit, so it's always true.
 
 id: champ
@@ -101,14 +100,14 @@ steps:
           A class A tube draws much the same current however hard it's played, so the supply hardly sags. Here, with
           the volume on {VOLUME|knob}, it draws {avg("k3") / RK3 * 1000|n} mA, against {dc("k3") / RK3 * 1000|n} mA at
           rest.
-    engineer:
+
+    deeper:
       - title: How much power
         text: >
           The speaker gets {partial("spk", 1) ^ 2 / (2 * SPK)|n} watts of the note itself. A single-ended stage can at
           best turn half its standing power into sound, and real tubes run out of room well before that: the Champ
           is a 5 watt amp.
-
-    deeper:
+        sources: none
       - title: How the transformer makes a small speaker look big
         text: >
           The speaker winding has 1/{1 / OT.speaker.turns|n} of the primary's turns. A transformer steps voltage down by its
@@ -199,25 +198,29 @@ steps:
       The 6V6's cathode sits at {dc("k3")|volts}. The comparison takes away the bypass capacitor: the cathode then
       follows the signal and fights it, and the amp is {change(1000)|dbabs} louder with it in.
     try: Compare with and without the bypass capacitor.
-    predict:
-      ask: >
-        The 6V6's cathode sits at {dc("k3")|volts} above ground, across 470 ohms. How many mA does the tube draw?
-      answer: 1000 * dc("k3") / RK3
-      unit: n
-      check: 1000 * (dc("bplus") - dc("a3")) / OT.primary.ohms
-      agree: 0.1
-      explain: >
-        Ohm's law: {answer|n} mA through the cathode. The plate's share, worked out from the voltage it drops across
-        the transformer's primary ({OT.primary.ohms|ohms}), is {check|n} mA. The rest is the screen's current, which leaves by the
-        cathode too.
-    engineer:
-      - title: Running hot
-        text: >
-          The plate passes about {(dc("bplus") - dc("a3")) / OT.primary.ohms * 1000|n} mA with {dc("a3") - dc("k3")|volts}
-          across the tube: {(dc("a3") - dc("k3")) * (dc("bplus") - dc("a3")) / OT.primary.ohms|n} watts, at or over the 6V6GT's
-          12 watt rating, every moment it's on. Champs are famous for running their 6V6s hard and getting away with it.
 
     deeper:
+      - title: Running hot
+        text: >
+          Everything the tube draws leaves through its cathode resistor, so one voltage reading there gives you its current:
+
+          = I = Vk ÷ RK3
+
+          Most of that is the plate's, about {(dc("bplus") - dc("a3")) / OT.primary.ohms * 1000|n} mA. With
+          {dc("a3") - dc("k3")|volts} across the tube, that makes {(dc("a3") - dc("k3")) * (dc("bplus") - dc("a3")) / OT.primary.ohms|n} watts, at or over the 6V6GT's
+          12 watt rating, every moment it's on. Champs are famous for running their 6V6s hard and getting away with it.
+        question:
+          ask: >
+            At rest, the 6V6's cathode sits at {dc("k3")|volts} above ground, across 470 ohms. How many mA does the tube draw?
+          answer: 1000 * dc("k3") / RK3
+          unit: n
+          check: 1000 * (dc("bplus") - dc("a3")) / OT.primary.ohms
+          agree: 0.1
+          explain: >
+            Ohm's law: {answer|n} mA through the cathode. The plate's share, worked out from the voltage it drops across
+            the transformer's primary ({OT.primary.ohms|ohms}), is {check|n} mA. The rest is the screen's current, which leaves by the
+            cathode too.
+        sources: none
       - title: The load line
         text: >
           Every triode stage is two laws meeting. The plate resistor's law, Ohm's, says the more current flows, the further
@@ -238,8 +241,8 @@ steps:
       - title: Each stage's gain, from the datasheet
         text: >
           A datasheet gives a triode three numbers: µ, how much more a volt on the grid moves the plate than a volt on the
-          plate itself; gm, as above; and rp, its plate resistance. µ = gm × rp. RCA's 12AX7-A sheet gives µ 100, gm
-          1.6 mA per volt and rp 62.5k at 250 V on the plate, −2 V on the grid and 1.2 mA; 1.6 mA per volt × 62.5k is
+          plate itself; gm, how much more current it passes per volt on the grid; and rp, its plate
+          resistance. µ = gm × rp. RCA's 12AX7-A sheet gives µ 100, gm 1.6 mA per volt and rp 62.5k at 250 V on the plate, −2 V on the grid and 1.2 mA; 1.6 mA per volt × 62.5k is
           {1.6e-3 * 62500|n}, as µ = gm × rp says. The model, set to RCA's 250 V and −2 V, gives gm =
           {gm("V1A", 250, -2) * 1000|n} mA per volt, rp = {rp("V1A", 250, -2)|ohms} and {plate("V1A", 250, -2)|ma}:
           the slope is close, and the current {plate("V1A", 250, -2) / 1.2e-3|pct} of RCA's.
@@ -390,14 +393,14 @@ steps:
     now: >
       Taking the feedback out makes it {change(1000)|dbabs} louder.
     try: Compare with and without the feedback, and listen to the bass.
-    engineer:
+
+    deeper:
       - title: Why at the cathode
         text: >
           The second stage amplifies the difference between its grid and its cathode. Feedback that lifts the cathode
-          in step with the grid shrinks that difference, so less comes out. With 1.5k to ground and 22k from the
-          speaker, about {RK2 / (RK2 + RNF)|pct} of the speaker's swing reaches the cathode.
-
-    deeper:
+          in step with the grid shrinks that difference, so less comes out. The 22k from the speaker and the stage's own
+          1.5k to ground are a voltage divider, and they set how much of the speaker's swing gets there.
+        sources: none
       - title: Feedback by the numbers
         text: >
           Negative feedback sends a share β of the output back against the input. If A is the gain from V1b's grid to the

@@ -3,8 +3,8 @@
 # one with a meter.yaml (meter practice in the editor), `href:` links anything else. Stops with none of these are planned, and show as "coming soon".
 # Lessons are numbered within their module, in this order; a lesson.yaml's `number:` must match.
 #
-# Circuit lessons teach what each part does, at two depths: Player (plain words) and Engineer
-# (work it out, then check against the simulator). Analysis lessons are Engineer only.
+# `kind:` is the label on the map: `circuit` lessons take one circuit apart, `analysis` ones ("Concept") teach an
+# idea that every circuit uses. Both are in plain words, with the theory under "Dig deeper".
 
 modules:
   - title: How pedals work

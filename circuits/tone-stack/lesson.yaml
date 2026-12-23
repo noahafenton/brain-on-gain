@@ -1,5 +1,4 @@
-# Module 3, lesson 3. Steps are shown at both depths unless they say `depth: engineer`.
-# `engineer:` sections and `predict:` questions only appear at the Engineer depth.
+# Module 3, lesson 3.
 # Anything in {braces} is worked out from the circuit (see site/lessonkit.js), so it's always true.
 
 id: tone-stack
@@ -41,14 +40,14 @@ steps:
           These are the values in Fender's AB763 Twin Reverb: a 250 pF treble capacitor, 0.1 µF for the bass,
           0.047 µF for the middle, a 100k slope resistor, 250k treble and bass pots and a 10k middle pot. The Deluxe
           Reverb has no middle knob: a fixed 6.8k resistor sits where the pot is.
-    engineer:
+
+    deeper:
       - title: Why it's called a stack
         text: >
           On the schematic the three pots sit one above the other, treble at the top, bass in the middle, middle at
           the bottom, each one's bottom end feeding the next one's top. The order matters: everything that reaches
           the treble pot's bottom has passed through the bass and middle pots below it.
-
-    deeper:
+        sources: none
       - title: One circuit, many amps
         text: >
           Fender, Marshall and Vox amps nearly all use this same network with different values. When David Yeh and Julius
@@ -86,14 +85,14 @@ steps:
         text: >
           A crossfader can't give you more of one side without less of the other. The bass knob below can win some
           of it back, which is the first sign that these knobs don't work alone.
-    engineer:
+
+    deeper:
       - title: A high-pass with the pots
         text: >
           The treble capacitor and the resistance below it form a high-pass filter. With 250k of treble pot under a
           250 pF capacitor, it starts to pass at about 1 ÷ (2π × 250k × 250 pF), roughly
           {1 / (2 * pi * 250e3 * CT)|hz}. Only the highs take this path; the rest comes through the slope resistor.
-
-    deeper:
+        sources: none
       - title: The stack loads the tube, unevenly
         text: >
           The tube stage isn't a perfect voltage source. Looking back into its plate, the stack sees the plate resistor in
@@ -220,29 +219,32 @@ steps:
           The stack hangs right off the tube's plate, with no coupling capacitor in between. Its own capacitors block
           the plate's resting voltage instead, so all three see the full plate voltage across them. Fender rated them for
           hundreds of volts, and so must anyone building or repairing one.
-    predict:
-      ask: >
-        No steady current can flow through the slope resistor, because capacitors block both of its paths to ground.
-        So what steady voltage sits across the mid capacitor, between the slope resistor and the middle pot?
-      answer: dc("a")
-      unit: volts
-      check: dc("s") - dc("m")
-      agree: 0.01
-      explain: >
-        With no current through it, the slope resistor drops nothing, so its far end sits at the plate's
-        {answer|volts}, while the middle pot holds the capacitor's other side at ground. The simulation says
-        {check|volts}. A 63 V pedal capacitor here would fail.
 
     deeper:
+      - title: The steady voltage across the capacitors
+        text: >
+          Two rules are enough to work out the steady voltages in the stack. A capacitor lets no steady current through,
+          and a resistor with no current through it drops no voltage, so both of its ends sit at the same voltage.
+        question:
+          ask: >
+            No steady current can flow through the slope resistor, because capacitors block both of its paths to ground.
+            So what steady voltage sits across the mid capacitor, between the slope resistor and the middle pot?
+          answer: dc("a")
+          unit: volts
+          check: dc("s") - dc("m")
+          agree: 0.01
+          explain: >
+            With no current through it, the slope resistor drops nothing, so its far end sits at the plate's
+            {answer|volts}, while the middle pot holds the capacitor's other side at ground. The simulation says
+            {check|volts}. A 63 V pedal capacitor here would fail: every tone capacitor in a tube
+            amp has to be rated for the plate's voltage, not just the signal.
+        sources: none
       - title: The loss, in decibels
         text: >
           With every knob on 10, the stack passes {ratio(1000) / ratio(1000, "a")|pct} of the plate's signal at 1 kHz, a loss of
           {db(ratio(1000) / ratio(1000, "a"))|db}. On the settings players actually use, it loses more: at the bottom of the
           scoop, on 5, it can be well over 20 dB. A 12AX7 stage gains around 30 to 35 dB, so the stack can throw away most of
           one stage's gain, which is why the amp needs the next one.
-
-          The plate also has the full high-voltage supply on it, so the stack's capacitors sit at {dc("a")|volts} with no signal.
-          Every tone capacitor in a tube amp has to be rated for the plate voltage, not just the signal.
         sources: [yeh-smith, ge-12ax7]
 
 sources:

@@ -169,23 +169,20 @@ LESSONS = sorted(p.parent.name for p in (ROOT / "circuits").glob("*/lesson.yaml"
 
 
 @pytest.mark.parametrize("lesson", LESSONS)
-@pytest.mark.parametrize("depth", ("player", "engineer"))
-def test_every_lesson_step_makes_sound(page, site, lesson, depth):
+def test_every_lesson_step_makes_sound(page, site, lesson):
     errors = []  # a broken drawing or formula shows up here, even when the sound is fine
     page.on("console", lambda m: m.type == "error" and "Failed to load resource" not in m.text and errors.append(m.text))
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("response", lambda r: r.status >= 400 and not r.url.endswith("favicon.ico") and errors.append(f"{r.status} {r.url}"))
     page.goto(site + f"learn.html?lesson={lesson}", wait_until="domcontentloaded")
     page.wait_for_selector("#steps button")
-    if page.locator(f"#depth-{depth}").count():  # Engineer-only lessons have no depth switch
-        page.click(f"#depth-{depth}")
     if page.locator("#player").is_hidden():  # nothing to hear (a power supply): every step shows its scope instead
         for step in page.locator("#steps button").all_inner_texts():
             page.click(f"#steps button:text-is('{step}')")
             assert page.locator("#curve path").count() > 5 and "The voltage over time" in page.inner_text("#curvecap"), step
             assert "{" not in page.inner_text("#panel"), step
         assert not page.locator("text=Open in the editor").count()
-        assert not errors, f"{lesson} ({depth}): {errors[:3]}"
+        assert not errors, f"{lesson}: {errors[:3]}"
         return
     page.click("#play")
     for step in page.locator("#steps button").all_inner_texts():
@@ -193,16 +190,16 @@ def test_every_lesson_step_makes_sound(page, site, lesson, depth):
         hushed = HUSHED.get((lesson, page.get_attribute("#steps [aria-current]", "id").removeprefix("s-")))
         if hushed:
             page.uncheck("#real")
-        hear(page, f"{lesson} ({depth}), {step}", SLOW.get(lesson, 12000), hushed or AUDIBLE)
+        hear(page, f"{lesson}, {step}", SLOW.get(lesson, 12000), hushed or AUDIBLE)
         if page.is_visible("#ab-without"):
             page.click("#ab-without")
             if page.is_checked("#real"):
                 # Real volume plays the quieter version at its true level, which can be 30 dB down (your guitar
                 # straight in, next to a 12AX7's gain): too quiet for this meter. Check it loudness-matched instead.
                 page.click("#real")
-            hear(page, f"{lesson} ({depth}), {step}, compared", SLOW.get(lesson, 12000))
+            hear(page, f"{lesson}, {step}, compared", SLOW.get(lesson, 12000))
             page.click("#ab-with")
-    assert not errors, f"{lesson} ({depth}): {errors[:3]}"
+    assert not errors, f"{lesson}: {errors[:3]}"
 
 
 def test_real_volume_lets_the_tone_stack_go_silent(page, site):
@@ -246,36 +243,66 @@ def test_the_page_does_not_slide_when_it_opens(page, site):
     assert page.evaluate("slid") == []
 
 
-def test_engineer_questions_are_checked_by_the_simulator(page, site):
+def open_question(page, step):
+    page.click(f"#s-{step}")
+    page.locator("details.deeper:has(.predict) summary").click()
+    page.wait_for_selector("#guess")
+
+
+def test_questions_are_checked_by_the_simulator(page, site):
     page.goto(site + "learn.html?lesson=guitar-knobs", wait_until="domcontentloaded")
-    page.click("#depth-engineer")
-    page.click("#s-tone")
+    open_question(page, "tone")
     page.fill("#guess", "6.7 kHz")
     page.click("#answer button")
     assert "Too high" in page.inner_text(".predict")
     page.fill("#guess", "670 Hz")
     page.click("#answer button")
-    reply = page.inner_text(".predict")
+    reply = page.inner_text(".predict")  # still open, though the panel was drawn again
     assert "Right." in reply and "610 Hz" in reply  # the textbook answer, and what the simulated guitar does
+    assert page.evaluate("Progress.read().lessons['guitar-knobs'].answered") == {"tone": True}
+
+
+def test_a_question_leaves_the_circuit_alone_and_the_knobs_leave_the_question_alone(page, site):
+    """The tone question is about the knob on 0. The step opens with it on 5, and that's what its text and sound are about."""
+    page.goto(site + "learn.html?lesson=guitar-knobs", wait_until="domcontentloaded")
+    page.click("#s-tone")
+    knob, now = page.input_value("#c-TONE"), page.inner_text("#now")
+    assert "At 5," in now
+    unmoved = lambda: page.input_value("#c-TONE") == knob and page.inner_text("#now") == now
+    open_question(page, "tone")
+    asked = page.locator(".predict > p").nth(1).inner_text()
+    assert unmoved()
+    page.fill("#guess", "1 Hz")
+    page.click("#answer button")
+    page.click("#reveal")
+    assert "610 Hz" in page.inner_text("#reply") and unmoved()
+    page.fill("#c-TONE", "1000")
+    page.dispatch_event("#c-TONE", "input")
+    assert "At 10," in page.inner_text("#now")
+    page.click("#s-pickup")
+    page.click("#s-tone")
+    assert page.locator(".predict > p").nth(1).inner_text() == asked and "610 Hz" in page.inner_text("#reply")
+    page.locator("details.deeper:has(.predict) summary").click()  # shut it again
+    assert not page.is_visible(".predict") and unmoved()
 
 
 def test_the_answer_box_suggests_an_answer_in_volts(page, site):
     page.goto(site + "learn.html?lesson=power", wait_until="domcontentloaded")
-    page.wait_for_selector("#guess")
+    page.wait_for_selector("#guess", state="attached")
     assert page.get_attribute("#guess", "placeholder") == "e.g. 1.5 V"
 
 
-def test_player_depth_hides_the_maths_and_offers_it(page, site):
+def test_the_maths_is_folded_away_until_you_open_it(page, site):
     page.goto(site + "learn.html?lesson=guitar-knobs", wait_until="domcontentloaded")
-    page.click("#depth-player")
-    assert not page.is_visible(".predict") and not page.is_visible(".box.engineer")
-    page.click("#go-engineer")
-    assert page.is_visible(".predict")
+    page.wait_for_selector("details.deeper")
+    assert not page.is_visible(".predict") and not page.is_visible(".deep-body")
+    assert page.locator("[data-depth]").count() == 0
+    page.locator("details.deeper:has(.predict) summary").click()
+    assert page.is_visible(".predict") and page.is_visible(".sources")
 
 
 def test_course_map_remembers_what_you_finished(page, site):
     page.goto(site + "learn.html?lesson=guitar-knobs", wait_until="domcontentloaded")
-    page.click("#depth-player")
     page.click("#s-design")
     page.goto(site + "course.html", wait_until="domcontentloaded")
     page.wait_for_selector(".stop")
@@ -347,7 +374,6 @@ def test_signing_in_brings_your_progress_with_you(page, site):
     page.route("**/api/progress", progress)
 
     page.goto(site + "learn.html?lesson=guitar-knobs", wait_until="domcontentloaded")
-    page.click("#depth-player")
     page.click("#s-design")  # finishes lesson 1 in this browser
     page.goto(site + "course.html", wait_until="domcontentloaded")
     page.click("#account >> text=Sign in")
@@ -357,7 +383,7 @@ def test_signing_in_brings_your_progress_with_you(page, site):
     page.wait_for_function("document.querySelector('#kept').textContent.includes('with your account')")
     assert page.locator('.stop:has(a[href*="lesson=guitar-knobs"]) .tick.on').count() == 1  # finished in this browser
     assert page.locator('.stop:has(a[href*="lesson=fuzz"]) .tick.on').count() == 1  # finished on another device
-    assert saved and saved[-1]["lessons"]["guitar-knobs"]["player"] and saved[-1]["lessons"]["fuzz"]["player"]
+    assert saved and saved[-1]["lessons"]["guitar-knobs"]["done"] and saved[-1]["lessons"]["fuzz"]["done"]
     assert "code=" not in page.url
 
     page.click("#account >> text=Sign out")
@@ -371,7 +397,6 @@ def test_the_lesson_list_marks_where_you_are_and_takes_you_anywhere(page, site):
     you've finished ticked, and every lesson a click away. Shut, it stays shut."""
     page.set_viewport_size({"width": 1440, "height": 900})
     page.goto(site + "learn.html?lesson=guitar-knobs", wait_until="domcontentloaded")
-    page.click("#depth-player")
     page.click("#s-design")  # finishes lesson 1
     page.goto(site + "learn.html?lesson=power-amp", wait_until="domcontentloaded")
     nav = page.locator("#coursenav")

@@ -5,9 +5,9 @@
 [![Swapping the diodes for LEDs makes the clipped wave taller](docs/site.png)](https://brainongain.com)
 
 Learn how guitar pedals work by hearing real circuits. Turn a part's knob, hear a
-real riff change, and see why. A course of guitar circuits at two depths: Player,
-in plain words, and Engineer, where you work out the numbers and the simulator
-checks them. Written for people who have never seen a schematic.
+real riff change, and see why. A course of guitar circuits in plain words, written for
+people who have never seen a schematic. The formulas and the reasoning are folded away under
+"Dig deeper", with numbers to work out yourself that the simulator checks.
 
 The browser solves the circuit itself, so any part value works. Automated tests
 hold that solver to ngspice, a standard circuit simulator. The original
@@ -175,17 +175,12 @@ Infrastructure changes are applied by hand. The pipeline only checks them.
 
 A lesson is `circuits/<name>/lesson.yaml` beside its `circuit.yaml`, and `learn.html?lesson=<name>`
 runs it. Each step has plain text plus a few instructions: parts to highlight, knobs to offer, what
-to compare against. Steps show at both depths unless marked `depth: engineer`. `engineer:` sections
-and `predict:` questions only appear at the Engineer depth.
+to compare against. Everybody sees every step, so its text (`lead`, `now`, `try`, `after`) has to stand alone in
+plain words. Formulas, theory and questions go in its `deeper:` sections (see Dig deeper below).
 
 Numbers are never typed in. Anything in `{braces}` is worked out from the circuit:
 
     now: At {VOL|knob}, {share("VOL")|pct} of the track is below the wiper.
-    predict:
-      ask: Where should the peak be?
-      answer: 1 / (2*pi*sqrt(PUL*(CABLE + PUC)))   # the textbook formula
-      check: peak()                                # what the simulated circuit does
-      agree: 0.15                                  # the test fails if they differ by more
 
 The formulas can use part names and `sqrt`, `pi`, `par()` (resistors side by side), `share()`,
 `below()` and `above()` (a knob's track), plus measurements of the circuit: `gain(f)` and `ratio(f)`
@@ -210,14 +205,16 @@ lesson reads its plates' average current that way). A resistor set to 1G or more
 Settings can also swap a part's model, like `Q1.model: silicon-npn`, and a control with
 `choices:` gives buttons that set several things at once (the fuzz lesson's germanium/silicon switch).
 
-A lesson can use another lesson's circuit with `circuit: <name>`, and `engineer_only: true` makes
-it an analysis lesson with no Player depth (lesson 2 does both).
+Quote a label YAML would read as something else: `["Off", { SBR: 1 }]`, or the loader refuses it.
+
+A lesson can use another lesson's circuit with `circuit: <name>` (lesson 2 does).
 
 ### Dig deeper
 
-A step can also carry `deeper:` sections: the datasheet-level layer, folded away under "Dig deeper" at both depths,
-for anyone who wants the physics and the reasoning the original designers worked from. Each one names where it comes
-from (`sources:`, keys into the lesson's own `sources:` list), and can state a table and textbook figures that the
+A step can also carry `deeper:` sections, folded away under "Dig deeper", for anyone who wants the formulas, the
+physics and the reasoning the original designers worked from. Put the simplest first. Each one names where it comes
+from (`sources:`, keys into the lesson's own `sources:` list). One that explains something in our own words and cites
+nothing says `sources: none`, and the page says so too. A section can state a table and textbook figures that the
 tests hold to the simulated circuit:
 
     deeper:
@@ -233,6 +230,24 @@ tests hold to the simulated circuit:
             agree: 0.02                                           # or the test fails
             set: { RNF: 1G }                                      # optional: a setting of its own
         sources: [rca-12ax7, rdh]
+
+One section in a step can end with a question. The learner types an answer, the page marks it, and then it shows what
+the simulated circuit does:
+
+      - title: Why there's a peak
+        text: The coil and the cable's capacitance trade energy back and forth, like a weight on a spring.
+        question:
+          ask: With {CABLE|farads} of cable, where should the peak be?
+          answer: 1 / (2*pi*sqrt(PUL*(CABLE + PUC)))   # the textbook formula
+          unit: hz
+          check: peak()                                # what the simulated circuit does
+          agree: 0.15                                  # the test fails if they differ by more
+          explain: The formula gives {answer|hz}. The simulated guitar peaks at {check|hz}.
+          set: { TONE: 1 }                             # optional: a setting of its own
+        sources: none
+
+A question is always about the step as it opens, plus its own `set:`, wherever the learner's knobs are: that's the
+setting the tests check it at. So it never moves a knob, and its text has to say which setting it means.
 
 Their formulas can also read a part's model: `D1.is` and `D1.n` (the fitted diode, swaps included), `U1.bandwidth_hz`,
 `U1.slew_v_per_us`, `V1A.mu`, `OT.speaker.turns`; and a tube's own law: `plate("V1A", vpk, vgk)` (a pentode adds its

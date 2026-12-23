@@ -1,5 +1,4 @@
-# Module 3, lesson 1. Steps are shown at both depths unless they say `depth: engineer`.
-# `engineer:` sections and `predict:` questions only appear at the Engineer depth.
+# Module 3, lesson 1.
 # This circuit runs from the wall, so there's nothing to hear: each step shows a scope instead, the
 # voltage at some points over time from the moment it's switched on (`scope:`, see site/lessonkit.js).
 # Anything in {braces} is worked out from the circuit, so it's always true.
@@ -37,17 +36,9 @@ steps:
         text: >
           The wall's 120 volts is its RMS value, the steady voltage that would heat a heater just as much. The wave itself
           peaks at 1.41 times that, {high("line")|volts}. Every voltage on a transformer's label is RMS too.
-    engineer:
-      - title: Turns ratio
-        text: >
-          A transformer's voltages are in the ratio of its turns. With nothing connected, each half of this one's
-          secondary gives 356 volts from a 120 volt wall, so it has {PT.high1.turns|n} times the primary's turns. Working,
-          it gives less, because the current the diodes pull in short bursts drops voltage in the windings' own
-          resistance: here each half swings to {high("ra") / high("line")|n} times the wall's peak. That's why Hammond
-          rates it at 325 volts a side, {325 / 120|n} times the wall: the label is for a transformer hard at work.
 
     deeper:
-      - title: RMS, peak and the transformer's label
+      - title: RMS and peak
         text: >
           A wave that swings to a peak V spends most of its time below it. What heats a resistor is the average of the
           voltage squared, and for a sine wave the average of sin² is exactly one half. So the steady voltage that heats
@@ -56,16 +47,25 @@ steps:
           = V RMS = V peak ÷ √2
 
           The wall here peaks at {high("line")|volts}, and {high("line")|volts} ÷ √2 is {high("line") / sqrt(2)|volts}.
-
-          Hammond's label for this transformer, a 290DX, says 650 V centre-tapped at 230 mA: RMS, and at full load. Off
-          load it gives more: Hammond's drawing says 356.1 V each side of the centre tap. So each half has 356.1 ÷ 120,
-          {PT.high1.turns|n} times the primary's turns, and with nothing drawn it would peak at 120 × √2 × {PT.high1.turns|n}, {120 * sqrt(2) * PT.high1.turns|volts}. Loaded the
-          way this step loads it, it reaches {high("ra")|volts}. The difference is the transformer's <b>regulation</b>,
-          and it's where sag starts.
         checks:
           - claim: WALL
             sim: high("line") / sqrt(2)
             agree: 0.01
+        sources: [rdh-transformers]
+      - title: The turns ratio, and the transformer's label
+        text: >
+          A transformer's voltages are in the ratio of its turns. Hammond's drawing for this one, a 290DX, says that with
+          nothing connected each side of the centre tap gives 356.1 V from a 120 V wall. So each half has 356.1 ÷ 120,
+          {PT.high1.turns|n} times the primary's turns.
+
+          The label says less: 650 V centre-tapped at 230 mA, which is 325 V a side, {325 / 120|n} times the wall. That's
+          RMS too, and it's for a transformer hard at work. Working, it gives less because the current the diodes pull in
+          short bursts drops voltage in the windings' own resistance.
+
+          With nothing drawn, it would peak at 120 × √2 × {PT.high1.turns|n}, {120 * sqrt(2) * PT.high1.turns|volts}.
+          Loaded the way this step loads it, it reaches {high("ra")|volts}, {high("ra") / high("line")|n} times the
+          wall's peak. The difference is the transformer's <b>regulation</b>, and it's where sag starts.
+        checks:
           - set: { POWER: 1e9, PREAMP: 1e9, RBL: 1e12, C1: 1e-9, C2: 1e-9 }
             claim: 356.1
             sim: high("ra") / sqrt(2)
@@ -133,15 +133,15 @@ steps:
         text: >
           A huge reservoir capacitor makes the diodes pass enormous pulses of current to fill it at switch-on, which is hard
           on the transformer, the diodes and a rectifier tube. Amp designers pick the size the rectifier can take.
-    engineer:
-      - title: A rule of thumb
+
+    deeper:
+      - title: A rule of thumb for ripple
         text: >
           If the capacitor fed the amp for the whole time between pushes, the ripple would be the current divided by
           (120 × the capacitance): {(avg("bplus") / POWER + avg("pre") / PREAMP + avg("bplus") / RBL) / (120 * C1)|volts}.
           The real ripple, {ripple("bplus")|volts}, is less, because the diodes start refilling it before the gap is over.
           The rule is a worst case, which is the right way round for a designer.
-
-    deeper:
+        sources: none
       - title: Why the diodes work in bursts
         text: >
           A diode only conducts while its end of the winding is above B+. B+ never falls below {low("bplus")|volts}, and
@@ -220,19 +220,27 @@ steps:
         text: >
           Real amps chain several of these, one for the power tubes' screens, one for each preamp stage, so the most sensitive
           first stage gets the smoothest supply. A tech checking for hum measures each one in turn.
-    predict:
-      ask: >
-        Ripple at 120 Hz is smoothed by the dropping resistor and the capacitor after it, by about 2π × 120 × R × C. With the
-        {RD|ohms} resistor and {C2|farads} capacitor, how many times smaller is the ripple on the preamp supply?
-      answer: 2 * pi * 120 * RD * C2
-      unit: n
-      check: ripple("bplus") / ripple("pre")
-      agree: 0.2
-      explain: >
-        2π × 120 × {RD|ohms} × {C2|farads} is {answer|n}. The simulation says {check|n}. It's not exact, because the
-        ripple isn't a pure 120 Hz wave and the preamp draws current too.
 
     deeper:
+      - title: How much the filter shrinks the ripple
+        text: >
+          The dropping resistor and the capacitor after it share the ripple between them. The higher the frequency, the
+          more easily the capacitor passes it to ground, and the smaller its share. When that share is small, the ripple
+          at a frequency f shrinks by about this many times:
+
+          = 2π × f × R × C
+        question:
+          ask: >
+            Ripple at 120 Hz is smoothed by the dropping resistor and the capacitor after it, by about 2π × 120 × R × C. With the
+            {RD|ohms} resistor and {C2|farads} capacitor, how many times smaller is the ripple on the preamp supply?
+          answer: 2 * pi * 120 * RD * C2
+          unit: n
+          check: ripple("bplus") / ripple("pre")
+          agree: 0.2
+          explain: >
+            2π × 120 × {RD|ohms} × {C2|farads} is {answer|n}. The simulation says {check|n}. It's not exact, because the
+            ripple isn't a pure 120 Hz wave and the preamp draws current too.
+        sources: none
       - title: Decoupling, by Ohm's law
         text: >
           The preamp's whole current flows through {RD|ohms}, so it drops a steady voltage there as well as smoothing the
@@ -272,28 +280,31 @@ steps:
           A charge of a few hundred volts across your chest can stop your heart. Before you touch anything inside an amp,
           unplug it, drain the capacitors with a resistor and clip leads, and measure B+ with your meter until it reads
           nothing. The bleeder helps, but bleeders fail open. Then measure again. The safety lesson goes through it step by step.
-    engineer:
-      - title: How long it takes
-        text: >
-          The capacitors drain through the bleeder with a time constant of R × C, here about
-          {RBL * (C1 + C2)|n} seconds. It takes five time constants, about {5 * RBL * (C1 + C2)|n} seconds, to drain below
-          1% of the {when("bplus", 0.49)|volts} it started at. Without a working bleeder it can take hours. Either way, you
-          measure before you touch.
 
     deeper:
-      - title: The energy, and the bleeder's job
+      - title: How long it takes
         text: >
-          A capacitor stores ½ × C × V² of energy. With the amp switched off, the two capacitors hold
-          ½ × ({C1|farads} + {C2|farads}) × {when("bplus", 0.49)|volts}², {0.5 * (C1 + C2) * when("bplus", 0.49)^2|n} joules:
-          enough, delivered at that voltage, to stop a heart.
-
-          The bleeder drains them exponentially. Each time constant, R × C = {RBL * (C1 + C2)|n} s, takes the voltage down
-          to 1/e, about 37%, of where it was:
+          The capacitors drain through the bleeder exponentially. Each time constant, R × C, here about
+          {RBL * (C1 + C2)|n} seconds, takes the voltage down to 1/e, about 37%, of where it was:
 
           = V(t) = V0 × e^(−t ÷ RC)
 
           So 4 seconds after the B+ reading of {when("bplus", 1)|volts} at one second in, it should be
           {when("bplus", 1) * exp(-4 / (RBL * (C1 + C2)))|volts}; the simulation says {when("bplus", 5)|volts}.
+
+          It takes five time constants, about {5 * RBL * (C1 + C2)|n} seconds, to drain below 1% of the
+          {when("bplus", 0.49)|volts} it started at. Without a working bleeder it can take hours. Either way, you measure
+          before you touch.
+        checks:
+          - claim: when("bplus", 1) * exp(-4 / (RBL * (C1 + C2)))
+            sim: when("bplus", 5)
+            agree: 0.03
+        sources: none
+      - title: The energy, and the bleeder's job
+        text: >
+          A capacitor stores ½ × C × V² of energy. With the amp switched off, the two capacitors hold
+          ½ × ({C1|farads} + {C2|farads}) × {when("bplus", 0.49)|volts}², {0.5 * (C1 + C2) * when("bplus", 0.49)^2|n} joules:
+          enough, delivered at that voltage, to stop a heart.
 
           A bleeder is a compromise. A smaller one drains faster but burns power all the time the amp is on: this one
           dissipates V² ÷ R, {when("bplus", 0.49)^2 / RBL|n} W, so it needs a 2 W part to run cool. That steady heat is why
@@ -303,10 +314,6 @@ steps:
           2 W metal oxide resistors allow 450 V in the normal size and 350 V in the miniature one, and Vishay's 2 W PR02
           allows 500 V. The bleeder has the whole of B+ across it, {when("bplus", 0.49)|volts} here, so use one rated above that, or two in series to
           share it.
-        checks:
-          - claim: when("bplus", 1) * exp(-4 / (RBL * (C1 + C2)))
-            sim: when("bplus", 5)
-            agree: 0.03
         sources: [rdh-filtering, yageo-rsf, vishay-pr02]
 
 sources:

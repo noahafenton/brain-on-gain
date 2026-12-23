@@ -1,10 +1,9 @@
-# Lesson 8, an Engineer lesson. Steps with a `tone` send a steady tone (in Hz) through the circuit
+# Lesson 8. Steps with a `tone` send a steady tone (in Hz) through the circuit
 # and show the wave and its harmonics instead of a frequency curve.
 # The switches (RBOT, RS3) are 1 ohm closed and 1 GΩ open.
 # Anything in {braces} is worked out from the circuit (see site/lessonkit.js), so it's always true.
 
 id: harmonics
-engineer_only: true
 number: 8
 title: "Harmonics: what clipping really adds"
 summary: Seeing sound as a spectrum. Odd and even harmonics, hard and soft clipping, and why big chords get muddy.
@@ -36,25 +35,28 @@ steps:
     set: { IN: 0.2, RBOT: 1, RS3: 1 }
     compare: { labels: [Your setting, Driven hard], settings: { IN: 20 } }
     lead: >
-      A guitar string never plays just one pitch. It vibrates at its note and, more faintly, at two, three, four
-      times that, and so on. Those are its <b>harmonics</b>, and their mix is why a guitar doesn't sound like a
-      flute. To see what clipping adds, this lesson sends a <b>pure tone</b> in instead: 200 Hz and nothing else.
+      A guitar string never plays just one pitch. It vibrates at its note and, more faintly, at two, three, four times
+      that, and so on. Those are its <b>harmonics</b>, and their mix is why a guitar doesn't sound like a flute. To see
+      what clipping adds, this lesson sends a <b>pure tone</b> in instead: 200 Hz and nothing else. The picture shows
+      the wave that comes out, and beside it a bar for each harmonic: the taller the bar, the louder the harmonic.
     now: >
-      At {IN|volts} the diodes barely conduct. The wave comes out round, and the strongest new harmonic, the 3rd,
-      is {db(harmonic(3))|db} below the note.
+      With the drive at {IN|volts}, the 3rd harmonic comes out {db(harmonic(3))|dbabs} below the note. When the drive is
+      low, the wave is too small for the diodes to clip, so it comes out round and nearly pure.
     try: Press Play with Pure tone selected, then switch to Driven hard and listen to the same pitch turn buzzy.
-    engineer:
+
+    deeper:
       - title: Reading the spectrum
         text: >
           On the left is the wave that comes out, two cycles of it. On the right is its <b>spectrum</b>: one bar for each
           whole-number multiple of 200 Hz, its height in decibels below the loudest. A pure tone is a single bar.
+        sources: none
       - title: Harmonics are notes
         text: >
           The 2nd harmonic is an octave up. The 3rd is an octave and a fifth, the 4th two octaves, the 5th two octaves
           and a major third. The low ones fit the note like a chord, which is why gentle clipping can sound musical. Higher
           up they start to clash. The 7th and 11th sit between the notes of a scale, and the 9th is a scale note but not
           one of the chord's. From there up is the harsh fizz.
-    deeper:
+        sources: none
       - title: Where a gentle tone's 3rd harmonic comes from
         text: >
           Even at a level where nothing seems to be clipping, the 3rd harmonic is there. A diode's current follows an
@@ -85,6 +87,7 @@ steps:
             sim: harmonic(3)
             agree: 0.06
         sources: [adi-ch8, rdh-6]
+
   - id: square
     nav: Squared off
     title: Clip it hard and the wave turns square
@@ -93,17 +96,20 @@ steps:
     set: { IN: 20, RBOT: 1, RS3: 1 }
     compare: { labels: [Your setting, Gentle], settings: { IN: 0.2 } }
     lead: >
-      Push the tone far past what the diodes allow and they flatten both halves of the wave. At {IN|volts} in, the top
-      and bottom are cut off at about half a volt and the wave is almost a square.
-    now: The wave is flattened at {top()|volts}, and the fundamental, the 200 Hz note itself, comes out at {amp(1)|volts}.
+      Push the tone far past what the diodes allow and they flatten both halves of the wave. With the drive high, the
+      top and bottom are cut off at a bit over half a volt and the wave is almost a square.
+    now: >
+      With {IN|volts} going in, the wave's peak comes out at {top()|volts}, and the <b>fundamental</b>, the 200 Hz note
+      itself, at {amp(1)|volts}.
     try: Sweep the drive up from the bottom and watch the round wave turn square while new bars grow on the right.
-    engineer:
+
+    deeper:
       - title: Where the rest of the voltage goes
         text: >
           Once a diode opens, it holds itself at about half a volt however hard it's pushed. The rest of the input
           ends up across R1, the series resistor, and goes nowhere useful. That's why clipping to ground makes a pedal
           quieter, and why such pedals need a gain stage first and a volume knob after.
-    deeper:
+        sources: none
       - title: Building a square from sines
         text: >
           Fourier's result is that any repeating wave is a sum of sines at whole-number multiples of its pitch, plus a steady
@@ -126,18 +132,18 @@ steps:
             claim: 8 / pi^2
             sim: 1 / (1 + harmonic(2)^2 + harmonic(3)^2 + harmonic(4)^2 + harmonic(5)^2 + harmonic(6)^2 + harmonic(7)^2 + harmonic(8)^2 + harmonic(9)^2 + harmonic(10)^2 + harmonic(11)^2 + harmonic(12)^2 + harmonic(13)^2 + harmonic(14)^2 + harmonic(15)^2 + harmonic(16)^2 + harmonic(17)^2 + harmonic(18)^2 + harmonic(19)^2 + harmonic(20)^2 + harmonic(21)^2 + harmonic(22)^2 + harmonic(23)^2 + harmonic(24)^2 + harmonic(25)^2 + harmonic(26)^2 + harmonic(27)^2 + harmonic(28)^2 + harmonic(29)^2 + harmonic(30)^2 + harmonic(31)^2 + harmonic(32)^2 + harmonic(33)^2 + harmonic(34)^2 + harmonic(35)^2 + harmonic(36)^2 + harmonic(37)^2 + harmonic(38)^2 + harmonic(39)^2 + harmonic(40)^2)
             agree: 0.07
+        question:
+          ask: >
+            With the drive at {IN|volts}, the wave is flattened at {top()|volts}. A square wave's fundamental is 4 ÷ π
+            times its height. How big should the 200 Hz fundamental be?
+          answer: 4 / pi * top()
+          unit: volts
+          check: amp(1)
+          agree: 0.05
+          explain: >
+            4 ÷ π × {top()|volts} is {answer|volts}, and the simulator measures {check|volts}. A square's fundamental is
+            bigger than the square itself: it overshoots the flat top and dips back.
         sources: [rdh-6]
-    predict:
-      ask: >
-        The wave is flattened at {top()|volts}. A square wave's fundamental is 4 ÷ π times its height. How big should the
-        200 Hz fundamental be?
-      answer: 4 / pi * top()
-      unit: volts
-      check: amp(1)
-      agree: 0.05
-      explain: >
-        4 ÷ π × {top()|volts} is {answer|volts}, and the simulator measures {check|volts}. A square's fundamental is
-        bigger than the square itself: it overshoots the flat top and dips back.
 
   - id: odd
     nav: Odd only
@@ -150,29 +156,22 @@ steps:
       Look at which bars grew. The 3rd, 5th, 7th and 9th are there. The 2nd, 4th, 6th and 8th aren't, however hard you
       drive it.
     now: >
-      The 2nd harmonic is {db(harmonic(2))|db} below the note, next to nothing. The 3rd is {db(harmonic(3))|db} and
-      the 5th {db(harmonic(5))|db}.
-    engineer:
-      - title: Why even harmonics cancel
-        text: >
-          Both diodes are the same, so the bottom half of the wave is an exact upside-down copy of the top. Every even
-          harmonic is upside down in one half compared with the other, so the halves cancel it out. Any clipping that
-          treats both halves alike makes only odd harmonics.
-      - title: A square wave's recipe
-        text: >
-          A perfect square is the fundamental plus 1/3 of the 3rd harmonic, 1/5 of the 5th, 1/7 of the 7th, and so on
-          forever. The high ones barely fade, which is why a square sounds so bright and buzzy.
+      The 2nd harmonic is {db(harmonic(2))|dbabs} below the note, next to nothing. The 3rd is {db(harmonic(3))|dbabs}
+      below it and the 5th {db(harmonic(5))|dbabs}.
+
     deeper:
-      - title: The symmetry rule, and the trace that's left
+      - title: Why the even harmonics cancel, and the trace that's left
         text: >
-          Slide the wave along by half a cycle. If both halves are clipped alike, what you get is the same wave upside down:
+          Both diodes are the same, so the bottom half of the wave is an exact upside-down copy of the top. Slide the
+          wave along by half a cycle and what you get is the same wave upside down:
 
           = v(θ + 180°) = −v(θ)
 
-          Now slide each harmonic by the same amount. Half a cycle of the note is one whole cycle of the 2nd harmonic, two of
-          the 4th, three of the 6th, so even harmonics come back exactly as they were. Odd ones come back upside down. A wave
-          that has to flip can only be made of parts that flip. The Radiotron Designer's Handbook lists this as one of the special
-          cases of the Fourier series: only odd harmonics.
+          Now slide each harmonic by the same amount. Half a cycle of the note is one whole cycle of the 2nd harmonic,
+          two of the 4th, three of the 6th, so even harmonics come back exactly as they were. Odd ones come back upside
+          down. A wave that has to flip can only be made of parts that flip. The Radiotron Designer's Handbook lists
+          this as one of the special cases of the Fourier series: only odd harmonics. Any clipping that treats both
+          halves alike follows it.
 
           The simulated 2nd harmonic isn't quite zero, and that's a real mismatch. The two closed switches put
           {RBOT + RS3|ohms} in the bottom diode's path and none in the top's, so the bottom of the wave goes deeper by
@@ -189,10 +188,27 @@ steps:
             sim: harmonic(2)
             agree: 0.05
         sources: [rdh-6]
+      - title: A square wave's recipe
+        text: >
+          A perfect square is the fundamental plus 1/3 of the 3rd harmonic, 1/5 of the 5th, 1/7 of the 7th, and so on
+          forever. The high ones barely fade, which is why a square sounds so bright and buzzy.
+        question:
+          ask: In a perfect square wave, how big is the 3rd harmonic, as a fraction of the fundamental?
+          answer: 1 / 3
+          unit: pct
+          check: harmonic(3)
+          agree: 0.15
+          explain: >
+            A perfect square's 3rd harmonic is a third of its fundamental, {answer|pct}. With the drive at {IN|volts},
+            the clipped tone's is {check|pct}, and no amount of drive closes the gap: a diode's voltage keeps creeping
+            up as more current flows, about 0.1 V for every tenfold increase, so the "flat" top is really a gentle dome.
+            Real diodes never clip perfectly hard.
+        sources: none
       - title: How the dome trims the top harmonics
         text: >
-          The question's answer says a diode's top is domed. You can work out by how much. With the drive high, nearly
-          all of the input is across R1, so the current is a sine, and the diode's voltage is its logarithm:
+          A diode's voltage keeps creeping up as more current flows, so the clipped wave's top is slightly domed. You
+          can work out by how much. With the drive high, nearly all of the input is across R1, so the current is a sine,
+          and the diode's voltage is its logarithm:
 
           = v(θ) = V<sub>top</sub> + nV<sub>T</sub> × ln(sin θ)
 
@@ -236,16 +252,6 @@ steps:
             sim: harmonic(3)
             agree: 0.03
         sources: [adi-ch8, rdh-6]
-    predict:
-      ask: How big should the 3rd harmonic be, as a fraction of the fundamental?
-      answer: 1 / 3
-      unit: pct
-      check: harmonic(3)
-      agree: 0.15
-      explain: >
-        A perfect square's 3rd harmonic is a third of its fundamental, {answer|pct}. The clipped tone's is {check|pct},
-        and no amount of drive closes the gap: a diode's voltage keeps creeping up as more current flows, about 0.1 V
-        for every tenfold increase, so the "flat" top is really a gentle dome. Real diodes never clip perfectly hard.
 
   - id: even
     nav: Even
@@ -255,20 +261,37 @@ steps:
     set: { IN: 20, RBOT: 1G, RS3: 1 }
     compare: { labels: [Your setting, Even clipping], settings: { RBOT: 1, RS3: 1 } }
     lead: >
-      Now open the bottom switch so only the top of the wave is clipped. The two halves aren't copies any more, and the
-      even harmonics appear, starting with the 2nd, an octave up.
+      Now the bottom switch is open, so only the top of the wave is clipped. The two halves aren't copies any more, and
+      the even harmonics appear, starting with the 2nd, an octave up.
     now: >
-      The 2nd harmonic is {db(harmonic(2))|db} below the note, and the 4th {db(harmonic(4))|db}.
+      The 2nd harmonic is {db(harmonic(2))|dbabs} below the note, and the 4th {db(harmonic(4))|dbabs}.
     try: >
       Try Uneven, the common mod of two diodes one way and one the other. Then lower the drive: uneven clipping adds
       the most even harmonics when only one side is clipping.
-    engineer:
+
+    deeper:
+      - title: How strong the octave gets
+        text: >
+          Drive it hard and the clipped side is almost nothing next to the side left alone, so what's left is close to
+          half of a sine wave. Apart from the note itself, the biggest part of that shape is its 2nd harmonic.
+        question:
+          ask: >
+            With Clipping on One side and the drive at {IN|volts}, the top is flattened at a bit over half a volt and
+            the bottom is left alone, so the wave is close to a sine with its top half cut off. That shape's 2nd
+            harmonic is 4 ÷ (3π) of its fundamental. What fraction is that?
+          answer: 4 / (3 * pi)
+          unit: pct
+          check: harmonic(2)
+          agree: 0.05
+          explain: >
+            4 ÷ (3π) is {answer|pct}. The simulator gives {check|pct}: a strong extra note, an octave up.
+        sources: none
       - title: Tubes and transistors
         text: >
           A single transistor or tube stage is uneven by nature: it can swing further one way than the other before it runs out
           of room. That's part of why amps and simple fuzzes have a 2nd harmonic in them, and why players describe it as
           warm. A Tube Screamer's matched diodes don't.
-    deeper:
+        sources: none
       - title: The recipe for half a wave
         text: >
           Clip one side of a big sine almost to nothing and what's left is what a half-wave rectifier makes. The Radiotron
@@ -304,16 +327,6 @@ steps:
             sim: top()
             agree: 0.05
         sources: [rdh-6]
-    predict:
-      ask: >
-        With the top flattened at about half a volt and a {IN|volts} bottom left alone, the wave is close to a sine with
-        its top half cut off. That shape's 2nd harmonic is 4 ÷ (3π) of its fundamental. What fraction is that?
-      answer: 4 / (3 * pi)
-      unit: pct
-      check: harmonic(2)
-      agree: 0.05
-      explain: >
-        4 ÷ (3π) is {answer|pct}. The simulator gives {check|pct}: very nearly a whole octave's worth of extra note.
 
   - id: hard
     nav: Soft or hard
@@ -325,18 +338,32 @@ steps:
     lead: >
       Clipping has no on switch. A diode starts to conduct gradually, so a wave pushed just past it gets its tops
       rounded, not chopped. Push harder and the corners get sharper.
-    now: At {IN|volts} in, the 3rd harmonic is {db(harmonic(3))|db} below the note and the 7th {db(harmonic(7))|db}.
+    now: At {IN|volts} in, the 3rd harmonic is {db(harmonic(3))|dbabs} below the note and the 7th {db(harmonic(7))|dbabs}.
     try: >
       Sweep the drive slowly and watch the high harmonics: they stay small until the wave's corners get sharp. Then try
       germanium diodes, which turn on more gently, and red LEDs, which wait until well over a volt.
-    engineer:
+
+    deeper:
       - title: Soft and hard clipping
         text: >
-          Rounded corners make mostly low harmonics, the 3rd and a little 5th, and that sounds smooth. Sharp corners make
-          harmonics that fade only as 1/n, all the way up into the fizz. That's the real difference between "soft" and
-          "hard" clipping, and why the Tube Screamer clips inside its op amp's feedback, where the diodes act gently, while a
-          RAT clips straight to ground.
-    deeper:
+          Rounded corners make mostly low harmonics, the 3rd and a little 5th, and that sounds smooth. Sharp corners
+          make harmonics that fade slowly, each one 1 ÷ its number, all the way up into the fizz. That's the real
+          difference between "soft" and "hard" clipping, and why the Tube Screamer clips inside its op amp's feedback,
+          where the diodes act gently, while a RAT clips straight to ground.
+        question:
+          set: { IN: 30 }
+          ask: >
+            With the drive all the way up, at {IN|volts}, the wave is close to square. How big is a perfect square's 5th
+            harmonic, as a fraction of its fundamental?
+          answer: 1 / 5
+          unit: pct
+          check: harmonic(5)
+          agree: 0.2
+          explain: >
+            A perfect square's is a fifth, {answer|pct}. The clipped tone has {check|pct}. The shortfall is bigger than
+            the 3rd harmonic's: the diodes' gently domed tops take the most off the highest harmonics, and that's
+            exactly what makes clipping sound softer.
+        sources: none
       - title: Total harmonic distortion, and what it misses
         text: >
           Data sheets sum distortion up in one figure. The Radiotron Designer's Handbook defines <b>total harmonic
@@ -383,17 +410,6 @@ steps:
             sim: sqrt((harmonic(2)^2 + harmonic(3)^2 + harmonic(4)^2 + harmonic(5)^2 + harmonic(6)^2 + harmonic(7)^2 + harmonic(8)^2 + harmonic(9)^2 + harmonic(10)^2 + harmonic(11)^2 + harmonic(12)^2 + harmonic(13)^2) / (1 + harmonic(2)^2 + harmonic(3)^2 + harmonic(4)^2 + harmonic(5)^2 + harmonic(6)^2 + harmonic(7)^2 + harmonic(8)^2 + harmonic(9)^2 + harmonic(10)^2 + harmonic(11)^2 + harmonic(12)^2 + harmonic(13)^2))
             agree: 0.15
         sources: [rdh-14]
-    predict:
-      set: { IN: 30 }
-      ask: At {IN|volts} the wave is close to square. How big is a square's 5th harmonic, as a fraction of its fundamental?
-      answer: 1 / 5
-      unit: pct
-      check: harmonic(5)
-      agree: 0.2
-      explain: >
-        A perfect square's is a fifth, {answer|pct}. The clipped tone has {check|pct}. The shortfall is bigger than it was
-        for the 3rd harmonic: the diodes' gently domed tops take the most off the highest harmonics, and that's exactly
-        what makes clipping sound softer.
 
   - id: chords
     nav: Chords
@@ -412,22 +428,33 @@ steps:
     try: >
       Press Play with The two notes selected, then switch to Gentle: the hard version has a low note nobody played. Then
       try One side and watch the 100 Hz bar jump.
-    engineer:
+
+    deeper:
       - title: Where the low note comes from
         text: >
-          With matched diodes, only odd combinations survive, the same rule as before: 2 × 200 − 300 lands on 100 Hz.
-          Clip one side harder than the other and the plain difference, 300 − 200, joins it, so the low note gets much
-          louder. Either way it's an octave below the 200 Hz root.
-      - title: Power chords
+          With matched diodes, only odd combinations survive, the same rule as before: twice the lower note minus the
+          upper one. Clip one side harder than the other and the plain difference, the upper note minus the lower, joins
+          it. For these two notes both sums land on the same pitch, so the low note gets much louder.
+        question:
+          ask: >
+            Clip 200 Hz and 300 Hz together and a low note comes out at the gap between the two. What pitch is it?
+          answer: 300 - 200
+          unit: hz
+          check: undertone()
+          agree: 0.01
+          explain: >
+            300 − 200 = {answer|hz}. The simulator finds the lowest pitch coming out at {check|hz}, an octave below the
+            chord's 200 Hz root. With matched diodes it gets there as 2 × 200 − 300, which is the same pitch.
+        sources: none
+      - title: Why power chords work and thirds don't
         text: >
           For a fifth, every new pitch lands on a multiple of 100 Hz: harmonics of a note an octave below the chord's root.
           The extra notes fit, which is why a distorted power chord sounds huge rather than messy.
-      - title: Thirds
-        text: >
+
           A major third on a guitar is about 200 Hz and 252 Hz. Its sums and differences land at 52 Hz, 148 Hz and so on,
           notes that aren't in the chord and don't quite fit any scale. They beat against each other, and that's the mud.
           It's why heavy players leave the third out.
-    deeper:
+        sources: none
       - title: The arithmetic of two notes
         text: >
           Any bend in a circuit can be written as a straight line plus some v², some v³ and so on. Put two notes, a and b, of
@@ -457,7 +484,7 @@ steps:
             sim: level(500) / level(400)
             agree: 0.05
         sources: [rdh-14]
-      - title: Why a fifth survives and a third doesn't
+      - title: Simple ratios, and how the frets miss them
         text: >
           If two notes are in a simple ratio, p to q, every sum and difference is a whole-number multiple of one low pitch: the
           lower note divided by q. For a fifth, 3:2, that's an octave below the root. For a major third, 5:4, it's two octaves below, so
@@ -479,15 +506,6 @@ steps:
             sim: undertone()
             agree: 0.01
         sources: [rdh-14, rdh-20]
-    predict:
-      ask: Clipping makes a difference tone at the gap between the two notes. What pitch is it?
-      answer: 300 - 200
-      unit: hz
-      check: undertone()
-      agree: 0.01
-      explain: >
-        300 − 200 = {answer|hz}. The simulator finds the lowest pitch coming out at {check|hz}, an octave below the
-        chord's root.
 
   - id: design
     nav: Design
@@ -499,8 +517,8 @@ steps:
       Every distortion pedal is choosing these: how hard to clip, whether both sides match, and how sharply the diodes
       turn on.
     now: >
-      The 2nd harmonic is {db(harmonic(2))|db} below the note, the 3rd {db(harmonic(3))|db}, and the 7th
-      {db(harmonic(7))|db}.
+      The 2nd harmonic is {db(harmonic(2))|dbabs} below the note, the 3rd {db(harmonic(3))|dbabs}, and the 7th
+      {db(harmonic(7))|dbabs}.
     try: Make the warmest sound you can with the most 2nd harmonic and the least 7th. Then switch to the riffs and listen.
 
 sources:

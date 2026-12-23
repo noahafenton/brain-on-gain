@@ -6,7 +6,7 @@ import subprocess
 
 import pytest
 
-from engine import circuit, lesson
+from engine import circuit, deeper, lesson
 from engine.sim import CIRCUITS, ROOT
 
 LESSONS = sorted(p.parent.name for p in CIRCUITS.glob("*/lesson.yaml"))
@@ -51,6 +51,75 @@ def test_dig_deeper_needs_its_sources():
     data["steps"][0]["deeper"][0]["sources"] = ["nowhere"]
     with pytest.raises(circuit.CircuitError, match="nowhere"):
         lesson.check(data, doc)
+
+
+def test_every_question_and_check_is_still_there():
+    """A question or a check lost in a rewrite would pass every other test here. If you meant to drop one, change these."""
+    steps = [step for name in LESSONS for step in lesson.load(name)[0]["steps"]]
+    sections = [d for step in steps for d in step.get("deeper") or []]
+    assert sum("question" in d for d in sections) >= 58
+    assert sum(len(d.get("checks") or []) for d in sections) >= 207
+
+
+def refused(change, match, name="guitar-knobs"):
+    data, doc = lesson.load(name)
+    change(data)
+    with pytest.raises(circuit.CircuitError, match=match):
+        lesson.check(data, doc)
+
+
+@pytest.mark.parametrize("key", ("depth", "engineer", "predict"))
+def test_a_step_from_when_there_were_two_depths_is_refused(key):
+    refused(lambda d: d["steps"][0].update({key: "engineer"}), f"step pickup: {key} is gone")
+    refused(lambda d: d.update(engineer_only=True), "engineer_only is gone")
+
+
+def test_a_section_without_sources_has_to_say_so():
+    sections = lambda d: d["steps"][0]["deeper"]
+    refused(lambda d: sections(d)[0].pop("sources"), "or sources: none")
+    refused(lambda d: sections(d)[0].update(sources="rdh"), "list of keys")
+    data, doc = lesson.load("guitar-knobs")
+    sections(data).append({"title": "Ours", "text": "No source.", "sources": "none"})
+    lesson.check(data, doc)
+
+
+def test_mistakes_in_a_question_are_caught():
+    def asks(d):
+        return next(s for s in d["steps"][0]["deeper"] if "question" in s)
+    refused(lambda d: asks(d)["question"].pop("check"), "needs check")
+    refused(lambda d: asks(d)["question"].update(unit="furlongs"), "unit must be one of")
+    refused(lambda d: asks(d)["question"].update(set={"NOPE": 1}), "NOPE")
+    refused(lambda d: d["steps"][0]["deeper"].append(asks(d)), "only one")
+
+
+def test_a_choice_label_has_to_be_text():
+    """YAML reads a bare On or Off as true or false, and the button said that."""
+    refused(lambda d: d["controls"]["BRILL"]["choices"][0].__setitem__(0, False), "BRILL.*text, not False", "ac15")
+    data, _ = lesson.load("ac15")
+    assert [label for label, _ in data["controls"]["BRILL"]["choices"]] == ["Off", "On"]
+
+
+PROGRESS = """const store = { 'brainongain.progress': process.argv[1] }; global.self = globalThis;
+global.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = v) };
+global.dispatchEvent = () => {}; require('./site/progress.js'); global.fetch = () => Promise.reject(0); require('./site/coursenav.js');
+const P = self.Progress, theirs = JSON.parse(process.argv[2]), stop = (id) => self.CourseNav.status({ lesson: id }, P.read());
+const seen = ['fuzz', 'cable', 'rat', 'power'].map((id) => { const s = stop(id); return [s.done, s.started]; });
+const merged = P.merge(P.read(), theirs); P.finished('rat'); self.CourseNav.ready.catch(() => {});
+process.stdout.write(JSON.stringify({ seen, merged, after: stop('rat').done, kept: JSON.parse(store['brainongain.progress']) }));"""
+
+
+def test_a_lesson_finished_at_either_old_depth_is_still_finished():
+    old = {"depth": "engineer", "lessons": {"fuzz": {"player": True, "answered": {}}, "cable": {"engineer": True, "answered": {"length": True}},
+                                            "rat": {"answered": {"gain": True}}}}
+    account = {"depth": "player", "lessons": {"power": {"engineer": True, "answered": {}}, "repair:fuzz": {"done": True, "answered": {"1": True}}}}
+    done = subprocess.run(["node", "-e", PROGRESS, json.dumps(old), json.dumps(account)], text=True, capture_output=True, check=True, cwd=ROOT)
+    found = json.loads(done.stdout)
+    assert found["seen"] == [[True, True], [True, True], [False, True], [False, False]]
+    merged = found["merged"]["lessons"]
+    assert {k for k, v in merged.items() if v.get("done")} == {"fuzz", "cable", "power", "repair:fuzz"}
+    assert merged["fuzz"]["player"] and merged["power"]["engineer"]  # an older copy of the page still understands it
+    assert merged["cable"]["answered"] == {"length": True} and merged["rat"]["answered"] == {"gain": True}
+    assert found["after"] and found["kept"]["lessons"]["rat"] == {"answered": {"gain": True}, "done": True}
 
 
 @pytest.mark.parametrize("name", LESSONS)
@@ -171,7 +240,7 @@ def test_a_step_with_choices_opens_on_one_of_them():
 
 def test_the_answer_box_has_an_example_for_every_unit():
     done = subprocess.run(["node", "-p", "JSON.stringify(require('./site/lessonkit.js').EXAMPLE)"], text=True, capture_output=True, check=True, cwd=ROOT)
-    assert set(json.loads(done.stdout)) == lesson.UNITS
+    assert set(json.loads(done.stdout)) == deeper.UNITS
 
 
 def test_the_power_lessons_design_step_opens_as_the_circuit_is_drawn():

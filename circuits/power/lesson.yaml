@@ -1,10 +1,9 @@
-# Lesson 10, an Engineer lesson. Steps with a `tone` show the wave and its harmonics.
+# Lesson 10. Steps with a `tone` show the wave and its harmonics.
 # The switches (RINJ, RGTR, RQ) are 1 ohm closed and 1 GΩ open. In "Noise on the power" mode the input stands
 # in for hum on the supply instead of the guitar.
 # Anything in {braces} is worked out from the circuit (see site/lessonkit.js), so it's always true.
 
 id: power
-engineer_only: true
 number: 10
 title: Headroom and power
 summary: 9 V versus 18 V, and what a pedal's power section does before the signal ever arrives.
@@ -40,31 +39,38 @@ steps:
     compare: { labels: [Your setting, Gain on 2], settings: { GAIN: 0.2 } }
     real: true
     lead: >
-      An op amp runs between its two supply rails, here 0 V and the battery. It sits halfway, so the signal can swing both
-      ways, and it can get to within about 1.3 V of either rail. That space is its <b>headroom</b>. Ask for more and the
-      wave's tops get cut off.
+      The op amp is the chip that makes the signal bigger. It can only work between the two sides of its power supply,
+      called the <b>rails</b>: here 0 V and the battery's voltage. It sits halfway, so the signal can swing both ways,
+      and it can get to within about 1.3 V of either rail. That space is its <b>headroom</b>. Ask for more and the
+      wave's tops get cut off, which is called clipping.
     now: >
-      At {gain(1000)|db} of boost, a {input_volts * IN|volts} tone would come out {input_volts * IN * ratio(1000)|volts} high.
-      It only gets to {top()|volts}.
+      At {gain(1000)|db} of boost, a {input_volts * IN|volts} tone needs to swing {input_volts * IN * ratio(1000)|volts}
+      each way. It gets to {top()|volts}. If that's well short, the tops have been cut off.
     try: Turn the Gain down until the wave stops being clipped, then up again. Listen to the riff do the same.
-    engineer:
-      - title: Clean and dirty boosts
-        text: >
-          Headroom is why a clean boost on a 9 V battery isn't always clean. A hot humbucker can peak at a volt or more, and
-          twenty times that is far past what a 9 V op amp can swing. Some players want exactly that clipping; others want
-          more headroom.
-    predict:
-      ask: >
-        After the power section, the op amp's supply is {dc("vcc")|volts}. It rests at half that and can swing to within 1.3 V
-        of either rail. How high can the wave get above its resting point?
-      answer: dc("vcc") / 2 - 1.3
-      unit: volts
-      check: top()
-      agree: 0.03
-      explain: >
-        {dc("vcc")|volts} ÷ 2 − 1.3 V is {answer|volts}, and the simulated wave flattens at {check|volts}.
 
     deeper:
+      - title: Why a clean boost isn't always clean
+        text: >
+          The op amp rests halfway up its supply and stops about 1.3 V short of either rail. So the room it has each way
+          is
+
+          = headroom = supply ÷ 2 − 1.3 V
+
+          That's why a clean boost on a 9 V battery isn't always clean. A hot humbucker can peak at a volt or more, and
+          twenty times that is far past what a 9 V op amp can swing. Some players want exactly that clipping; others
+          want more headroom.
+        question:
+          ask: >
+            From a {BAT|volts} battery, {dc("vcc")|volts} is left for the op amp once the pedal's power section has
+            taken its share. It rests at half that and can swing to within 1.3 V of either rail. With the Gain all the
+            way up, how high can the wave get above its resting point?
+          answer: dc("vcc") / 2 - 1.3
+          unit: volts
+          check: top()
+          agree: 0.03
+          explain: >
+            {dc("vcc")|volts} ÷ 2 − 1.3 V is {answer|volts}, and the simulated wave flattens at {check|volts}.
+        sources: none
       - title: What the datasheet promises about the swing
         text: >
           "Within about 1.3 V of either rail" is a typical figure, not a promise. Nisshinbo's NJM4558 datasheet measures the
@@ -109,27 +115,30 @@ steps:
       Plug in an adapter with the wrong polarity and current tries to flow backwards through everything, which can destroy
       the op amp. Most pedals put a diode in the way. It lets current through the right way only.
     now: The {BAT|volts} supply arrives at the op amp as {dc("vcc")|volts}.
-    engineer:
-      - title: What it costs
-        text: >
-          A silicon diode always takes a little over half a volt to conduct, and that comes straight off the supply, so a
-          little off the headroom. The filter resistor after it takes a little more. Some designs put the diode across the supply instead, where a backwards adapter just
-          shorts through it and nothing is lost the right way round; others use a transistor that drops almost nothing.
-    predict:
-      set: { BAT: 9 }
-      ask: >
-        The diode drops about 0.6 V. The filter resistor after it, {RFP|ohms}, carries everything the pedal draws:
-        {U1.supply_a|ma} for the op amp and about 0.4 mA for the reference divider. What does the op amp get from a 9 V supply?
-      answer: 9 - 0.6 - RFP * (U1.supply_a + 0.0004)
-      unit: volts
-      check: dc("vcc")
-      agree: 0.02
-      explain: >
-        The resistor takes {RFP|ohms} × {U1.supply_a + 0.0004|ma} = {RFP * (U1.supply_a + 0.0004)|volts}, and
-        9 − 0.6 − {RFP * (U1.supply_a + 0.0004)|n} = {answer|volts}. The simulated op amp gets {check|volts}, because the diode
-        really drops {dc("a") - dc("d")|volts}.
 
     deeper:
+      - title: What the diode costs
+        text: >
+          A silicon diode always takes a little over half a volt to conduct, and that comes straight off the supply, so
+          a little off the headroom. The filter resistor after it takes a little more:
+
+          = op amp's supply = battery − diode's drop − resistor × current
+
+          Some designs use a transistor instead of the diode, which drops almost nothing.
+        question:
+          set: { BAT: 9 }
+          ask: >
+            The diode drops about 0.6 V. The filter resistor after it, {RFP|ohms}, carries everything the pedal draws:
+            {U1.supply_a|ma} for the op amp and about 0.4 mA for the reference divider. What does the op amp get from a 9 V supply?
+          answer: 9 - 0.6 - RFP * (U1.supply_a + 0.0004)
+          unit: volts
+          check: dc("vcc")
+          agree: 0.02
+          explain: >
+            The resistor takes {RFP|ohms} × {U1.supply_a + 0.0004|ma} = {RFP * (U1.supply_a + 0.0004)|volts}, and
+            9 − 0.6 − {RFP * (U1.supply_a + 0.0004)|n} = {answer|volts}. The simulated op amp gets {check|volts}, because the diode
+            really drops {dc("a") - dc("d")|volts}.
+        sources: none
       - title: The drop depends on the current
         text: >
           The diode's drop isn't a fixed 0.6 V. It follows the diode law from the Tube Screamer lesson:
@@ -157,7 +166,7 @@ steps:
             sim: dc("vcc")
             agree: 0.005
         sources: [shockley, njm4558]
-      - title: The other way to do it
+      - title: A diode across the supply instead
         text: >
           The RAT puts its protection diode across the supply instead, a 1N4002 after a 47 ohm resistor. The right way round, the
           diode does nothing and costs nothing. The wrong way round, it conducts and holds the pedal's supply to
@@ -184,31 +193,32 @@ steps:
     try: >
       With the Gain all the way up, switch between 18 V and 9 V on the riff. On 18 V the same boost stays clean; on 9 V it
       crunches. Then try a tired battery.
-    engineer:
+
+    deeper:
       - title: More than double
         text: >
           The headroom rule takes 1.3 V off each side, and the diode and filter resistor take about 1 V between them, so those
           fixed losses hurt a 9 V pedal more. Going to 18 V more than doubles the clean swing: about
           {db(((18 - 1) / 2 - 1.3) / ((9 - 1) / 2 - 1.3))|db} more headroom.
+        question:
+          set: { BAT: 18 }
+          ask: >
+            On 18 V, the diode and the filter resistor take about 1 V between them. Where does the op amp's output rest? (It sits
+            halfway up its supply.)
+          answer: (18 - 1) / 2
+          unit: volts
+          check: dc("o")
+          agree: 0.02
+          explain: >
+            (18 − 1) ÷ 2 = {answer|volts}, and the simulated output rests at {check|volts}. Take 1.3 V off for the op amp's limit
+            and it can swing {(18 - 1) / 2 - 1.3|volts} each way, against {(9 - 1) / 2 - 1.3|volts} on 9 V.
+        sources: none
       - title: Not every pedal benefits
         text: >
           A pedal whose sound comes from diodes, like the RAT or the Tube Screamer, clips at the diodes long before the op amp
           runs out, so 18 V changes it far less. It matters most for clean boosts, buffers, and anything meant to stay clean.
           And check the parts: some chips and capacitors are only rated for 9 V.
-    predict:
-      set: { BAT: 18 }
-      ask: >
-        On 18 V, the diode and the filter resistor take about 1 V between them. Where does the op amp's output rest? (It sits
-        halfway up its supply.)
-      answer: (18 - 1) / 2
-      unit: volts
-      check: dc("o")
-      agree: 0.02
-      explain: >
-        (18 − 1) ÷ 2 = {answer|volts}, and the simulated output rests at {check|volts}. Take 1.3 V off for the op amp's limit
-        and it can swing {(18 - 1) / 2 - 1.3|volts} each way, against {(9 - 1) / 2 - 1.3|volts} on 9 V.
-
-    deeper:
+        sources: none
       - title: 18 volts from a 9-volt adapter
         text: >
           Some pedals make their own higher supply with a charge pump: a chip with switches inside and two capacitors outside.
@@ -243,44 +253,32 @@ steps:
     set: { BAT: 9, GAIN: 1, RGTR: 1G, RQ: 1, RINJ: 1, CFP: 100u }
     compare: { labels: [Your setting, A tiny filter capacitor], settings: { CFP: 1u } }
     lead: >
-      A cheap adapter's output isn't steady. It wobbles at 120 Hz, twice the mains frequency in North America, and that hum
-      would ride straight into the signal. The switches now put the input onto the power instead of the guitar, so the curve
-      shows how much of the noise on the power reaches the pedal's output.
+      A cheap adapter's output isn't steady. It wobbles at 120 Hz, twice the mains frequency in North America, and that
+      hum would ride straight into the signal. A small resistor and a big capacitor smooth it out first. The switches
+      now put the input onto the power instead of the guitar, so the curve shows how much of the noise on the power
+      reaches the pedal's output.
     now: >
       At 120 Hz, {ratio(120, "vcc") / ratio(120, "a")|pct} of the wobble on the supply gets past the filter, and the output
       carries it {db(ratio(120) / ratio(120, "a"))|dbabs} quieter than the supply.
     try: Shrink the filter capacitor and watch the hum at the low end of the curve rise. On the riff, the guitar now stands in for the noise.
-    engineer:
+
+    deeper:
       - title: A filter you've met
         text: >
           The resistor and capacitor are the same first-order treble cut as lesson 4, just with nothing but noise to pass. Its
           corner is far below any pitch, so it passes the steady supply and holds back everything that wiggles.
+        sources: none
       - title: A diode is a resistor too
         text: >
-          For small wiggles, a diode carrying a current I acts like a resistance of about 45 mV ÷ I. Here the op
-          amp and the reference divider draw {((dc("d") - dc("vcc")) / RFP)|ma} between them, so the diode adds about
-          {0.045 / ((dc("d") - dc("vcc")) / RFP)|ohms} to the filter's {RFP|ohms}.
-    predict:
-      ask: >
-        The filter is {RFP|ohms} plus the diode's {0.045 / ((dc("d") - dc("vcc")) / RFP)|ohms}, feeding {CFP|farads}. At 120 Hz, what
-        fraction of the wobble gets through? (A first-order filter passes 1 ÷ √(1 + (2π × f × R × C)²).)
-      answer: 1 / sqrt(1 + (2 * pi * 120 * (RFP + 0.045 / ((dc("d") - dc("vcc")) / RFP)) * CFP) ^ 2)
-      unit: pct
-      check: ratio(120, "vcc") / ratio(120, "a")
-      agree: 0.03
-      explain: >
-        {answer|pct}. The simulation lets {check|pct} through. Leave out the diode and you'd say
-        {1 / sqrt(1 + (2 * pi * 120 * RFP * CFP) ^ 2)|pct}: with this much current through it, the diode helps only a little.
-
-    deeper:
-      - title: Where the 45 millivolts comes from
-        text: >
-          Take the diode law and ask how much the voltage changes for a small change in current. The answer is a resistance:
+          For small wiggles, a diode carrying a steady current acts like a resistor. Take the diode law and ask how much
+          the voltage changes for a small change in current:
 
           = r = n × VT ÷ I
 
-          For this diode n is {DP.n|n} and VT is {VT*1000|n} mV, so n × VT is {DP.n*VT*1000|n} mV. At {((dc("d") - dc("vcc")) / RFP)|ma} that makes
-          {DP.n*VT/((dc("d") - dc("vcc")) / RFP)|ohms}, against the filter resistor's {RFP|ohms}. The filter's corner is
+          For this diode n is {DP.n|n} and VT is {VT*1000|n} mV, so n × VT is {DP.n*VT*1000|n} mV: about 45 mV ÷ the
+          current. The op amp and the reference divider draw {((dc("d") - dc("vcc")) / RFP)|ma} between them, so the
+          diode adds {DP.n*VT/((dc("d") - dc("vcc")) / RFP)|ohms} to the filter resistor's {RFP|ohms}. The filter's
+          corner is
 
           = f = 1 ÷ (2π × (RFP + r) × CFP)
 
@@ -289,6 +287,19 @@ steps:
           - claim: 1/sqrt(1+(2*pi*120*(RFP+DP.n*VT/((dc("d") - dc("vcc")) / RFP))*CFP)^2)
             sim: ratio(120, "vcc") / ratio(120, "a")
             agree: 0.02
+        question:
+          ask: >
+            The filter's resistance is {RFP|ohms} plus the diode's {0.045 / ((dc("d") - dc("vcc")) / RFP)|ohms}, feeding
+            {CFP|farads}. At 120 Hz, what fraction of the wobble gets through? (A first-order filter passes 1 ÷ √(1 +
+            (2π × f × R × C)²).)
+          answer: 1 / sqrt(1 + (2 * pi * 120 * (RFP + 0.045 / ((dc("d") - dc("vcc")) / RFP)) * CFP) ^ 2)
+          unit: pct
+          check: ratio(120, "vcc") / ratio(120, "a")
+          agree: 0.03
+          explain: >
+            It comes to {answer|pct}. The simulation lets {check|pct} through. Leave out the diode and you'd say
+            {1 / sqrt(1 + (2 * pi * 120 * RFP * CFP) ^ 2)|pct}: with this much current through it, the diode helps only
+            a little.
         sources: [shockley]
       - title: The diode helps less when the pedal works harder
         text: >
@@ -316,37 +327,59 @@ steps:
     set: { BAT: 9, GAIN: 1, RGTR: 1G, RQ: 1, RINJ: 1, CFP: 100u, CV: 10u }
     compare: { labels: [Your setting, A tiny reference capacitor], settings: { CV: 100n } }
     lead: >
-      The signal rides on the half-supply reference, so any hum that gets onto the reference ends up in the signal. A
-      capacitor on the reference keeps it steadier than the supply itself.
+      Two equal resistors split the supply in half to make the <b>reference</b>, the steady voltage the signal rides on.
+      Any hum that gets onto the reference ends up in the signal. A capacitor on the reference keeps it steadier than
+      the supply itself.
     now: >
       At 120 Hz the reference carries {ratio(120, "vref") / ratio(120, "vcc")|pct} of the supply's wobble, and the output ends
       up {db(ratio(120) / ratio(120, "a"))|dbabs} below the noise on the adapter.
     try: Shrink the reference capacitor and watch the hum come through. This is the part that gets left out of cheap designs.
-    engineer:
+
+    deeper:
       - title: Two filters in a row
         text: >
           The divider halves the supply's wobble, and the capacitor with the divider's two resistors in parallel makes another
           treble cut. The supply filter comes first and this one second, so their effects multiply. At 120 Hz,
           {ratio(120, "vcc") / ratio(120, "a")|pct} of the adapter's wobble gets past the first and
           {ratio(120, "vref") / ratio(120, "vcc")|pct} of that past the second.
-      - title: And then a boost
+        question:
+          ask: >
+            The divider halves the wobble, then {CV|farads} with {RV1|ohms} and {RV2|ohms} in parallel filters it. Well
+            above the corner, a first-order filter passes about 1 ÷ (2π × f × R × C). Of the 120 Hz wobble left on the
+            op amp's supply, what fraction reaches the reference?
+          answer: 0.5 / (2 * pi * 120 * par(RV1, RV2) * CV)
+          unit: pct
+          check: ratio(120, "vref") / ratio(120, "vcc")
+          agree: 0.03
+          explain: >
+            Half of 1 ÷ (2π × 120 × {par(RV1, RV2)|ohms} × {CV|farads}) is {answer|pct}. The simulation gives {check|pct}.
+        sources: none
+      - title: Hum on the reference gets the full boost
         text: >
-          What's left on the reference isn't the end of it. The gain resistor stands on the reference, so the op amp multiplies
-          its hum by Gain ÷ RG, {below("GAIN") / RG|times} here. The hum at the output is the two filters and the boost multiplied together:
+          The reference isn't only a resting place. The gain resistor stands on it too. With a guitar plugged in, the input capacitor
+          holds the op amp's plus input to the guitar, which is quiet, while the foot of {RG|ohms} moves with the reference. To the op amp
+          that's a signal, and it boosts it:
+
+          = hum out = hum on the reference × (Gain ÷ RG)
+
+          On {GAIN|knob} that's {below("GAIN")|ohms} ÷ {RG|ohms}, {below("GAIN")/RG|times}. The simulation says
+          {ratio(120) / ratio(120, "vref")|times}. So every bit of filtering on the reference counts that many times
+          over, and a high-gain pedal needs it most. The hum at the output is the two filters and the boost multiplied
+          together,
           {ratio(120, "vcc") / ratio(120, "a") * ratio(120, "vref") / ratio(120, "vcc") * below("GAIN") / RG|pct} of the
           adapter's.
-    predict:
-      ask: >
-        The divider halves the wobble, then {CV|farads} with {RV1|ohms} and {RV2|ohms} in parallel filters it. Well above the corner,
-        a first-order filter passes about 1 ÷ (2π × f × R × C). What fraction of the supply's 120 Hz wobble reaches the reference?
-      answer: 0.5 / (2 * pi * 120 * par(RV1, RV2) * CV)
-      unit: pct
-      check: ratio(120, "vref") / ratio(120, "vcc")
-      agree: 0.03
-      explain: >
-        Half of 1 ÷ (2π × 120 × {par(RV1, RV2)|ohms} × {CV|farads}) is {answer|pct}. The simulation gives {check|pct}.
 
-    deeper:
+          The op amp does better by itself. Hum on its own power pin is another matter: the NJM4558's datasheet gives a supply
+          rejection of 90 dB, typically. A path that quiet leaves the reference as the main way in. The simulated op amp doesn't
+          include the supply path at all.
+        checks:
+          - claim: below("GAIN") / RG
+            sim: ratio(120) / ratio(120, "vref")
+            agree: 0.02
+          - claim: 1/sqrt(1+(2*pi*120*(RFP+DP.n*VT/((dc("d") - dc("vcc")) / RFP))*CFP)^2) * 0.5/(2*pi*120*par(RV1, RV2)*CV) * below("GAIN")/RG  # both filters, then the boost
+            sim: ratio(120) / ratio(120, "a")
+            agree: 0.03
+        sources: [njm4558]
       - title: Three pedals, three references
         text: >
           The capacitor sees the divider's two resistors side by side, so the corner is 1 ÷ (2π × R × CV), where R is half of one of them. Bigger
@@ -367,29 +400,6 @@ steps:
             sim: ratio(120, "vref") / ratio(120, "vcc")
             agree: 0.02
         sources: [electrosmash-rat, ts808]
-      - title: Hum on the reference gets the full boost
-        text: >
-          The reference isn't only a resting place. The gain resistor stands on it too. With a guitar plugged in, the input capacitor
-          holds the op amp's plus input to the guitar, which is quiet, while the foot of {RG|ohms} moves with the reference. To the op amp
-          that's a signal, and it boosts it:
-
-          = hum out = hum on the reference × (Gain ÷ RG)
-
-          On {GAIN|knob} that's {below("GAIN")|ohms} ÷ {RG|ohms}, {below("GAIN")/RG|times}. The simulation says
-          {ratio(120) / ratio(120, "vref")|times}. So every bit of filtering on the reference counts that many times over, and a
-          high-gain pedal needs it most.
-
-          The op amp does better by itself. Hum on its own power pin is another matter: the NJM4558's datasheet gives a supply
-          rejection of 90 dB, typically. A path that quiet leaves the reference as the main way in. The simulated op amp doesn't
-          include the supply path at all.
-        checks:
-          - claim: below("GAIN") / RG
-            sim: ratio(120) / ratio(120, "vref")
-            agree: 0.02
-          - claim: 1/sqrt(1+(2*pi*120*(RFP+DP.n*VT/((dc("d") - dc("vcc")) / RFP))*CFP)^2) * 0.5/(2*pi*120*par(RV1, RV2)*CV) * below("GAIN")/RG  # both filters, then the boost
-            sim: ratio(120) / ratio(120, "a")
-            agree: 0.03
-        sources: [njm4558]
 
   - id: design
     nav: Design

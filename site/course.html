@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The course · Your Brain on Gain</title>
-<meta name="claude:search" content="Your Brain on Gain course map, in four modules: how pedals work (gain, clipping, and designing your own), bench work (measuring, testing and troubleshooting), amplifiers, and classic amps taken apart one at a time. Player explains in plain words; Engineer adds the maths, checked by a circuit simulator.">
+<meta name="claude:search" content="Your Brain on Gain course map, in four modules: how pedals work (gain, clipping, and designing your own), bench work (measuring, testing and troubleshooting), amplifiers, and classic amps taken apart one at a time. Plain words first, with the theory under Dig deeper, checked by a circuit simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@85..110,400..800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -16,12 +16,8 @@
 <main class="map">
   <section>
     <div class="box intro">
-      <h1>Pick your depth</h1>
-      <p><b>Player</b> explains every part in plain words, with no maths. <b>Engineer</b> covers the same circuits, shows the formulas, asks you to work out the numbers, and lets the simulator check your answer. You can switch at any time, even in the middle of a lesson.</p>
-      <span class="group depth" role="group" aria-label="Depth">
-        <button id="depth-player" data-depth="player">Player</button>
-        <button id="depth-engineer" data-depth="engineer">Engineer</button>
-      </span>
+      <h1>The course</h1>
+      <p>Every lesson is a real circuit you can hear, explained in plain words. Want the formulas and the reasoning behind a part? Open <b>Dig deeper</b> on any step. Some ask you to work out a number yourself, and the simulator checks your answer.</p>
       <p class="small">Want something to play with first? <a href="overdrive.html">Build an overdrive pedal</a> in ten minutes, no electronics knowledge needed.</p>
     </div>
     <div id="path"></div>
@@ -37,29 +33,27 @@
 <script>
 {
   const $ = (id) => document.getElementById(id), P = self.Progress, status = self.CourseNav.status;
-  const KIND = { circuit: "Circuit", analysis: "Analysis", project: "Project", repair: "Repair bench", bench: "Bench skills" };
+  const KIND = { circuit: "Circuit", analysis: "Concept", project: "Project", repair: "Repair bench", bench: "Bench skills" };
   let plan;
-  function stop(l, p, depth) {
-    const s = status(l, p), side = l.kind === "analysis" && depth === "player";
+  function stop(l, p) {
+    const s = status(l, p);
     const go = l.href ? `<a class="go button" href="${l.href}">${s.done ? "Go again" : s.started ? "Carry on" : "Start"}</a>` : `<span class="soon">Coming soon</span>`;
     const deeper = l.deeper ? ` <a class="button" href="${l.deeper.href}">${l.deeper.title}</a>` : "";
-    return `<li class="stop ${l.kind}${l.href ? "" : " later"}${side ? " side" : ""}">
+    return `<li class="stop ${l.kind}${l.href ? "" : " later"}">
       <span class="num">${l.number}</span>
-      <div><p class="kind">${KIND[l.kind] || ""}${l.kind === "analysis" ? " · Engineer" : ""}${side ? " · optional side path" : ""}</p>
+      <div><p class="kind">${KIND[l.kind] || ""}</p>
       <h3>${l.title}</h3><p>${l.summary}</p><p class="actions">${go}${deeper} ${s.ticks}</p></div></li>`;
   }
   function draw() {
-    const p = P.read(), depth = p.depth;
-    for (const d of ["player", "engineer"]) $("depth-" + d).setAttribute("aria-pressed", depth === d);
+    const p = P.read();
     $("path").innerHTML = plan.modules.map((m) => {
       const built = m.lessons.filter((l) => l.lesson || l.repair || l.practice), done = built.filter((l) => status(l, p).done).length;
       const how = built.length ? `${done} of ${built.length} done` : "Coming soon";
       return `<section class="module" aria-labelledby="module-${m.number}">
         <div class="modhead"><p class="kind">Module ${m.number} · ${how}</p><h2 id="module-${m.number}">${m.title}</h2><p>${m.summary}</p></div>
-        <ol class="path">${m.lessons.map((l) => stop(l, p, depth)).join("")}</ol></section>`;
+        <ol class="path">${m.lessons.map((l) => stop(l, p)).join("")}</ol></section>`;
     }).join("");
   }
-  document.addEventListener("click", (e) => { const d = e.target.closest("[data-depth]")?.dataset.depth; if (d) { P.setDepth(d); draw(); } });
   CourseNav.ready.then((c) => { plan = c; draw(); }).catch(() => { $("path").innerHTML = "<p>The course map couldn't load. Reload the page to try again.</p>"; });
   Account.mount($("account"));
   Account.settings().then((c) => { if (!c) $("kept").textContent = "Your progress is saved in this browser only."; });

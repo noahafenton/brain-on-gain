@@ -1,5 +1,4 @@
-# Lesson 9. Steps are shown at both depths unless they say `depth: engineer`.
-# `engineer:` sections and `predict:` questions only appear at the Engineer depth.
+# Lesson 9.
 # The diode switch (RSW) is 1 ohm closed and 1 GΩ open.
 # Anything in {braces} is worked out from the circuit (see site/lessonkit.js), so it's always true.
 
@@ -41,14 +40,14 @@ steps:
         text: >
           From grunge to shoegaze to doom, the RAT turns up everywhere, because it can be a light overdrive, a thick
           distortion or a near-fuzz with one knob. It's the same circuit doing all three.
-    engineer:
+
+    deeper:
       - title: Distortion as three blocks
         text: >
           A gain stage, a clipper and a filter, in that order. Many distortion pedals follow this recipe; they differ in
           how the gain is shaped, how hard the clipping is and where the filter sits. You've met each block separately:
           gain in lesson 3, filters in lesson 4, clipping in lesson 8.
-
-    deeper:
+        sources: none
       - title: What the real pedal has that this one leaves out
         text: >
           This is the RAT's core, not the whole box. ElectroSmash's schematic adds a 1M resistor from the input jack to
@@ -87,26 +86,26 @@ steps:
         text: >
           The parts under the op amp let middle and high notes get far more gain than bass. Too much gain on the low
           strings turns chords into mush, so the RAT simply doesn't give it to them.
-    engineer:
+
+    deeper:
       - title: Two branches to ground
         text: >
           The gain is 1 + R<sub>dist</sub> ÷ Z, where Z is what the minus input sees to ground. Below about
           1 ÷ (2π × {RA|ohms} × {CA|farads}), around 60 Hz, both capacitors block and Z is huge, so the gain falls toward 1.
           Above it the {RA|ohms} branch opens. Above 1 ÷ (2π × {RB|ohms} × {CB|farads}), around 1.5 kHz, the {RB|ohms} branch
           opens as well and Z drops to the two in parallel, so the upper mids get the most, as long as the op amp can keep up.
-    predict:
-      set: { DIST: 0.2 }
-      ask: >
-        With the Distortion knob on {DIST|knob} it adds {below("DIST")|ohms}. Well above both corners, both branches are open,
-        so Z is {RA|ohms} and {RB|ohms} in parallel. How many times does the op amp boost the treble?
-      answer: 1 + below("DIST") / par(RA, RB)
-      unit: times
-      check: ratio(5000, "o")
-      agree: 0.05
-      explain: >
-        1 + {below("DIST")|ohms} ÷ {par(RA, RB)|ohms} is {answer|times}. The simulated op amp boosts 5 kHz by {check|times}.
-
-    deeper:
+        question:
+          set: { DIST: 0.2 }
+          ask: >
+            With the Distortion knob on {DIST|knob} it adds {below("DIST")|ohms}. Well above both corners, both branches are open,
+            so Z is {RA|ohms} and {RB|ohms} in parallel. How many times does the op amp boost the treble?
+          answer: 1 + below("DIST") / par(RA, RB)
+          unit: times
+          check: ratio(5000, "o")
+          agree: 0.05
+          explain: >
+            1 + {below("DIST")|ohms} ÷ {par(RA, RB)|ohms} is {answer|times}. The simulated op amp boosts 5 kHz by {check|times}.
+        sources: none
       - title: The gain at any pitch
         text: >
           Each branch under the op amp is a resistor in series with a capacitor, and the two branches sit side by side. The
@@ -150,43 +149,44 @@ steps:
 
   - id: speed
     nav: Too slow
-    depth: engineer
     title: The LM308 runs out of speed
     parts: [U1, DIST, CF]
     controls: [DIST]
     set: { DIST: 1 }
     compare: { labels: [Full distortion, Halfway], settings: { DIST: 0.5 } }
     lead: >
-      With the knob all the way up, the formula from the last step promises
-      {1 + DIST.track / par(RA, RB)|times}. The curve doesn't get there: above about 500 Hz it bends down. The op amp
-      can't keep up.
+      With the knob all the way up, the parts around the op amp ask it to boost the treble
+      {1 + DIST.track / par(RA, RB)|times}. It can't. The RAT's op amp is a chip called the LM308, and it's a slow one:
+      the higher the pitch, the less boost it has to give. So above about 500 Hz the curve bends down instead of climbing.
+      That smoothing is part of why a RAT on 10 isn't harsher than it is.
     now: >
-      On {DIST|knob}, 500 Hz gets {ratio(500, "o")|times}, 1 kHz gets {ratio(1000, "o")|times} and 5 kHz gets
+      On {DIST|knob}, the op amp boosts 500 Hz {ratio(500, "o")|times}, 1 kHz {ratio(1000, "o")|times} and 5 kHz
       {ratio(5000, "o")|times}.
-    engineer:
-      - title: Gain times bandwidth
+
+    deeper:
+      - title: The op amp's gain budget
         text: >
           An op amp has a fixed budget, its <b>gain-bandwidth product</b>. The RAT's LM308 has about {U1.bandwidth_hz|hz}: it can give
           {U1.bandwidth_hz/1000|times} up to 1 kHz, or {U1.bandwidth_hz/10000|times} up to 10 kHz, but not both. At full distortion the RAT asks for more than the chip can give, so
-          the treble gets less. That smoothing is part of why a RAT on 10 isn't harsher than it is.
-      - title: Slew rate
+          the treble gets less.
+        question:
+          set: { DIST: 1 }
+          ask: >
+            The LM308's gain-bandwidth product is about {U1.bandwidth_hz|hz}. At 5 kHz, what's the most gain it can give?
+          answer: U1.bandwidth_hz / 5000
+          unit: times
+          check: ratio(5000, "o")
+          agree: 0.05
+          explain: >
+            {U1.bandwidth_hz|hz} ÷ 5 kHz = {answer|times}. With the knob on 10, the simulated op amp gives {check|times} at 5 kHz, far
+            short of the {1 + below("DIST") / par(RA, RB)|times} the parts ask for.
+        sources: none
+      - title: Why players argue about the chip
         text: >
-          The 308 is slow in a second way too: its output can only move about 0.3 V per microsecond. When it's clipping, each
-          flip from one rail to the other takes over 20 µs, so the square edges come out sloped. Swap in a faster op amp and
-          a RAT gets noticeably brighter and harsher, which is why players argue about which chip is in theirs.
-    predict:
-      set: { DIST: 1 }
-      ask: >
-        The LM308's gain-bandwidth product is about {U1.bandwidth_hz|hz}. At 5 kHz, what's the most gain it can give?
-      answer: U1.bandwidth_hz / 5000
-      unit: times
-      check: ratio(5000, "o")
-      agree: 0.05
-      explain: >
-        {U1.bandwidth_hz|hz} ÷ 5 kHz = {answer|times}. With the knob on 10, the simulated op amp gives {check|times} at 5 kHz, far
-        short of the {1 + below("DIST") / par(RA, RB)|times} the parts ask for.
-
-    deeper:
+          Swap in a faster op amp and a RAT gets noticeably brighter and harsher, which is why players argue about which
+          chip is in theirs. The 308 is slow in two ways. One is the budget above. The other is its <b>slew rate</b>, the
+          fastest its output can move, which slopes the edges of the clipped wave. The sections below work both out.
+        sources: none
       - title: Thirty picofarads set the speed
         text: >
           Most op amps have a small capacitor inside that slows them down on purpose, so that feedback can't turn them into
@@ -240,9 +240,10 @@ steps:
             sim: ratio(5000, "o")
             agree: 0.02
         sources: [ti-lm308, adi-ch1]
-      - title: The slew rate, off the datasheet's own picture
+      - title: How fast the output can move
         text: >
-          The sheet has no slew rate in its table. It has a picture: a chip with 30 pF asked to jump 10 V. Going down takes about
+          The slew rate is the fastest an op amp's output can move. The sheet has no figure for it in its table.
+          It has a picture: a chip with 30 pF asked to jump 10 V. Going down takes about
           35 µs, {10/35|n} V/µs. Going up is slower, about 9 V in 45 µs, {9/45|n} V/µs. The simulation uses
           {U1.slew_v_per_us|n} V/µs both ways.
 
@@ -254,7 +255,8 @@ steps:
           {U1.slew_v_per_us*1e6/(2*pi*(4.5 - U1.headroom))|hz}. The 4558 in a Tube Screamer, at 1 V/µs, would reach
           {1e6/(2*pi*(4.5 - U1.headroom))|hz}.
 
-          The diodes hide some of this. They only let about 0.6 V through each way, so of the op amp's long
+          When the op amp is clipping, each flip from one limit to the other is held to that speed, so the square edges come
+          out sloped. The diodes hide some of this. They only let about 0.6 V through each way, so of the op amp's long
           {2*(4.5 - U1.headroom)|n} V slope they pass the middle 1.2 V. That part takes {1.2/U1.slew_v_per_us|n} µs, against
           {2*(4.5 - U1.headroom)/U1.slew_v_per_us|n} µs for the whole trip. Take the diodes out and you hear all of it.
         checks:  # the model against the sheet's falling edge
@@ -283,25 +285,25 @@ steps:
         text: >
           The Turbo RAT swaps the diodes for LEDs: louder and more open. The You Dirty Rat uses germanium diodes: softer and
           a bit quieter. Take the diodes out and the op amp clips by itself when it runs out of battery.
-    engineer:
+
+    deeper:
       - title: Clipping twice
         text: >
           At high gain the op amp hits its own limits first, about a volt from each supply rail, and the diodes then clip
           what's left. The resistor before them limits their current, the same divider idea as lesson 8.
-    predict:
-      set: { RSW: 1G }
-      ask: >
-        With the diodes switched out, the op amp clips on its own. It sits at 4.5 V and can swing to within 1 V of either
-        rail, 0 V or 9 V. How high does the flattened wave reach above its middle?
-      answer: 4.5 - 1
-      unit: volts
-      check: top()
-      agree: 0.05
-      explain: >
-        4.5 − 1 = {answer|volts}. The simulated wave tops out at {check|volts}, about six times higher than with silicon diodes,
-        which is why a RAT with its diodes removed is so much louder.
-
-    deeper:
+        question:
+          set: { RSW: 1G }
+          ask: >
+            With the diodes switched out, the op amp clips on its own. It sits at 4.5 V and can swing to within 1 V of either
+            rail, 0 V or 9 V. How high does the flattened wave reach above its middle?
+          answer: 4.5 - 1
+          unit: volts
+          check: top()
+          agree: 0.05
+          explain: >
+            4.5 − 1 = {answer|volts}. The simulated wave tops out at {check|volts}, about six times higher than with silicon diodes,
+            which is why a RAT with its diodes removed is so much louder.
+        sources: none
       - title: Where the flat top comes from
         text: >
           While the op amp is up against its limit, {4.5 - U1.headroom|volts} from the middle, the {RCLIP|ohms} resistor has
@@ -370,32 +372,34 @@ steps:
       treble to ground. Turning it up adds resistance, so it removes more, the opposite of most tone knobs.
     now: On {FILTER|knob}, the filter starts cutting at {corner("k")|hz}.
     try: Sweep the Filter from 0 to 10. Low settings are bright and raspy; high ones are dark and thick.
-    engineer:
-      - title: Lesson 4 again
+
+    deeper:
+      - title: Where the filter starts cutting
         text: >
-          It's a first-order treble cut, 6 dB per octave, with the corner at 1 ÷ (2π × R × C). The knob sweeps R from
-          {RF|ohms} up to {RF + FILTER.track|ohms}, so the corner moves across almost the whole guitar range.
+          It's the first-order treble cut from lesson 4, 6 dB per octave, with the corner at 1 ÷ (2π × R × C). R is the
+          fixed {RF|ohms} plus whatever the knob adds, so turning the knob up moves the corner down, across almost the whole
+          guitar range.
+        question:
+          set: { FILTER: 0.9 }
+          ask: >
+            With the Filter on {FILTER|knob}, its resistance is the fixed {RF|ohms} plus the knob's {below("FILTER")|ohms}, with a {CFILT|farads}
+            capacitor. The output buffer's {RBUF|ohms} sits across the capacitor too, so the resistance the capacitor really sees
+            is that total in parallel with {RBUF|ohms}. Where's the corner?
+          answer: 1 / (2 * pi * par(RF + below("FILTER"), RBUF) * CFILT)
+          unit: hz
+          check: corner("k")
+          agree: 0.05
+          explain: >
+            The formula gives {answer|hz}, and the simulated filter, measured from the diodes to the output, is 3 dB down at
+            {check|hz}. Leave out the buffer and you'd say {1 / (2 * pi * (RF + below("FILTER")) * CFILT)|hz}: even a million
+            ohms matters when the filter's own resistance is tens of thousands.
+        sources: none
       - title: Why it's an audio-taper knob
         text: >
           Like the Distortion knob, this one adds its resistance slowly at first: halfway round it has added only
           {FILTER.track * (10 - 1) / 99|ohms} of its {FILTER.track|ohms}. Pitch works by ratios, so that spreads the change you hear
           along the turn. An evenly wound knob would do most of its darkening in the first quarter of its turn.
-    predict:
-      set: { FILTER: 0.9 }
-      ask: >
-        With the Filter on {FILTER|knob}, its resistance is the fixed {RF|ohms} plus the knob's {below("FILTER")|ohms}, with a {CFILT|farads}
-        capacitor. The output buffer's {RBUF|ohms} sits across the capacitor too, so the resistance the capacitor really sees
-        is that total in parallel with {RBUF|ohms}. Where's the corner?
-      answer: 1 / (2 * pi * par(RF + below("FILTER"), RBUF) * CFILT)
-      unit: hz
-      check: corner("k")
-      agree: 0.05
-      explain: >
-        The formula gives {answer|hz}, and the simulated filter, measured from the diodes to the output, is 3 dB down at
-        {check|hz}. Leave out the buffer and you'd say {1 / (2 * pi * (RF + below("FILTER")) * CFILT)|hz}: even a million
-        ohms matters when the filter's own resistance is tens of thousands.
-
-    deeper:
+        sources: none
       - title: How far the knob reaches
         text: >
           At one end the filter's resistance is just {RF|ohms}, and the corner is {1/(2*pi*par(RF, RBUF)*CFILT)|hz}, above

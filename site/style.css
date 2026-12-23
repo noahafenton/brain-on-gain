@@ -64,10 +64,9 @@ a.button{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px
 a.button.go{background:var(--hot);border-color:var(--hot);color:#33060d;font-weight:700}
 .lessonbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:14px}
 .lessonbar .sub{margin:0}
-.depth button[aria-pressed=true]{background:#fff;border-color:#fff;color:#4a0912}
-.box.engineer{border-left:4px solid #fff}
-.box.predict{border:2px solid var(--hot)}
-.box.hook{background:none;border:2px dashed var(--line)}
+.predict{border:2px solid var(--hot);border-radius:8px;padding:12px 14px;margin:14px 0}
+.predict p:last-child{margin-bottom:0!important}
+.hasq{font-size:13px;font-weight:500;color:var(--soft);border:1px solid var(--line);border-radius:20px;padding:1px 9px;white-space:nowrap}
 .box.deeper{border-left:4px solid var(--hot)}.box.deeper summary{min-height:36px}.box.deeper summary::before{flex:none}
 .deeper .deep-body{margin-top:8px}.deeper .eq{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border-radius:6px;padding:8px 12px;overflow-x:auto}
 .deeper .scroll{overflow-x:auto;margin:6px 0 12px}.deeper table{border-collapse:collapse;font-size:15px;min-width:100%}
@@ -79,7 +78,6 @@ a.button.go{background:var(--hot);border-color:var(--hot);color:#33060d;font-wei
 #circuit{max-height:420px}
 .map{display:block}.map>section{max-width:820px}
 .map h1{font-size:clamp(26px,3vw,34px);margin:0 0 8px;font-weight:800}
-.intro .group{margin:6px 0 10px}
 .small{font-size:15px;color:var(--soft)}.small a,.map a:not(.button){color:var(--hot)}
 .path{list-style:none;padding:0;margin:24px 0;position:relative}
 .path:before{content:"";position:absolute;left:23px;top:10px;bottom:10px;border-left:3px dotted var(--line)}
@@ -87,7 +85,6 @@ a.button.go{background:var(--hot);border-color:var(--hot);color:#33060d;font-wei
 .stop .num{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:20px;background:var(--hot);color:#33060d}
 .stop.analysis .num{background:#fff;color:#4a0912;border-radius:10px}
 .stop.later .num{background:var(--deep);color:var(--soft);border:2px solid var(--line)}
-.stop.side{opacity:.6}
 .stop>div{background:var(--deep);border-radius:8px;padding:12px 16px}
 .stop h3{margin:0 0 4px;font-size:20px}.stop p{margin:0 0 6px}
 .kind{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
@@ -104,7 +101,7 @@ a.button.go{background:var(--hot);border-color:var(--hot);color:#33060d;font-wei
 .hero .lead{font-size:clamp(18px,2vw,21px);color:var(--soft);margin:0 0 22px}
 .splash .actions{display:flex;flex-wrap:wrap;gap:10px;margin:0}
 .demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;padding:clamp(16px,3vw,28px);align-items:start}
-.demo h2,.depths h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:2px 0 10px;font-weight:800}
+.demo h2,.how h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:2px 0 10px;font-weight:800}
 .demo figure{background:var(--bg);margin:0 0 12px}
 .demo #player{margin:14px 0 6px}
 .demo #curve{height:auto}
@@ -114,7 +111,7 @@ a.button.go{background:var(--hot);border-color:var(--hot);color:#33060d;font-wei
 .ideas h2{font-size:21px;line-height:1.2;margin:0 0 8px}
 .ideas p{margin:0 0 10px}.ideas p:last-child{margin-top:auto}
 .splash main a:not(.button){color:var(--hot)}
-.depths{padding:clamp(16px,3vw,28px);margin-bottom:28px}
+.how{padding:clamp(16px,3vw,28px);margin-bottom:28px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 28px}
 .two .tag{margin:0}.two p{margin:0 0 10px}
 @media(max-width:860px){.demo{grid-template-columns:minmax(0,1fr)}.demo #player{position:static;background:none;padding:0}}
