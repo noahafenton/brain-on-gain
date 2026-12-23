@@ -3,7 +3,8 @@
 # Faults (site/faults.js): open, short, value (the wrong value fitted), low (a tired battery).
 # `shows:` is what the meter reads with the fault (DC volts at a pin), and `signal:` how big the
 # guitar's signal is there (times, at 1 kHz). tests/test_repair.py holds both to the simulator,
-# so what the explanation says is what the learner measures.
+# so what the explanation says is what the learner measures. `deeper:` sections (README, "Dig
+# deeper") show once the fault is fixed.
 title: Fix the clean boost
 noun: boost                     # what's on the bench: "Boost 2 of 6", "Next boost"
 summary: >
@@ -35,6 +36,48 @@ faults:
       divider puts the base lower, the transistor barely turns on, and there's far less room for
       the signal to swing. Every reading in the pedal shifts, so the first thing a tech measures
       is the supply. It saves chasing a dozen readings that are only wrong because the power is.
+    deeper:
+      - title: Why 5 volts is worse than it sounds
+        text: >
+          The battery lost less than half its voltage, but the transistor lost nearly all its current. The divider gives
+          the base a fixed share of the battery, which fell from {(BAT * R2 / (R1 + R2))|volts} to {broken.BAT * R2 / (R1 + R2)|volts}.
+          The transistor needs about {dc("b") - dc("e")|volts} from base to emitter to run at its usual {((BAT - dc("c")) / RC)|ma}, and there
+          wasn't that much to give. What it does carry falls tenfold for every {VT * ln(10) * 1000|n} mV it goes short,
+          so it was left with {((broken.BAT - broken.dc("c")) / RC) * 1e6|n} µA.
+
+          The boost goes with the current. The emitter adds a resistance of its own, r<sub>e</sub> = V<sub>T</sub> ÷ I<sub>C</sub>,
+          and the gain is the collector's load over everything in the emitter:
+
+          = gain = R<sub>L</sub> ÷ (R<sub>E</sub> + V<sub>T</sub> ÷ I<sub>C</sub>)
+
+          At {VT / ((broken.BAT - broken.dc("c")) / RC)|ohms}, r<sub>e</sub> swamps R<sub>E</sub>, and the gain comes to {par(RC, BOOST.track, AMP) / (RE + VT / ((broken.BAT - broken.dc("c")) / RC))|n}×.
+          The simulator says {broken.ratio(1000, "c")|n}×, where a working one manages {ratio(1000, "c")|n}×: the boost had turned
+          into a volume cut.
+        checks:
+          - claim: broken.BAT * R2 / (R1 + R2)
+            sim: broken.dc("b")
+            agree: 0.001
+          - claim: par(RC, BOOST.track, AMP) / (RE + VT / ((broken.BAT - broken.dc("c")) / RC))
+            sim: broken.ratio(1000, "c")
+            agree: 0.02
+          - claim: par(RC, BOOST.track, AMP) / (RE + VT / ((BAT - dc("c")) / RC))
+            sim: ratio(1000, "c")
+            agree: 0.02
+        sources: [adi-ch8, adi-ch9]
+      - title: How a 9 V battery runs down
+        text: >
+          Energizer's sheet for its 522 alkaline 9 V counts the capacity down to 4.8 V, so at {broken.BAT|volts} this one was as good as
+          used up. It didn't get there in a straight line. Run into a 620 Ω load for two hours a day, the sheet's battery starts at
+          9 V, slides slowly to about 7 V, then loses the last two volts in roughly the final quarter of its life.
+
+          That's a lot of life for this pedal. At 10 mA, the lightest load on its capacity chart, the 522 delivers about 600 mAh. The boost draws
+          {(BAT / (R1 + R2) + ((BAT - dc("c")) / RC))|ma}, so on that figure it would run for {600 / ((BAT / (R1 + R2) + ((BAT - dc("c")) / RC)) * 1000)|n} hours: long
+          enough to forget there's a battery in there.
+        checks:
+          - claim: BAT / (R1 + R2) + ((BAT - dc("c")) / RC)
+            sim: (BAT - dc("b")) / R1 + (BAT - dc("c")) / RC
+            agree: 0.01
+        sources: [energizer-522]
 
   - part: R1
     fault: open
@@ -46,6 +89,26 @@ faults:
       pulls the base up, so it sits at 0 volts and the transistor is switched fully off. With no
       current through RC, the collector rises to the full 9 volts. Base at zero and collector at
       the supply is the classic sign of a transistor that isn't biased on.
+    deeper:
+      - title: The collector resistor is an ammeter
+        text: >
+          You don't have to break a circuit open to measure its current. RC carries all of the collector's, so the voltage
+          across it gives it away:
+
+          = I<sub>C</sub> = (V<sub>battery</sub> − V<sub>C</sub>) ÷ R<sub>C</sub>
+
+          On a working boost that's {((BAT - dc("c")) / RC)|ma}. Here nothing is missing from the battery's {BAT|volts}. On a meter
+          that shows hundredths of a volt, a reading of 9.00 means less than about {0.01 / RC * 1e6|n} µA is flowing.
+
+          Not quite nothing, though. A 2N5088 with no bias may leak up to 50 nA from collector to base at 20 V,
+          says its sheet. RC would drop {50e-9 * RC * 1000|n} mV, too little to notice. R2 matters more: it's still there, holding the base
+          at 0 and giving that leak a way to ground. Even at the full 50 nA, the base would only rise to
+          {50e-9 * R2 * 1000|n} mV.
+        checks:
+          - claim: ((BAT - dc("c")) / RC) * (Q1.bf + 1) / Q1.bf
+            sim: dc("e") / RE
+            agree: 0.002
+        sources: [adi-ch8, fairchild-2n5088]
 
   - part: RE
     fault: value
@@ -61,6 +124,31 @@ faults:
       transistor turns on far harder, pulls the collector down to about 0.2 volts, and has no room
       left to swing: every note clips against the floor. A wrong value reads on the meter as a
       bias that's off, even though every part is 'working'.
+    deeper:
+      - title: Why the collector stops where it does
+        text: >
+          With {broken.RE|ohms} under it, the divider asks the transistor for {(((BAT * R2 / (R1 + R2)) - (dc("b") - dc("e"))) / (broken.RE + par(R1, R2) / (Q1.bf + 1)))|ma}. RC would have to drop
+          {(((BAT * R2 / (R1 + R2)) - (dc("b") - dc("e"))) / (broken.RE + par(R1, R2) / (Q1.bf + 1))) * RC|volts} to supply that, and there are only {BAT|volts}. So the collector falls until it can't fall any
+          further, and RC's {((BAT - broken.dc("c")) / RC)|ma} is all there is. The transistor is <b>saturated</b>.
+
+          You can see it in the currents. The base now takes {((BAT - broken.dc("b")) / R1 - broken.dc("b") / R2) * 1e6|n} µA, so the collector gets {((BAT - broken.dc("c")) / RC) / ((BAT - broken.dc("b")) / R1 - broken.dc("b") / R2)|n} times
+          the base current, short of this transistor's β of {Q1.bf|n}. The collector has dropped below the base, and the junction between
+          them, which normally blocks, has started to conduct. Solving the Ebers–Moll equations with both junctions on gives what's
+          left from collector to emitter:
+
+          = V<sub>CE</sub> = V<sub>T</sub> × ln((1 + (I<sub>C</sub> ÷ I<sub>B</sub> + 1) ÷ β<sub>R</sub>) ÷ (1 − I<sub>C</sub> ÷ (I<sub>B</sub> × β<sub>F</sub>)))
+
+          That's {(VT * ln((1 + (((BAT - broken.dc("c")) / RC) / ((BAT - broken.dc("b")) / R1 - broken.dc("b") / R2) + 1) / Q1.br) / (1 - ((BAT - broken.dc("c")) / RC) / ((BAT - broken.dc("b")) / R1 - broken.dc("b") / R2) / Q1.bf)))|volts}, and the simulator says {(broken.dc("c") - broken.dc("e"))|volts}. Add the
+          {broken.dc("e")|volts} across RE and you have the reading that gave this fault away. A few tenths of a volt from
+          collector to emitter is a transistor turned hard on: the 2N5088's sheet promises no more than 0.5 V, at 10 mA with 1 mA into the base.
+        checks:
+          - claim: (VT * ln((1 + (((BAT - broken.dc("c")) / RC) / ((BAT - broken.dc("b")) / R1 - broken.dc("b") / R2) + 1) / Q1.br) / (1 - ((BAT - broken.dc("c")) / RC) / ((BAT - broken.dc("b")) / R1 - broken.dc("b") / R2) / Q1.bf)))
+            sim: broken.dc("c") - broken.dc("e")
+            agree: 0.01
+          - claim: broken.dc("e") / broken.RE
+            sim: ((BAT - broken.dc("c")) / RC) + ((BAT - broken.dc("b")) / R1 - broken.dc("b") / R2)
+            agree: 0.002
+        sources: [adi-ch8, fairchild-2n5088]
 
   - part: Q1
     fault: short
@@ -72,6 +160,34 @@ faults:
       The tell is two legs that should be volts apart reading exactly the same: collector and
       emitter both at about a third of a volt. Current flows straight through, whatever the base
       does, so nothing the guitar does can change it.
+    deeper:
+      - title: What the short reads, and what didn't cause it
+        text: >
+          With the transistor a dead short, all that's left between the battery and ground is two resistors:
+
+          = V = V<sub>battery</sub> × R<sub>E</sub> ÷ (R<sub>C</sub> + R<sub>E</sub>) = {BAT * RE / (RC + RE)|volts}
+
+          That's why two legs read the same, and why it's this voltage. A saturated transistor comes close, but it always
+          keeps some voltage from collector to emitter.
+
+          Did the boost overwork it? A transistor in series with R<sub>C</sub> and R<sub>E</sub> never has to get rid of more power than when it
+          takes half the battery's voltage:
+
+          = P<sub>max</sub> = V<sub>battery</sub>² ÷ (4 × (R<sub>C</sub> + R<sub>E</sub>)) = {BAT ^ 2 / (4 * (RC + RE)) * 1000|n} mW
+
+          The 2N5088 is rated for 625 mW in a 25 °C room. So this circuit couldn't have cooked it, and a new one should last,
+          unless whatever did the damage comes back.
+
+          ON Semiconductor describes how a power transistor dies when it is pushed too far. Its current crowds into one small spot, the spot's
+          resistance falls very low, and if the current keeps rising, the silicon melts.
+        checks:
+          - claim: BAT * RE / (RC + RE)
+            sim: broken.dc("c")
+            agree: 0.001
+          - claim: BAT ^ 2 / (4 * (RC + RE))
+            sim: (dc("c") - dc("e")) * (BAT - dc("c")) / RC
+            agree: 0.05
+        sources: [fairchild-2n5088, on-an1628]
 
   - part: CIN
     fault: open
@@ -98,3 +214,31 @@ faults:
       sits on the Boost knob and goes on into your amp. A pot with DC across it crackles as the
       wiper moves, and the amp's input jumps when the voltage arrives: the thump. Any DC where
       only signal should be points at a coupling capacitor that's leaking or shorted.
+    deeper:
+      - title: It doesn't have to be a dead short
+        text: >
+          With COUT shorted, the collector feeds the Boost knob's track directly. The track and the amp make
+          {(above("BOOST") + par(below("BOOST"), AMP))|ohms} to ground, R<sub>C</sub> is in the way, and the two divide the collector's voltage:
+
+          = V<sub>knob</sub> = V<sub>C</sub> × R<sub>knob</sub> ÷ (R<sub>C</sub> + R<sub>knob</sub>) = {dc("c") * (above("BOOST") + par(below("BOOST"), AMP)) / (RC + (above("BOOST") + par(below("BOOST"), AMP)))|volts}
+
+          The wiper hands on its share: all of it with the knob at the top, {broken.dc("out")|volts} where yours is set. Each time the wiper loses touch with the
+          track for a moment, that voltage comes and goes at the output. That's the crackle.
+
+          A capacitor that only leaks does the same thing, more gently. Put its leakage resistance in series with R<sub>C</sub>: at 1 MΩ
+          there would be {dc("c") * (above("BOOST") + par(below("BOOST"), AMP)) / (RC + 1e6 + (above("BOOST") + par(below("BOOST"), AMP)))|volts} on the knob, and at 10 MΩ still
+          {dc("c") * (above("BOOST") + par(below("BOOST"), AMP)) / (RC + 10e6 + (above("BOOST") + par(below("BOOST"), AMP)))|volts}. A good one leaves nothing you can measure. So the test is to set the
+          meter to its lowest DC range and look for any voltage at all.
+        checks:
+          - claim: dc("c") * (above("BOOST") + par(below("BOOST"), AMP)) / (RC + (above("BOOST") + par(below("BOOST"), AMP)))
+            sim: broken.dc("v")
+            agree: 0.001
+        sources: [adi-ch1]
+
+sources:
+  energizer-522: "Energizer, 522 alkaline 9 V product datasheet, form 522GL1019 (data.energizer.com)"
+  fairchild-2n5088: "Fairchild Semiconductor (now onsemi), 2N5088 / 2N5089 NPN General Purpose Amplifier data sheet, Rev A (2001)"
+  on-an1628: "ON Semiconductor, AN1628/D, Understanding Power Transistors Breakdown Parameters, Rev. 2 (2003)"
+  adi-ch1: "Analog Devices Wiki, Electronics I text, Chapter 1, section 1.5 (wiki.analog.com)"
+  adi-ch8: "Analog Devices Wiki, Electronics I text, Chapter 8: Transistors, sections 8.3.1, 8.4.1 and 8.7.1 (wiki.analog.com)"
+  adi-ch9: "Analog Devices Wiki, Electronics I text, Chapter 9: Single Transistor Amplifier Stages, section 9.5 (wiki.analog.com)"

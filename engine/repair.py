@@ -4,10 +4,12 @@ into JSON for the editor's repair mode.
 A repair bench is a list of faults in one circuit, each with what the customer says, a hint, and
 the explanation shown once it's fixed, plus the points a service manual would print voltages at.
 site/faults.js does the breaking; tests/test_repair.py makes sure every fault can be found by
-measuring and that what the text says about it is what the simulator shows."""
+measuring and that what the text says about it is what the simulator shows. A fault can carry
+`deeper:` sections (engine/deeper.py). They can name the fault, so the page only shows them once
+it's fixed."""
 import yaml
 
-from engine import circuit
+from engine import circuit, deeper
 from engine.circuit import CIRCUITS, CircuitError, number
 
 FAULTS = {  # which kinds of part each fault can happen to (as in site/faults.js)
@@ -48,6 +50,8 @@ def check(bench, doc):
     for ref in bench.get("reference") or []:
         if not pin_ok(doc, ref.get("pin", "")) or not ref.get("name"):
             raise CircuitError(f"reference {ref}: needs a pin in the circuit (like Q1.base) and a name")
+    if "deeper" in bench:
+        raise CircuitError("deeper: goes under the fault it's about, which keeps it hidden until that's fixed")
     faults = bench.get("faults") or []
     if not faults:
         raise CircuitError("the repair bench has no faults")
@@ -82,13 +86,15 @@ def check(bench, doc):
         for key in ("complaint", "hint", "explain"):
             if not str(f.get(key, "")).strip():
                 raise CircuitError(f"{where}: needs a {key}")
+    deeper.check([(f"fault {i} ({f['part']})", f.get("deeper")) for i, f in enumerate(faults, 1)], bench.get("sources"), doc)
 
 
 def for_browser(name):
     bench, _ = load(name)
     fault = lambda f: {"part": f["part"], "fault": f["fault"], **{k: " ".join(str(f[k]).split()) for k in ("complaint", "hint", "explain")},
                        **({"value": float(number(f["value"]))} if "value" in f else {}),
-                       **({"accept": f["accept"]} if f.get("accept") else {})}
+                       **({"accept": f["accept"]} if f.get("accept") else {}),
+                       **({"deeper": deeper.for_browser(f["deeper"])} if f.get("deeper") else {})}
     return {"name": name, "title": bench["title"], "noun": bench.get("noun", "pedal"), "summary": " ".join(bench["summary"].split()),
             "intro": " ".join(bench["intro"].split()), "reference": bench.get("reference") or [],
-            "faults": [fault(f) for f in bench["faults"]]}
+            "faults": [fault(f) for f in bench["faults"]], "sources": bench.get("sources") or {}}

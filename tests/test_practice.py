@@ -99,3 +99,23 @@ def test_every_task_ticks_off_when_the_leads_are_in_place(editor, site):
     editor.goto(site + "course.html", wait_until="domcontentloaded")
     editor.wait_for_selector(".stop .tick")
     assert "All 8 measured" in editor.locator(".stop", has_text="Your multimeter").inner_text()
+
+
+def test_a_meter_task_shows_its_sections_once_its_done(editor, site):
+    data = practice.for_browser("clean-boost")
+    editor.goto(site + "editor.html?practice=clean-boost", wait_until="domcontentloaded")
+    editor.wait_for_selector("#repair .ticket")
+    where = pin_points(editor, "clean-boost")
+    for t in data["tasks"][:2]:
+        assert not editor.locator("details.deeper").count()
+        editor.click(f"[data-mode={t['mode']}]")
+        editor.evaluate("window.scrollTo(0, 0)")
+        editor.mouse.click(*sheet(editor)(*where[t["at"]]))
+        editor.wait_for_selector("#repair .verdict")
+        box = editor.locator("#repair details.deeper")
+        assert box.count() == len(t["deeper"])
+        assert not box.first.locator(".deep-body").is_visible()  # folded to begin with
+        box.first.locator("summary").click()
+        text = box.first.inner_text()
+        assert "From: " in text and "{" not in text and "undefined" not in text
+        editor.click("[data-nexttask]")

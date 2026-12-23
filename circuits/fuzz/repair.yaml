@@ -34,6 +34,56 @@ faults:
       the knob has nothing to work through, the brake stays on, and the fuzz loses most of its
       gain. A capacitor carries no DC, so every voltage reads normal; the clue is the signal at
       Q2's emitter, three times bigger than it should be, because nothing is draining it away.
+    deeper:
+      - title: What C2 does for Q2
+        text: >
+          Q2's gain is its collector load over whatever the signal meets on its way out of the emitter. That starts with the emitter's own
+          resistance, r<sub>e</sub> = n × V<sub>T</sub> ÷ I<sub>C</sub> = {(Q2.nf * VT / ((BAT - dc("c2")) / (R2 + R3)))|ohms}. With C2 open, the whole of the Fuzz knob's track is in the way too:
+
+          = gain = (R2 + R3) ÷ (R<sub>FUZZ</sub> + r<sub>e</sub>) = {(R2 + R3) / (FUZZ.track + (Q2.nf * VT / ((BAT - dc("c2")) / (R2 + R3))))|n}×
+
+          The simulator says {broken.ratio(1000, "c2") / broken.ratio(1000, "c1")|n}×. With the knob all the way up, a good C2 takes the
+          track out of it, and that could be as much as (R2 + R3) ÷ r<sub>e</sub> = {(R2 + R3) / (Q2.nf * VT / ((BAT - dc("c2")) / (R2 + R3)))|n}×. Where your knob is now, the repaired
+          one gives {ratio(1000, "c2") / ratio(1000, "c1")|n}×.
+
+          C2 has to be big because r<sub>e</sub> is so small. It only does its job above
+
+          = f = 1 ÷ (2π × C2 × r<sub>e</sub>) = {(1 / (2*pi * C2 * (Q2.nf * VT / ((BAT - dc("c2")) / (R2 + R3)))))|hz}
+
+          So a C2 that's drying out loses the bottom first. At a tenth of its {C2|farads}, that corner would climb to {(1 / (2*pi * C2 * (Q2.nf * VT / ((BAT - dc("c2")) / (R2 + R3))))) * 10|hz}, and the low
+          strings would lose their fuzz long before the knob stopped working.
+        checks:
+          - claim: (R2 + R3) / (FUZZ.track + (Q2.nf * VT / ((BAT - dc("c2")) / (R2 + R3))))
+            sim: broken.ratio(1000, "c2") / broken.ratio(1000, "c1")
+            agree: 0.02
+          - claim: (R2 + R3) / (Q2.nf * VT / ((BAT - dc("c2")) / (R2 + R3)))
+            sim: ratio(1000, "c2") / ratio(1000, "c1")
+            set: { FUZZ: 1 }
+            agree: 0.05
+          - claim: 1 / sqrt(2)
+            sim: (ratio((1 / (2*pi * C2 * (Q2.nf * VT / ((BAT - dc("c2")) / (R2 + R3))))), "c2") / ratio((1 / (2*pi * C2 * (Q2.nf * VT / ((BAT - dc("c2")) / (R2 + R3))))), "c1")) / (ratio(10000, "c2") / ratio(10000, "c1"))
+            set: { FUZZ: 1 }
+            agree: 0.05
+          - claim: 1 / sqrt(2)
+            sim: (ratio((1 / (2*pi * C2 * (Q2.nf * VT / ((BAT - dc("c2")) / (R2 + R3))))), "c2") / ratio((1 / (2*pi * C2 * (Q2.nf * VT / ((BAT - dc("c2")) / (R2 + R3))))), "c1")) / (ratio(20000, "c2") / ratio(20000, "c1"))
+            set: { FUZZ: 1, C2: 2.2u }
+            agree: 0.05
+        sources: [adi-ch8]
+      - title: How an electrolytic dries out
+        text: >
+          A big capacitor like C2 is usually an aluminium electrolytic, and it has a liquid inside. A NASA paper puts most of the failures of
+          ordinary ones down to that liquid escaping through the rubber seal. Its rule of thumb for the end of life is about 40% of the liquid gone.
+          By then the capacitance is only down about 10%, but the resistance in series with it has tripled. Keep going, says Nichicon, one of the
+          big makers, and the capacitor dries up and goes open.
+
+          Heat sets the pace. By Nichicon's rule, the life doubles for each 10 °C cooler, down to 40 °C. So a part rated for 2,000 hours at
+          85 °C could expect
+
+          = 2,000 × 2<sup>(85 − 40) ÷ 10</sup> = {2000 * 2 ^ ((85 - 40) / 10)|n} hours
+
+          at 40 °C, or about {2000 * 2 ^ ((85 - 40) / 10) / (24 * 365.25)|n} years. This is wear, not bad luck, which is why the electrolytics are the
+          first thing to suspect in a pedal that's decades old.
+        sources: [nasa-electrolytics, nichicon]
 
   - part: Q2
     fault: open
@@ -48,6 +98,25 @@ faults:
       volts. Q1 reads exactly like a dead transistor, but it's fine. The real tell is Q2: its
       base is at almost 9 volts, enough to turn any working transistor hard on, yet nothing comes
       out of its emitter. In a loop, the part that looks dead is often a victim.
+    deeper:
+      - title: Why Q1's base isn't quite at zero
+        text: >
+          With Q2 gone there's nothing at the far end of R4 to push current into Q1's base. Yet the base reads {broken.dc("b1")|volts}, not 0.
+          That voltage comes from Q1 itself. A little current leaks backwards through its collector junction, comes out at the base, and has
+          to go to ground through R4. Data sheets call it I<sub>CBO</sub>. This germanium model leaks {(Q1.is * (1 / (Q1.bf + 1) + 1 / Q1.br)) * 1e6|n} µA, so there should be up to
+
+          = V = I<sub>CBO</sub> × R4 = {(Q1.is * (1 / (Q1.bf + 1) + 1 / Q1.br)) * R4|volts}
+
+          The base would sit there if none of the leak went out through the emitter, but a little does.
+
+          Compare silicon. A 2N5088's sheet allows 50 nA at most, which would put {50e-9 * R4|volts} across the same 100k. Real germanium is worse than this model:
+          Mullard's AC128 sheet allows up to 10 µA at 10 V. Through R4 that would be {10e-6 * R4|volts}, more than enough to turn a germanium
+          transistor on with no help from anything else.
+        checks:
+          - claim: (Q1.is * (1 / (Q1.bf + 1) + 1 / Q1.br)) * R4
+            sim: broken.dc("b1")
+            agree: 0.1
+        sources: [ge-manual, fairchild-2n5088, mullard-ac128]
 
   - part: R4
     fault: open
@@ -62,6 +131,25 @@ faults:
       collector rises to 1.4 volts, and that turns Q2 on so hard that its collector falls to 1.2
       volts, right down near its emitter, with no room left to swing. Every reading is wrong and
       neither transistor is faulty.
+    deeper:
+      - title: An open base isn't switched off
+        text: >
+          With R4 open, no current can reach Q1's base from outside. You'd expect Q1 to switch off and its collector to go up near
+          {BAT|volts}. It doesn't conduct much, but it does conduct, because its own collector leaks into its base and the leak has nowhere
+          else to go. The transistor amplifies it. General Electric's transistor manual gives
+
+          = I<sub>CEO</sub> = (β + 1) × I<sub>CBO</sub> = {(Q1.bf + 1) * (Q1.is * (1 / (Q1.bf + 1) + 1 / Q1.br)) * 1e6|n} µA
+
+          Work backwards from the voltages and Q1's collector is carrying {((BAT - broken.dc("c1")) / R1 - (broken.dc("e2") / (below("FUZZ") + above("FUZZ")) - (BAT - broken.dc("c2")) / (R2 + R3))) * 1e6|n} µA.
+
+          That's a small part of what comes down R1, {(BAT - broken.dc("c1")) / R1 * 1e6|n} µA. The rest, {(broken.dc("e2") / (below("FUZZ") + above("FUZZ")) - (BAT - broken.dc("c2")) / (R2 + R3)) * 1e6|n} µA, goes into Q2's base.
+          Q2 could turn that into {(broken.dc("e2") / (below("FUZZ") + above("FUZZ")) - (BAT - broken.dc("c2")) / (R2 + R3)) * Q2.bf|ma}, but R2 and R3 can only pass {(BAT - broken.dc("c2")) / (R2 + R3)|ma}. So Q2 is jammed full on, with
+          {broken.dc("c2") - broken.dc("e2")|volts} from collector to emitter. Q1's collector doesn't read high because Q2's base holds it down.
+        checks:
+          - claim: (Q1.bf + 1) * (Q1.is * (1 / (Q1.bf + 1) + 1 / Q1.br))
+            sim: ((BAT - broken.dc("c1")) / R1 - (broken.dc("e2") / (below("FUZZ") + above("FUZZ")) - (BAT - broken.dc("c2")) / (R2 + R3)))
+            agree: 0.02
+        sources: [ge-manual]
 
   - part: Q1
     fault: open
@@ -76,6 +164,28 @@ faults:
       current drops some voltage across R4. Most of the other readings match the open R4, which
       is why techs compare the two ends of a resistor: a resistor with no voltage across it
       carries no current, so whatever it feeds isn't taking any.
+    deeper:
+      - title: Any resistor is an ammeter
+        text: >
+          Measure both ends of a resistor and you know its current. In a working fuzz, R4 has {dc("e2") - dc("b1")|volts} across it:
+
+          = I = (V<sub>E2</sub> − V<sub>B1</sub>) ÷ R4 = {(dc("e2") - dc("b1")) / R4 * 1e6|n} µA
+
+          That's what Q1's base needs. Its collector current divided by β, less what its own leakage supplies, comes to
+          {(((BAT - dc("c1")) / R1 - dc("e2") / (below("FUZZ") + above("FUZZ")) / (Q2.bf + 1)) / Q1.bf - Q1.is / Q1.br) * 1e6|n} µA. With Q1 open there's
+          no base to feed, no current, and no difference.
+
+          A real meter spoils this a little. Its own 10 MΩ goes to ground, so on the base it draws current through R4, and the
+          base would read {broken.loaded("b1", 10e6) * 1000|n} mV while the emitter reads {broken.loaded("e2", 10e6) * 1000|n} mV. That small gap is the meter's
+          doing: 10 MΩ against 100k is 1%. A working fuzz has {(dc("e2") - dc("b1")) * 1000|n} mV there, so you can't mix them up.
+        checks:
+          - claim: ((BAT - dc("c1")) / R1 - dc("e2") / (below("FUZZ") + above("FUZZ")) / (Q2.bf + 1)) / Q1.bf - Q1.is / Q1.br
+            sim: (dc("e2") - dc("b1")) / R4
+            agree: 0.02
+          - claim: broken.dc("e2") * 10e6 / (10e6 + R4)
+            sim: broken.loaded("b1", 10e6)
+            agree: 0.001
+        sources: [adi-ch8, fluke-users]
 
   - part: FUZZ
     fault: open
@@ -89,6 +199,31 @@ faults:
       emitter resistor, the only way Q2's current gets to ground. With the track open, Q2 can
       barely conduct, so its collector sits at almost 9 volts. Knobs wear out, and a scratchy or
       dead one is one of the most common faults in old pedals, so a pot is always worth suspecting.
+    deeper:
+      - title: The current that finds another way out
+        text: >
+          Q2's collector isn't quite at {BAT|volts}, so a little current still flows. With the track broken, the only way out of Q2's
+          emitter is R4, into Q1's base. That base takes what it needs and no more:
+
+          = I<sub>R4</sub> = (V<sub>E2</sub> − V<sub>B1</sub>) ÷ R4 = {(broken.dc("e2") - broken.dc("b1")) / R4 * 1e6|n} µA
+
+          Add Q2's own trace of leakage and its collector carries {(BAT - broken.dc("c2")) / (R2 + R3) * 1e6|n} µA, where a working one carries
+          {(BAT - dc("c2")) / (R2 + R3) * 1e6|n} µA. Its emitter still reads {broken.dc("e2")|volts}, next to {dc("e2")|volts} on a good one. The loop is holding
+          Q1 up as it always does, so the emitter's voltage tells you nothing here. Only the collector does.
+
+          With the power off it takes one measurement. Red lead on Q2's emitter, black on ground: a good track reads {ohms("e2", "gnd")|ohms}. The broken one
+          read {broken.ohms("e2", "gnd")|ohms}, which was R4 and Q1's base junction, not the knob.
+
+          Tracks wear because the wiper rubs along them. Bourns gives its standard 24 mm carbon pot a life of at least 15,000 turns, there and back. At
+          twenty a day, that's {15000 / 20 / 365.25|n} years.
+        checks:
+          - claim: (broken.dc("e2") - broken.dc("b1")) / R4 + Q2.is / Q2.br
+            sim: (BAT - broken.dc("c2")) / (R2 + R3)
+            agree: 0.02
+          - claim: par(FUZZ.track, R4)
+            sim: ohms("e2", "gnd")
+            agree: 0.01
+        sources: [bourns-pdb24, adi-ch8]
 
   - part: C3
     fault: open
@@ -103,3 +238,13 @@ faults:
       hard, and a hundred times the guitar's signal reaches C3's input. On the other side, there's
       nothing. When the DC is right and the sound is gone, trace the signal forward from the input,
       and the fault is just before the first point where it disappears.
+
+sources:
+  nasa-electrolytics: "A. Teverovsky, Degradation of Aluminum and Tantalum Wet Electrolytic Capacitors during High Temperature Storage (2023), introduction (ntrs.nasa.gov, 20230008869)"
+  nichicon: "Nichicon, Application Guidelines for Aluminum Electrolytic Capacitors, Technical Notes CAT.8101H, sections 2-1 and 2-9-3"
+  fairchild-2n5088: "Fairchild Semiconductor (now onsemi), 2N5088 / 2N5089 NPN General Purpose Amplifier data sheet, Rev A (2001)"
+  mullard-ac128: "Mullard Technical Handbook, Book 1 Part 1 (1974), AC128 data sheet (worldradiohistory.com)"
+  ge-manual: "General Electric Transistor Manual, 6th edition (1962), page 69 (worldradiohistory.com)"
+  bourns-pdb24: "Bourns, PDB24 Series 24 mm Rotary Potentiometer data sheet"
+  fluke-users: "Fluke, 80 Series V Users Manual, page 14, on loading (artisantg.com)"
+  adi-ch8: "Analog Devices Wiki, Electronics I text, Chapter 8: Transistors, sections 8.3.1 and 8.7.1 (wiki.analog.com)"

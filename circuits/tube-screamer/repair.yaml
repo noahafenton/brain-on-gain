@@ -53,6 +53,27 @@ faults:
       R8 hold U1's output at 4.5 volts anyway (a dead chip on a real bench often sits stuck at 0 or
       9 volts instead). U1 and U2 are the two halves of one JRC4558 chip, so either replacement
       counts: you'd swap the whole chip, ideally fitting a socket while you're there.
+    deeper:
+      - title: What a reversed supply does inside
+        text: >
+          Every part of an op amp chip sits in one piece of silicon, and the junction between that silicon and the rest is meant to stay backwards.
+          Swap the supply's + and − and it turns on, as one big diode straight across the supply. A Texas Instruments engineer, answering a customer who had done
+          this to another op amp, says to expect hundreds of milliamps, if not amps, and heat that can melt the silicon. What's left is often a short
+          between the supply pins, or sometimes an open circuit where a bond wire has let go.
+
+          This bench has the open kind. If the chip had shorted instead, the battery would have been dragged down, and measuring the
+          power would have found it.
+
+          A 4558 in the usual 8-pin package is only rated to get rid of 500 mW. TI's thread also gives the cure: a diode in series with the supply, so that
+          reversed power never reaches the chip.
+
+          The meter was fooled because R7 and R8 lead from U1's output to the reference, and with no current flowing they lose no voltage. Even
+          a real meter's 10 MΩ would only bring it down to {broken.loaded("o1", 10e6)|n} V.
+        checks:
+          - claim: BIAS * 10e6 / (10e6 + R7 + R8)
+            sim: broken.loaded("o1", 10e6)
+            agree: 0.001
+        sources: [ti-reversed, njm4558]
 
   - part: R7
     fault: open
@@ -80,6 +101,32 @@ faults:
       signal. The Tone knob now has DC across it, which is what made it crackle. In an op amp
       pedal, any point that isn't at the reference voltage is a strong clue: look at what joins it
       to ground or to the battery.
+    deeper:
+      - title: How low an op amp can go
+        text: >
+          U2 copies its + input, and C5 had put that at 0 V. But {broken.dc("o")|volts} is as low as this output goes. A 4558 can't reach its
+          supply rails. On ±15 V its sheet gives a typical swing of ±14 V, and promises only ±12 V, so expect it to stop 1 to 3 V short. The model
+          here stops about {U2.headroom|volts} short, give or take the last few tenths.
+
+          Its inputs have the same trouble. The sheet promises they work to within 3 V of each rail, so an input sitting at 0 V is outside what the maker
+          stands behind.
+
+          So the loop has let go. The − input gets the output's voltage through R11 and the Tone knob's track, whose far end is now grounded:
+
+          = V<sub>−</sub> = V<sub>out</sub> × R<sub>TONE</sub> ÷ (R<sub>TONE</sub> + R11) = {broken.dc("o") * TONE.track / (TONE.track + R11)|volts}
+
+          An op amp in control keeps its two inputs together. These are {broken.dc("b") - broken.dc("a")|volts} apart. When you find an op amp whose inputs
+          don't match, either it's dead or it's being asked for something it can't do.
+
+          U1, which is fine, was pushing {(broken.dc("o1") - broken.dc("a")) / R7|ma} through R7 into the short.
+        checks:
+          - claim: broken.dc("o") * TONE.track / (TONE.track + R11)
+            sim: broken.dc("b")
+            agree: 0.001
+          - claim: BIAS / R7
+            sim: (broken.dc("o1") - broken.dc("a")) / R7
+            agree: 0.001
+        sources: [njm4558]
 
   - part: R11
     fault: open
@@ -94,6 +141,39 @@ faults:
       much as it possibly can: tens of thousands of times instead of about once. Its output drifts
       off 4.5 volts and slams into its limits on every note, which is the harsh, fizzy sound. Too
       much gain from a stage that should be gentle almost always means its feedback path is broken.
+    deeper:
+      - title: How much gain R11 was holding back
+        text: >
+          Without feedback, an op amp's gain is whatever the chip has. A 4558's sheet gives typically 100 dB,
+          100,000 times, at DC, and a gain-bandwidth product of 3 MHz. Past the first few tens of hertz, that second figure is the limit:
+
+          = gain = 3 MHz ÷ f = 3 MHz ÷ 1 kHz = {U2.bandwidth_hz / 1000|n}×
+
+          R11 turned that into {ratio(1000, "o") / ratio(1000, "a")|n}× at 1 kHz, at your Tone setting. With it open, the op amp is only held back by the
+          signal reaching its − input, along the Tone knob's track. With Tone well up, R9 and C6 drain most of that away and U2 runs flat out. With Tone all the
+          way down there's no drain at that end, so both inputs get the same signal and there's hardly any difference to amplify. Where your knob is now, the
+          faulty pedal gave {broken.ratio(1000, "o") / broken.ratio(1000, "a")|n}×.
+
+          It shows at DC as well. The output had moved from {dc("o")|volts} to {broken.dc("o")|volts} because of a difference of
+          {(broken.dc("a") - broken.dc("b")) * 1e6|n} µV between the inputs. A real 4558's own inputs are typically mismatched by 0.5 mV. Amplified by
+          100,000, that asks for {0.0005 * 10 ^ (U2.gain_db / 20)|volts}. So don't expect a neat 3 V on a real bench: its output would
+          be stuck near one end of the supply.
+        checks:
+          - claim: U2.bandwidth_hz / 1000
+            sim: broken.ratio(1000, "o") / broken.ratio(1000, "a")
+            set: { TONE: 1 }
+            agree: 0.03
+          - claim: U2.bandwidth_hz / 5000
+            sim: broken.ratio(5000, "o") / broken.ratio(5000, "a")
+            set: { TONE: 1 }
+            agree: 0.03
+          - claim: broken.dc("o") / 10 ^ (U2.gain_db / 20)
+            sim: broken.dc("a") - broken.dc("b")
+            agree: 0.01
+          - claim: "100000"
+            sim: 10 ^ (U2.gain_db / 20)
+            agree: 0.001
+        sources: [njm4558]
 
   - part: C7
     fault: open
@@ -107,6 +187,29 @@ faults:
       The output capacitor had broken open. The whole pedal is working, with a strong signal at
       U2's output, but none gets through C7 to the jack. Notice the pattern: signal tracing from
       input to output has found every fault so far, without guessing. The next two need more.
+    deeper:
+      - title: Start in the middle
+        text: >
+          Tracing from the input works, but there's a quicker order. A US Army maintenance manual calls it <b>half-splitting</b>: measure in the
+          middle first. If the signal is good there, everything before it is good too, so you've ruled out half the circuit with one touch.
+          Then do the same with the half that's left. On a path of eight stages that takes {ln(8) / ln(2)|n} measurements, and the manual puts it at almost twice
+          as fast, on average, as working along from one end.
+
+          Here's this fault, with how big the guitar's signal was at each point at 1 kHz. Start halfway along, at the tone
+          circuit: good. Then U2's output: good. All that's left before the jack is C7.
+        table:
+          head: [Point, A working one, This one]
+          rows:
+            - [U1's + input, '{ratio(1000, "p1")|times}', '{broken.ratio(1000, "p1")|times}']
+            - [U1's output, '{ratio(1000, "o1")|times}', '{broken.ratio(1000, "o1")|times}']
+            - [Tone circuit, '{ratio(1000, "a")|times}', '{broken.ratio(1000, "a")|times}']
+            - [U2's output, '{ratio(1000, "o")|times}', '{broken.ratio(1000, "o")|times}']
+            - [Output jack, '{ratio(1000)|times}', 'nothing']
+        checks:
+          - claim: "1"
+            sim: 1 + broken.ratio(1000) / ratio(1000)
+            agree: 0.0001
+        sources: [tm-9-254]
 
   - part: D1
     fault: short
@@ -126,6 +229,31 @@ faults:
       look the same there. The meter settles it: across the two clipping diodes, a working pair
       reads about 0.58 V in the diode test, either way round, since one of the two always
       conducts. This pair read 0.000 V both ways. RG read its 4.7 kΩ, so it wasn't RG.
+    deeper:
+      - title: What a good pair of diodes reads
+        text: >
+          The two clipping diodes face opposite ways, side by side. Whichever way round the leads go, one of them conducts, so a good pair never shows OL. The
+          reading is what that diode takes at the meter's current, by the diode law:
+
+          = V = n × V<sub>T</sub> × ln(1 + I ÷ I<sub>S</sub>) + I × r<sub>s</sub>
+
+          This meter sends {((3 - diode("o1", "n1")) / 3000 - diode("o1", "n1") / (RF + DRIVE.track))|ma} through it, which gives {D1.n * VT * ln(1 + ((3 - diode("o1", "n1")) / 3000 - diode("o1", "n1") / (RF + DRIVE.track)) / D1.is) + ((3 - diode("o1", "n1")) / 3000 - diode("o1", "n1") / (RF + DRIVE.track)) * D1.rs|volts}. The simulated pair reads
+          {diode("o1", "n1")|volts} one way and {diode("n1", "o1")|volts} the other. At 5 mA this model would take {D1.n * VT * ln(1 + 0.005 / D1.is) + 0.005 * D1.rs|volts},
+          inside the 0.62 to 0.72 V that onsemi's sheet gives the 1N914B there.
+
+          One shorted diode hides the good one beside it, so the meter can't say which of the two failed. Lift a leg of one and measure again. Fitting two new ones
+          is quicker still.
+
+          The short also explains the gain. An op amp's gain is one plus the feedback resistance over the resistance to ground. Make the feedback zero, and
+          it's exactly one: the simulator says {broken.ratio(1000, "o1")|n}×, where a working one gives {ratio(1000, "o1")|n}× with the Drive knob where it is now.
+        checks:
+          - claim: D1.n * VT * ln(1 + ((3 - diode("o1", "n1")) / 3000 - diode("o1", "n1") / (RF + DRIVE.track)) / D1.is) + ((3 - diode("o1", "n1")) / 3000 - diode("o1", "n1") / (RF + DRIVE.track)) * D1.rs
+            sim: diode("o1", "n1")
+            agree: 0.002
+          - claim: "1"
+            sim: broken.ratio(1000, "o1")
+            agree: 0.001
+        sources: [onsemi-1n914, shockley]
 
   - part: RF
     fault: open
@@ -143,3 +271,31 @@ faults:
       meter, a working RF reads 47 kΩ in circuit, a little under its 51 kΩ because other parts sit
       in parallel with it. This one read 541 kΩ. An open resistor in circuit rarely reads OL:
       you're measuring everything else around it, so compare with what a working one reads.
+    deeper:
+      - title: Where that reading comes from
+        text: >
+          With the Drive knob where it is, the broken one reads {broken.ohms("n1", "d")|ohms}, and that isn't any one resistor. With RF open, the meter's current takes the long way round: through the clipping diodes to U1's output, then back through
+          the Drive knob. The knob is {below("DRIVE")|ohms} where it's set now. The rest is a diode.
+
+          A diode isn't a resistor, but a meter gives it a resistance anyway: the voltage across it over the current through it. Only
+          {(0.5 / (10000 + broken.ohms("n1", "d"))) * 1e6|n} µA is flowing, and the diode law says what a 1N914 takes at that current:
+
+          = V = n × V<sub>T</sub> × ln(1 + I ÷ I<sub>S</sub>) = {D1.n * VT * ln(1 + (0.5 / (10000 + broken.ohms("n1", "d"))) / D1.is)|volts}
+
+          Divide by the current and it looks like {D1.n * VT * ln(1 + (0.5 / (10000 + broken.ohms("n1", "d"))) / D1.is) / (0.5 / (10000 + broken.ohms("n1", "d")))|ohms}. Add the knob and you're close to the reading. Turn the Drive knob and
+          the number moves, which is a clue in itself: a good RF, measured on its own, wouldn't care where the knob is.
+
+          A diode's resistance also depends on the meter. One that sends more current makes it look smaller, so two good meters can disagree
+          here without either being wrong. They'd agree on a real resistor.
+        checks:
+          - claim: D1.n * VT * ln(1 + ((0.5 / (10000 + broken.ohms("n1", "d"))) - ((0.5 / (10000 + broken.ohms("n1", "d"))) * (broken.ohms("n1", "d") - below("DRIVE"))) / U1.rin) / D1.is)
+            sim: ((0.5 / (10000 + broken.ohms("n1", "d"))) * (broken.ohms("n1", "d") - below("DRIVE")))
+            agree: 0.03
+        sources: [onsemi-1n914, shockley]
+
+sources:
+  njm4558: "Nisshinbo Micro Devices (formerly New Japan Radio, JRC), NJM4558 dual operational amplifier datasheet, Ver. 20260723"
+  ti-reversed: "Texas Instruments E2E support forum, answers by TI's K. Klaas and T. Kuehl on a TLV2197-Q1 with its supply reversed, thread 1026422 (e2e.ti.com)"
+  tm-9-254: "US Army, TM 9-254, paragraph 7-13, Half-Split Method of Troubleshooting (tpub.com)"
+  onsemi-1n914: "onsemi, 1N91x, 1N4x48, FDLL914, FDLL4x48 small signal diode data sheet, Rev. 6 (2024)"
+  shockley: "W. Shockley, The Theory of p-n Junctions in Semiconductors and p-n Junction Transistors, Bell System Technical Journal, 1949"

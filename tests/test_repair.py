@@ -217,3 +217,26 @@ def test_every_bench_can_be_finished(editor, site, name):
             editor.click("[data-next]")
     assert f"All {len(bench['faults'])} fixed" in editor.inner_text("#repair")
     assert editor.evaluate(f"JSON.parse(localStorage.getItem('brainongain.progress')).lessons['repair:{name}'].done")
+
+
+def test_a_fault_keeps_its_sections_back_until_its_fixed(editor, site):
+    bench = repair.for_browser("clean-boost")
+    editor.goto(site + "editor.html?repair=clean-boost", wait_until="domcontentloaded")
+    editor.wait_for_selector("#repair .ticket")
+    fix(editor, "RC")  # a wrong guess, and then the hint, give nothing away
+    fix(editor, "R2")
+    assert "Hint:" in editor.inner_text("#repair") and not editor.locator("details.deeper").count()
+    for i, f in enumerate(bench["faults"]):
+        assert not editor.locator("details.deeper").count(), f["part"]
+        fix(editor, f["part"])
+        assert editor.locator("#repair details.deeper").count() == len(f.get("deeper") or []), f["part"]
+        if i + 1 < len(bench["faults"]):
+            editor.click("[data-next]")
+
+    # COUT, the last: its figures follow the Boost knob, and it stays open while the knob turns
+    box = editor.locator("#repair details.deeper")
+    box.locator("summary").click()
+    full = box.inner_text()
+    assert "4.81 V where yours is set" in full
+    editor.evaluate("""() => { const k = document.querySelector('[data-knob=BOOST]'); k.value = 0; k.dispatchEvent(new Event('input', { bubbles: true })); }""")
+    assert box.evaluate("(d) => d.open") and "0.049 mV where yours is set" in box.inner_text() and box.inner_text() != full

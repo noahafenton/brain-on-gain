@@ -1,7 +1,8 @@
 # "Your multimeter": meter practice on the clean boost. Each task asks for one measurement; it's
 # done when the meter is on that setting with its leads on those points (either way round, except
 # for the diode test). `reads:` is what the meter shows there, held to the simulator by
-# tests/test_practice.py, so what the explanation says is what the learner sees.
+# tests/test_practice.py, so what the explanation says is what the learner sees. `deeper:` sections
+# (README, "Dig deeper") show once the task is done.
 title: Your multimeter
 summary: >
   Measure a working clean boost with every setting on the meter: volts with the power on,
@@ -24,6 +25,20 @@ tasks:
     explain: >
       A fresh 9 V battery reads 9 volts, or a little over. Measuring the supply first is a habit
       worth keeping: when it's low, every other reading in the pedal is off too.
+    deeper:
+      - title: How much of the reading to believe
+        text: >
+          A digital meter's accuracy comes in two parts: a percentage of the reading, plus a number of counts, which
+          are steps of its last digit. Fluke gives its 87V as ±(0.05% + 1 count) on DC volts, and on its 60 V range one
+          count is 0.01 V. So this battery's {BAT|volts} would be good to
+
+          = ±(0.05% × {BAT|volts} + 0.01 V) = ±{(0.0005 * BAT + 0.01) * 1000|n} mV
+
+          A needle meter is quoted differently. Simpson's 260 is good to 2% of <b>full scale</b> on DC volts. On its
+          10 V range that's ±{0.02 * 10|volts} wherever the needle sits: nothing much on a battery, but a quarter of the
+          {dc("b")|volts} at this boost's base. On the 2.5 V range it's ±{0.02 * 2.5|volts}. That's why you pick the
+          lowest range the reading fits in.
+        sources: [fluke-80v, simpson-260]
 
   - mode: volts
     at: Q1.base
@@ -33,6 +48,44 @@ tasks:
       About 0.8 volts: R1 and R2 hold the base just high enough to switch the transistor partly on.
       Silicon transistors need roughly 0.6 to 0.7 volts between base and emitter before they
       conduct, which is why the base sits a little above the emitter.
+    deeper:
+      - title: What a real meter does to the point it touches
+        text: >
+          A voltmeter joins the circuit. Its own resistance goes from the point you touch to ground, and it draws a
+          little current. Fluke's manual says its 80 Series V acts like 10 MΩ in parallel with the circuit. Simpson's 260
+          is 20,000 Ω for each volt of the range it's on, so on its 2.5 V range it's only {20000 * 2.5|ohms}.
+
+          How much that matters depends on the resistance behind the point. Behind the base there are three, side by side:
+          R1, R2, and what the transistor shows of its emitter resistor, (β + 1) × (R<sub>E</sub> + r<sub>e</sub>).
+          Together they come to {par(R1, R2, (Q1.bf + 1) * (RE + VT / (dc("e") / RE)))|ohms}. The meter and that resistance make a divider:
+
+          = reading = V × R<sub>meter</sub> ÷ (R<sub>meter</sub> + R<sub>point</sub>)
+
+          For 10 MΩ that gives {dc("b") * 10e6 / (10e6 + par(R1, R2, (Q1.bf + 1) * (RE + VT / (dc("e") / RE)))) * 1000|n} mV, and the simulator says
+          {loaded("b", 10e6) * 1000|n} mV, against {dc("b") * 1000|n} mV with nothing connected. (This page's meter
+          draws no current, so it shows the last one.) Fluke's rule is that the error is 0.1% or less when the circuit's
+          resistance is 10 kΩ or less.
+
+          At {20000 * 2.5|ohms} the story changes. The needle meter sits beside R2 and pulls the base down to
+          {loaded("b", 20000 * 2.5)|volts}. That's too low for the transistor to conduct, so touching the base with it turns
+          the boost off. It isn't faulty; it's being measured.
+        table:
+          head: [Meter, Base, Collector]
+          rows:
+            - [None, '{dc("b")|volts}', '{dc("c")|volts}']
+            - ['Fluke, 10 MΩ', '{loaded("b", 10e6)|volts}', '{loaded("c", 10e6)|volts}']
+            - ['Simpson 260', '{loaded("b", 20000 * 2.5)|volts} (2.5 V range)', '{loaded("c", 20000 * 10)|volts} (10 V range)']
+        checks:
+          - claim: dc("b") * 10e6 / (10e6 + par(R1, R2, (Q1.bf + 1) * (RE + VT / (dc("e") / RE))))
+            sim: loaded("b", 10e6)
+            agree: 0.001
+          - claim: BAT * par(R2, 50000) / (R1 + par(R2, 50000))
+            sim: loaded("b", 50000)
+            agree: 0.001
+          - claim: dc("c") * 200000 / (200000 + RC)
+            sim: loaded("c", 200000)
+            agree: 0.001
+        sources: [fluke-users, fluke-80v, simpson-260]
 
   - mode: volts
     at: Q1.collector
@@ -42,6 +95,35 @@ tasks:
       Around 5.3 volts, a bit over half the supply. That leaves room for the signal to swing both
       up and down without hitting 0 or 9 volts. A collector at 9 volts means no current is flowing;
       one near the emitter means far too much. Those two readings find most transistor-stage faults.
+    deeper:
+      - title: How far off is still healthy
+        text: >
+          Resistors aren't exact. A 5% part can be anything within 5% of what's printed on it, so two boosts built from
+          the same drawing won't read the same. The collector follows from the divider and the emitter current:
+
+          = I<sub>E</sub> = (V<sub>TH</sub> − V<sub>BE</sub>) ÷ (R<sub>E</sub> + (R1 ∥ R2) ÷ (β + 1))
+
+          = V<sub>C</sub> = V<sub>battery</sub> − R<sub>C</sub> × I<sub>E</sub> × β ÷ (β + 1)
+
+          V<sub>TH</sub> is the divider's own voltage, {(BAT * R2 / (R1 + R2))|volts}, and most of it is spent on V<sub>BE</sub>. What's left
+          for R<sub>E</sub> is small, so small errors in R1 and R2 count for a lot. These rows push all four
+          resistors 5% the wrong way at once, first to turn the transistor down, then up:
+        table:
+          head: [Resistors, Emitter current, Collector]
+          rows:
+            - ['R1, RE +5%; R2, RC −5%', '{(((BAT * R2 * 0.95 / (R1 * 1.05 + R2 * 0.95)) - (dc("b") - dc("e")) - VT * ln((((BAT * R2 * 0.95 / (R1 * 1.05 + R2 * 0.95)) - (dc("b") - dc("e"))) / (RE * 1.05 + par(R1 * 1.05, R2 * 0.95) / (Q1.bf + 1))) / (dc("e") / RE))) / (RE * 1.05 + par(R1 * 1.05, R2 * 0.95) / (Q1.bf + 1)))|ma}', '{(BAT - RC * 0.95 * (((BAT * R2 * 0.95 / (R1 * 1.05 + R2 * 0.95)) - (dc("b") - dc("e")) - VT * ln((((BAT * R2 * 0.95 / (R1 * 1.05 + R2 * 0.95)) - (dc("b") - dc("e"))) / (RE * 1.05 + par(R1 * 1.05, R2 * 0.95) / (Q1.bf + 1))) / (dc("e") / RE))) / (RE * 1.05 + par(R1 * 1.05, R2 * 0.95) / (Q1.bf + 1))) * Q1.bf / (Q1.bf + 1))|volts}']
+            - [As marked, '{dc("e") / RE|ma}', '{dc("c")|volts}']
+            - ['R1, RE −5%; R2, RC +5%', '{(((BAT * R2 * 1.05 / (R1 * 0.95 + R2 * 1.05)) - (dc("b") - dc("e")) - VT * ln((((BAT * R2 * 1.05 / (R1 * 0.95 + R2 * 1.05)) - (dc("b") - dc("e"))) / (RE * 0.95 + par(R1 * 0.95, R2 * 1.05) / (Q1.bf + 1))) / (dc("e") / RE))) / (RE * 0.95 + par(R1 * 0.95, R2 * 1.05) / (Q1.bf + 1)))|ma}', '{(BAT - RC * 1.05 * (((BAT * R2 * 1.05 / (R1 * 0.95 + R2 * 1.05)) - (dc("b") - dc("e")) - VT * ln((((BAT * R2 * 1.05 / (R1 * 0.95 + R2 * 1.05)) - (dc("b") - dc("e"))) / (RE * 0.95 + par(R1 * 0.95, R2 * 1.05) / (Q1.bf + 1))) / (dc("e") / RE))) / (RE * 0.95 + par(R1 * 0.95, R2 * 1.05) / (Q1.bf + 1))) * Q1.bf / (Q1.bf + 1))|volts}']
+        checks:
+          - claim: 9 - 9500 * (((9 * 40850 / (451500 + 40850)) - 0.6395 - VT * ln((((9 * 40850 / (451500 + 40850)) - 0.6395) / (409.5 + par(451500, 40850) / 401)) / 0.0003666)) / (409.5 + par(451500, 40850) / 401)) * 400 / 401
+            sim: dc("c")
+            set: { R1: 451500, R2: 40850, RE: 409.5, RC: 9500 }
+            agree: 0.01
+          - claim: 9 - 10500 * (((9 * 45150 / (408500 + 45150)) - 0.6395 - VT * ln((((9 * 45150 / (408500 + 45150)) - 0.6395) / (370.5 + par(408500, 45150) / 401)) / 0.0003666)) / (370.5 + par(408500, 45150) / 401)) * 400 / 401
+            sim: dc("c")
+            set: { R1: 408500, R2: 45150, RE: 370.5, RC: 10500 }
+            agree: 0.01
+        sources: [adi-ch9]
 
   - mode: ohms
     across: [RE.0, RE.1]
@@ -52,6 +134,30 @@ tasks:
     explain: >
       390 Ω, exactly what's printed on it. Nothing else connects across RE that conducts at the
       meter's small test voltage, so the meter reads the resistor alone.
+    deeper:
+      - title: How a meter measures resistance
+        text: >
+          A meter can't sense ohms. It pushes a current through the part, measures the voltage that appears, and divides.
+          This page's meter is 0.5 V behind 10 kΩ, so from the voltage V between its leads it works out
+
+          = R = 10 kΩ × V ÷ (0.5 V − V)
+
+          Across RE, V is just {0.5 * RE / (10000 + RE)|volts}. A Fluke 87V sends a steady current instead, chosen by its
+          range: typically 1 mA on the 600 Ω range, which would put {0.001 * RE|volts} across RE. Both are small, and
+          that helps: below about half a volt a silicon junction barely conducts, so the transistor mostly stays out of
+          the measurement. The next task shows where it doesn't quite.
+
+          It also shows why the power has to be off. With the boost running, RE already has {dc("e")|volts} across it,
+          {dc("e") / (0.5 * RE / (10000 + RE))|n} times what the meter is trying to measure, and the meter can't tell
+          the difference.
+
+          A Simpson 260 is less careful. Its two lower resistance ranges put 1.5 V across open leads, and its highest puts
+          9 V. That's plenty to turn a junction on, so its needle reads transistors as well as resistors.
+        checks:
+          - claim: RE
+            sim: ohms("e", "gnd")
+            agree: 0.001
+        sources: [fluke-80v, simpson-260]
 
   - mode: ohms
     across: [R2.0, R2.1]
@@ -63,6 +169,37 @@ tasks:
       readings come out at or below a part's value, never above it unless the part is faulty. When
       a reading matters, compare it with a working one, or lift one leg of the part to measure it
       alone.
+    deeper:
+      - title: Where R2's missing ohms went
+        text: >
+          Your red lead is on the base, and the meter puts {(0.5 * ohms("b", "gnd") / (10000 + ohms("b", "gnd")))|volts} there. That's too little to call the transistor
+          on, but a junction has no threshold. The current through it just gets smaller and smaller:
+
+          = I = I<sub>S</sub> × e<sup>V ÷ V<sub>T</sub></sup> = {Q1.is * exp((0.5 * ohms("b", "gnd") / (10000 + ohms("b", "gnd"))) / VT) * 1e9|n} nA
+
+          R2 is carrying {(0.5 * ohms("b", "gnd") / (10000 + ohms("b", "gnd"))) / R2 * 1e6|n} µA, so the transistor adds {Q1.is * exp((0.5 * ohms("b", "gnd") / (10000 + ohms("b", "gnd"))) / VT) / ((0.5 * ohms("b", "gnd") / (10000 + ohms("b", "gnd"))) / R2)|pct} to it,
+          and the meter reads that much low:
+
+          = 1 ÷ (1 ÷ R2 + I ÷ V) = {1 / (1 / R2 + Q1.is * exp((0.5 * ohms("b", "gnd") / (10000 + ohms("b", "gnd"))) / VT) / (0.5 * ohms("b", "gnd") / (10000 + ohms("b", "gnd"))))|ohms}
+
+          Now put the red lead on ground and the black on the base. The junction faces the other way, blocks, and R2
+          reads {ohms("gnd", "b")|ohms}.
+
+          R1 shows it far better. With the red lead on the battery's + end it reads {ohms("vcc", "b")|ohms}. With the red
+          on the base it reads {ohms("b", "vcc")|ohms}, because the junction from base to collector now conducts and offers
+          a second way round, through RC. So measure in-circuit resistors both ways. Anything alongside a part can only
+          bring the reading down, so the higher of the two is closer to the truth.
+        checks:
+          - claim: 1 / (1 / R2 + Q1.is * exp((0.5 * ohms("b", "gnd") / (10000 + ohms("b", "gnd"))) / VT) / (0.5 * ohms("b", "gnd") / (10000 + ohms("b", "gnd"))))
+            sim: ohms("b", "gnd")
+            agree: 0.001
+          - claim: R2
+            sim: ohms("gnd", "b")
+            agree: 0.001
+          - claim: R1
+            sim: ohms("vcc", "b")
+            agree: 0.001
+        sources: [adi-ch8]
 
   - mode: diode
     across: [Q1.base, Q1.emitter]
@@ -74,6 +211,35 @@ tasks:
       About 0.68 volts: a healthy silicon junction, conducting the meter's small current in the
       forward direction. A reading near 0 would mean the junction is shorted; OL in this direction
       would mean it's open. Base to collector reads much the same.
+    deeper:
+      - title: What the diode setting measures
+        text: >
+          The display isn't the voltage where a transistor "turns on". It's the voltage this junction takes to carry the
+          meter's current. This page's meter is 3 V behind 3 kΩ, so {(3 - diode("b", "e")) / 3000|ma} flows here. A Fluke 87V
+          sends 0.6 mA, typically.
+
+          The transistor isn't working as an amplifier in this test. The collector has no supply, only R1 and RC leading back to
+          the base, so nearly all the current has to go in at the base, and both junctions share it. Put that into the
+          Ebers–Moll equations and
+
+          = V = V<sub>T</sub> × ln(I ÷ (I<sub>S</sub> × (1 ÷ β<sub>F</sub> + 1 ÷ (β<sub>R</sub> + 1)))) + I × r<sub>b</sub>
+
+          With this model's gains, β<sub>F</sub> = {Q1.bf|n} forwards and β<sub>R</sub> = {Q1.br|n} backwards, that's
+          {(VT * ln(((3 - diode("b", "e")) / 3000 - diode("b", "e") / (R2 + RE)) / (Q1.is * (1 / Q1.bf + 1 / (Q1.br + 1)))) + ((3 - diode("b", "e")) / 3000 - diode("b", "e") / (R2 + RE)) * Q1.rb)|volts}. The logarithm is why every healthy silicon junction reads much the same: ten times the current adds
+          only {VT * ln(10) * 1000|n} mV.
+
+          Keep the red lead where it is and move the black one to the collector. Now it's {diode("b", "c") * 1000|n} mV instead of
+          {diode("b", "e") * 1000|n} mV. Kuphaldt's textbook has the same thing on a real transistor, 0.621 V against
+          0.655 V, and puts it down to the emitter being much more heavily doped than the collector. It's how you tell the two apart
+          on a transistor with its markings rubbed off: the higher reading is the emitter.
+        checks:
+          - claim: (VT * ln(((3 - diode("b", "e")) / 3000 - diode("b", "e") / (R2 + RE)) / (Q1.is * (1 / Q1.bf + 1 / (Q1.br + 1)))) + ((3 - diode("b", "e")) / 3000 - diode("b", "e") / (R2 + RE)) * Q1.rb)
+            sim: diode("b", "e")
+            agree: 0.002
+          - claim: (VT * ln(((3 - diode("b", "c")) / 3000 - diode("b", "c") / (R1 + RC)) / (Q1.is * (1 / Q1.br + 1 / (Q1.bf + 1)))) + ((3 - diode("b", "c")) / 3000 - diode("b", "c") / (R1 + RC)) * Q1.rb)
+            sim: diode("b", "c")
+            agree: 0.002
+        sources: [adi-ch8, fluke-80v, kuphaldt]
 
   - mode: diode
     across: [Q1.emitter, Q1.base]
@@ -83,6 +249,28 @@ tasks:
       OL: a junction conducts one way only, so backwards the meter can't push any current through.
       One way a reading, the other way OL: that's what a good diode or junction looks like. Both
       ways a reading means it's leaky or shorted; both ways OL means it's open.
+    deeper:
+      - title: OL doesn't mean nothing is flowing
+        text: >
+          The junction is blocking, but there's another way from your red lead to your black one: through RE to ground,
+          then up through R2. The meter pushes {3 / (3000 + R2 + RE) * 1e6|n} µA round that loop, and the voltage between its leads
+          settles at
+
+          = V = 3 V × (R2 + R<sub>E</sub>) ÷ (3 kΩ + R2 + R<sub>E</sub>) = {(3 * (R2 + RE) / (3000 + R2 + RE))|volts}
+
+          This meter gives up above 2 V and shows OL. In a circuit with a smaller R2, say 4.7k, the same good transistor would
+          read {3 * (4700 + RE) / (3000 + 4700 + RE)|volts} "backwards". So OL both ways is bad news for a junction, but a
+          reading both ways may only mean there's a resistor nearby. Lift a leg before you blame the transistor.
+
+          A junction can also be pushed too far backwards. The 2N5088's sheet sets a limit of 4.5 V from emitter to base. This
+          meter offers 3 V, and a Fluke 87V less than 3.9 V. The Simpson 260's highest resistance range offers 9 V, twice the
+          limit, though it can't send more than about 75 µA.
+        checks:
+          - claim: (3 * (R2 + RE) / (3000 + R2 + RE))
+            sim: diode("e", "b")
+            set: { R2: 4.7k }
+            agree: 0.001
+        sources: [fairchild-2n5088, fluke-80v, simpson-260]
 
   - mode: continuity
     across: [CIN.0, CIN.1]
@@ -94,3 +282,30 @@ tasks:
       No beep. A capacitor blocks DC, so a good one never beeps (a big one may chirp for a moment
       as it charges). A steady beep across a capacitor means it has shorted. Continuity is also the
       quickest way to check a solder joint or a wire: one lead on each end, and listen.
+    deeper:
+      - title: The chirp, and the climb after it
+        text: >
+          A discharged capacitor looks like a short to a meter until it charges. Through this meter's 10 kΩ it charges with a
+          time constant τ = 10 kΩ × C, and the resistance on the display climbs as
+
+          = R(t) = 10 kΩ × (e<sup>t ÷ τ</sup> − 1)
+
+          The beeper stops at 50 Ω. For CIN out of the circuit, that takes {10000 * CIN * ln(1 + 50 / 10000) * 1e6|n} µs, far too short to
+          hear. A 1,000 µF supply capacitor takes {10000 * 1e-3 * ln(1 + 50 / 10000) * 1000|n} ms: a chirp. Fluke says its
+          80 Series V catches a short as brief as 1 ms.
+
+          Leave the leads on, in the resistance setting, and the reading keeps climbing until it passes this meter's 40 MΩ limit
+          and shows OL. That's {10000 * CIN * ln(1 + 40e6 / 10000) * 1000|n} ms for CIN, and {10000 * 1e-3 * ln(1 + 40e6 / 10000)|n} seconds
+          for the 1,000 µF. A climb that ends in OL is a capacitor charging, as it should. One that levels off is leaking
+          through whatever resistance it stopped at.
+        sources: [kuphaldt-dc, fluke-users]
+
+sources:
+  fluke-80v: "Fluke, 80 Series V Digital Multimeter Calibration Manual (2004, revision 1, 2005), tables 4 and 11 (xdevs.com)"
+  fluke-users: "Fluke, 80 Series V Users Manual, pages 14 and 16, on loading and continuity (artisantg.com)"
+  simpson-260: "Simpson Electric, Simpson 260 Series 8 Volt-Ohm-Milliammeters Instruction Manual, table 1-1"
+  fairchild-2n5088: "Fairchild Semiconductor (now onsemi), 2N5088 / 2N5089 NPN General Purpose Amplifier data sheet, Rev A (2001)"
+  adi-ch8: "Analog Devices Wiki, Electronics I text, Chapter 8: Transistors, sections 8.3.1 and 8.4.1 (wiki.analog.com)"
+  adi-ch9: "Analog Devices Wiki, Electronics I text, Chapter 9: Single Transistor Amplifier Stages, section 9.5 (wiki.analog.com)"
+  kuphaldt: "T. Kuphaldt, Lessons in Electric Circuits, Volume III: Semiconductors, chapter 4, Meter check of a transistor (ibiblio.org/kuphaldt)"
+  kuphaldt-dc: "T. Kuphaldt, Lessons in Electric Circuits, Volume I: DC, chapter 16, RC and L/R time constants (ibiblio.org/kuphaldt)"
