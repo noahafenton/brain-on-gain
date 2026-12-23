@@ -310,7 +310,11 @@ steps:
           the pickup's inductance sends it: a coil with twice the henries honks √2 lower. Here's the same {CT|farads}
           capacitor behind three of Fender's pickups, each with the inductance and resistance Fender lists for it (the
           low end of its resistance range, for the CuNiFe), and the Q the Handbook's formula gives with the
-          {par(VOL.track, AMP)|ohms} of volume pot and amp across it:
+          {par(VOL.track, AMP)|ohms} of volume pot and amp across it.
+
+          The capacitor moves the honk too. Fender's parts lists give .022 µF for the American Standard Strat, the value
+          here, but .1 µF for the '57 and '62 reissues, which puts this lesson's pickup at
+          {1 / (2 * pi * sqrt(PUL * (0.0000001 + CABLE + PUC)))|hz} instead of {1 / (2 * pi * sqrt(PUL * (CT + CABLE + PUC)))|hz}.
         table:
           head: [Pickup, Inductance, f0, Q]
           rows:
@@ -330,7 +334,7 @@ steps:
             claim: 1 / (sqrt(5.3 / (CT + CABLE + PUC)) / par(VOL.track, AMP) + 10580 / sqrt(5.3 / (CT + CABLE + PUC)))
             sim: ratio(1 / (2 * pi * sqrt(5.3 * (CT + CABLE + PUC))))
             agree: 0.02
-        sources: [fender-fat-50s, fender-shawbucker, fender-cunife, rdh]
+        sources: [fender-fat-50s, fender-shawbucker, fender-cunife, fender-strat-parts, rdh]
       - title: Why the honk is soft
         text: >
           A capacitor {(CT + CABLE + PUC) / (CABLE + PUC)|n} times bigger makes √(L ÷ C) {sqrt((CT + CABLE + PUC) / (CABLE + PUC))|n}
@@ -368,6 +372,7 @@ sources:
   fender-cunife: Fender, CuNiFe Wide Range Humbucker, product specifications (fender.com)
   fender-fat-50s: Fender, Custom Shop Fat '50s Stratocaster Pickup Set, product specifications (fender.com)
   fender-shawbucker: Fender, Shawbucker 1 Humbucking Pickup, product specifications, and Shawbucker wiring diagrams, P/N 0992249991 Rev. 8 (2016)
+  fender-strat-parts: "Fender, service diagrams and parts lists: American Standard Stratocaster 0107400/7402 (March 2000), '57 American Vintage Stratocaster 0100102 (April 2000) and '62 American Vintage Stratocaster 0100100 (May 2000)"
   fender-strat-wiring: Fender, Vintage RWRP wiring diagram, P/N 7716111000 Rev. A (2018)
   rdh: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 9, sections 3 and 4
 

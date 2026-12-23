@@ -256,7 +256,13 @@ steps:
           watts into heat at rest: {(dc("bplus") - dc("a5")) / OT.plate1.ohms * (dc("a5") - dc("kc")) / 14|pct} of the
           rating. RCA's own push-pull example at 285 volts idles its two plates at 70 mA together; these two draw
           {2 * (dc("bplus") - dc("a5")) / OT.plate1.ohms|ma}. The 5E3 runs its 6V6s hot, right at their limits.
+          Fender's own cathode resistor was 250 ohms, which biases them hotter still: in this model it puts each plate at
+          the full 14 watts with nothing playing.
         checks:
+          - set: { RKC: 250 }
+            claim: 14
+            sim: (dc("bplus") - dc("a5")) / OT.plate1.ohms * (dc("a5") - dc("kc"))
+            agree: 0.02
           - claim: RKC * ((dc("bplus") - dc("a5")) / OT.plate1.ohms + (dc("bplus") - dc("a6")) / OT.plate2.ohms + (dc("bplus") - dc("b2")) / RD1 - (dc("b2") - dc("b3")) / RD2)
             sim: dc("kc")
             agree: 0.02
@@ -301,7 +307,7 @@ steps:
     try: Play the chords flat out, then turn the Bright volume down a little to clean it up.
 
 sources:
-  5e3: Fender 5E3 Deluxe schematic (Fender, 1950s)
+  5e3: Fender Deluxe model 5E3 schematic and layout, F-EE (Fender, 1950s)
   rca-12ay7: RCA 12AY7 medium-mu twin triode datasheet, tentative data (April 1953)
   tungsol-12ay7: Tung-Sol 12AY7 double triode datasheet (February 1956)
   rca-6v6gta: RCA 6V6GTA beam power tube datasheet (1-62), which covers the 6V6GT
