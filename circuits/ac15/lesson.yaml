@@ -21,14 +21,7 @@ controls:
       - [Off, { SBR: 1 }]
       - [On, { SBR: 1G }]
 
-curve: { min: 0, max: 70 }
-
-scope:
-  seconds: 0.3
-  tone: 400
-  window: [0.29, 0.3]
-  show: [spk]
-  labels: { a1: The EF86's plate, pa: First plate, pb: Second plate, ga: First EL84's grid, kc: The EL84s' cathode, spk: The speaker }
+curve: { min: -10, max: 80 }
 
 steps:
   - id: path
@@ -60,7 +53,7 @@ steps:
     parts: [V1, RA1, RSC, CSC]
     controls: [VOL]
     set: { VOL: 0.1, CUT: 0, SBR: 1 }
-    scope: { show: [a1] }
+    scope: { seconds: 0.3, tone: 400, window: [0.29, 0.3], show: [a1], labels: { a1: The EF86's plate } }
     lead: >
       A triode's plate pulls back on the current through it: the higher the plate swings, the more current flows,
       which limits how much it can gain. A pentode puts a <b>screen grid</b> between the control grid and the plate,
@@ -159,6 +152,7 @@ steps:
     controls: [BRILL]
     set: { VOL: 0.1, CUT: 0, SBR: 1G }
     compare: { labels: [Brilliance on, Brilliance off], settings: { SBR: 1 } }
+    curve: { min: -30, max: 40 }
     lead: >
       The Brilliance switch puts a tiny 250 pF capacitor in the signal's path, in series with the coupling capacitor.
       It passes treble and blocks most of the rest, so the lows and mids drop away and what's left sounds thin and
@@ -175,6 +169,7 @@ steps:
     controls: [CUT]
     set: { VOL: 0.1, CUT: 0.95, SBR: 1 }
     compare: { labels: [Your setting, Top Cut off], settings: { CUT: 0 } }
+    curve: { min: 0, max: 40 }
     lead: >
       The Top Cut knob doesn't sit in the signal's path at all. It's a 4.7 nF capacitor and a variable resistor between
       the phase inverter's two plates. Those plates swing in opposite directions, so whatever crosses between them
@@ -229,7 +224,7 @@ steps:
     parts: [V2A, V2B, RPK, RTAIL, RGP1, RGP2, CGB]
     controls: [VOL]
     set: { VOL: 0.1, CUT: 0, SBR: 1 }
-    scope: { show: [pa, pb] }
+    scope: { seconds: 0.3, tone: 400, window: [0.29, 0.3], show: [pa, pb], labels: { pa: First plate, pb: Second plate } }
     lead: >
       Like the Deluxe Reverb's, the AC15's phase inverter is a <b>long-tailed pair</b>: two triodes sharing a cathode
       and a big 47k tail resistor. The signal drives the first grid. The second grid is held still, so the second
@@ -252,7 +247,7 @@ steps:
     parts: [V3, V4, RKC, CKC]
     controls: [VOL]
     set: { VOL: 0.15, CUT: 0, SBR: 1 }
-    scope: { show: [ga] }
+    scope: { seconds: 0.3, tone: 400, window: [0.29, 0.3], show: [ga], labels: { ga: First EL84's grid } }
     compare: { labels: [Your setting, Volume on 4], settings: { VOL: 0.4 } }
     lead: >
       The two EL84s share a 130 ohm cathode resistor, half the tweed Deluxe's for tubes that each draw about as much. That's a hot bias: each tube rests at nearly its full rated dissipation, and as the signal swings one
@@ -328,7 +323,7 @@ steps:
     parts: [VOL, RKC, RECT]
     controls: [VOL, CUT]
     set: { VOL: 1, CUT: 0.9, SBR: 1 }
-    scope: { show: [spk, kc] }
+    scope: { seconds: 0.3, tone: 400, window: [0.29, 0.3], show: [spk, kc], labels: { spk: The speaker, kc: The EL84s' cathode } }
     compare: { labels: [Flat out, Clean], settings: { VOL: 0.1 } }
     lead: >
       Turn it up and every stage breaks up in turn: the EF86, the phase inverter, the EL84s. The shared cathode
