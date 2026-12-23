@@ -17,14 +17,7 @@ controls:
   VOLB: { label: Bright volume, min: 0.05, max: 1, show: knob, low: "0", high: "10" }
   TONE: { label: Tone, min: 0, max: 1, show: knob, low: "0", high: "10" }
 
-curve: { min: 0, max: 60 }
-
-scope:
-  seconds: 0.15
-  tone: 400
-  window: [0.14, 0.15]
-  show: [spk]
-  labels: { pa: Phase inverter's plate, kp: Phase inverter's cathode, gp: Phase inverter's grid, kc: The power tubes' cathode, spk: The speaker, sa: First power tube's grid, sb: Second power tube's grid }
+curve: { min: -10, max: 70 }
 
 steps:
   - id: path
@@ -170,6 +163,7 @@ steps:
     controls: [TONE]
     set: { VOLN: 0.3, VOLB: 0.5, TONE: 1 }
     compare: { labels: [Your setting, Tone on 0], settings: { TONE: 0 } }
+    curve: { min: 0, max: 40 }
     lead: >
       The tone knob's wiper sits on the mixing point. Turned down, it joins the mixing point to a 4.7 nF capacitor to
       ground, which drains treble away: an ordinary treble cut. Turned up, it joins the mixing point to a 500 pF
@@ -185,7 +179,7 @@ steps:
     parts: [V2B, RPP, RPT, RPK, RPG]
     controls: [VOLN]
     set: { VOLN: 0.3, VOLB: 0.5, TONE: 0.5 }
-    scope: { show: [pa, kp] }
+    scope: { seconds: 0.15, tone: 400, window: [0.14, 0.15], show: [pa, kp], labels: { pa: Phase inverter's plate, kp: Phase inverter's cathode } }
     lead: >
       Push-pull needs the signal twice, once upright and once upside down. The Deluxe Reverb used two triodes for
       that. The 5E3 uses one, a <b>cathodyne</b>: equal 56k resistors on its plate and its cathode. The same current
@@ -219,7 +213,7 @@ steps:
     parts: [RKC, CKC, RECT, RD1]
     controls: [VOLN]
     set: { VOLN: 1, VOLB: 1, TONE: 0.5 }
-    scope: { seconds: 0.5, window: [0.45, 0.5], show: [kc, spk] }
+    scope: { seconds: 0.5, tone: 400, window: [0.45, 0.5], show: [kc, spk], labels: { kc: The power tubes' cathode, spk: The speaker } }
     compare: { labels: [Flat out, Quietly], settings: { VOLN: 0.1 } }
     lead: >
       The two 6V6s share one cathode resistor. Played quietly, they take turns, and their total current hardly
@@ -296,7 +290,7 @@ steps:
     controls: [VOLN, VOLB, TONE]
     set: { VOLN: 1, VOLB: 1, TONE: 0.6 }
     compare: { labels: [Everything on 10, Normal on 3], settings: { VOLN: 0.3, VOLB: 0.5 } }
-    scope: { show: [spk] }
+    scope: { seconds: 0.15, tone: 400, window: [0.14, 0.15], show: [spk], labels: { spk: The speaker } }
     lead: >
       Both volumes up, the tone a little past halfway: the sound of countless records. The 12AX7 stage clips, the
       cathodyne goes lopsided, the power pair runs into its supply and the supply sags, all at once. It never gets
