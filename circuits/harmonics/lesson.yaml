@@ -51,8 +51,9 @@ steps:
       - title: Harmonics are notes
         text: >
           The 2nd harmonic is an octave up. The 3rd is an octave and a fifth, the 4th two octaves, the 5th two octaves
-          and a major third. The low ones fit the note like a chord, which is why gentle clipping can sound musical. The
-          high ones, the 7th, 9th, 11th, sit between the notes of a scale, and they're the harsh fizz.
+          and a major third. The low ones fit the note like a chord, which is why gentle clipping can sound musical. Higher
+          up they start to clash. The 7th and 11th sit between the notes of a scale, and the 9th is a scale note but not
+          one of the chord's. From there up is the harsh fizz.
     deeper:
       - title: Where a gentle tone's 3rd harmonic comes from
         text: >
