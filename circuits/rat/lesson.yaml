@@ -144,7 +144,7 @@ steps:
 
           = f = 1 ÷ (2π × R<sub>dist</sub> × CF)
 
-          On {DIST|knob} that's {1/(2*pi*below("DIST")*CF)|hz}, far above hearing. On 10 it's {1/(2*pi*DIST.track*CF)|hz}. So this
+          On {DIST|knob} that's {1/(2*pi*below("DIST")*CF)|hz}. On 10 it's {1/(2*pi*DIST.track*CF)|hz}, near the top of hearing. So this
           capacitor isn't what dulls a RAT on 10. The op amp gets there first, as the next step shows.
         sources: [electrosmash-rat]
 
