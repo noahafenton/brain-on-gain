@@ -319,7 +319,15 @@ steps:
       - title: Two filters in a row
         text: >
           The divider halves the supply's wobble, and the capacitor with the divider's two resistors in parallel makes another
-          treble cut. Because both filters are in a row, their effects multiply: the hum at the output is the product of the two.
+          treble cut. The supply filter comes first and this one second, so their effects multiply. At 120 Hz,
+          {ratio(120, "vcc") / ratio(120, "a")|pct} of the adapter's wobble gets past the first and
+          {ratio(120, "vref") / ratio(120, "vcc")|pct} of that past the second.
+      - title: And then a boost
+        text: >
+          What's left on the reference isn't the end of it. The gain resistor stands on the reference, so the op amp multiplies
+          its hum by Gain ÷ RG, {below("GAIN") / RG|times} here. The hum at the output is the two filters and the boost multiplied together:
+          {ratio(120, "vcc") / ratio(120, "a") * ratio(120, "vref") / ratio(120, "vcc") * below("GAIN") / RG|pct} of the
+          adapter's.
     predict:
       ask: >
         The divider halves the wobble, then {CV|farads} with {RV1|ohms} and {RV2|ohms} in parallel filters it. Well above the corner,
@@ -371,6 +379,9 @@ steps:
           - claim: below("GAIN") / RG
             sim: ratio(120) / ratio(120, "vref")
             agree: 0.02
+          - claim: 1/sqrt(1+(2*pi*120*(RFP+DP.n*VT/((dc("d") - dc("vcc")) / RFP))*CFP)^2) * 0.5/(2*pi*120*par(RV1, RV2)*CV) * below("GAIN")/RG  # both filters, then the boost
+            sim: ratio(120) / ratio(120, "a")
+            agree: 0.03
         sources: [njm4558]
 
   - id: design
