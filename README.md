@@ -189,7 +189,7 @@ The formulas can use part names and `sqrt`, `pi`, `par()` (resistors side by sid
 `below()` and `above()` (a knob's track), plus measurements of the circuit: `gain(f)` and `ratio(f)`
 (optionally at a named point, like `ratio(1000, "c")`), `dc("c")` (a point's voltage at rest),
 `change(f)`, `swing()`, `peak()`, `peakgain()`, `dip(lo, hi)` (where the curve is lowest between two pitches, like a mid scoop), `corner()` and `bass()`. For a plain filter, `treblecut()` and
-`basscut()` find where the curve is 3 dB below its highest point, at any pitch (`corner()` measures from 100 Hz and `bass()` from 1 kHz, between 30 Hz and 18 kHz). `corner("x")` measures only the
+`basscut()` find where the curve is 3 dB below its highest point, at any pitch (`corner()` measures from 100 Hz, even when the cut starts above hearing, and `bass()` from 1 kHz, down to 30 Hz). `corner("x")` measures only the
 part of the circuit after point x, and `corner("x", "y")` the part between x and y. See `site/lessonkit.js`.
 
 A step (or a whole lesson) with `tone: 200`, or `tone: [200, 300]` for two notes, sends a steady tone
