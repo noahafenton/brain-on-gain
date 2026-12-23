@@ -1,0 +1,572 @@
+title: The tweed Bassman (5F6-A)
+about: >
+  Fender's 5F6-A Bassman from the end of the 1950s, value for value from Fender's own schematic and layout: a 12AY7
+  with a half for each channel, a 12AX7 gain stage wired straight into a cathode follower, the treble, bass and middle
+  tone stack, a 12AX7 long-tailed pair phase inverter with the Presence control in its feedback loop, and two
+  fixed-bias power tubes into a 2 ohm load, Fender's four 8 ohm speakers side by side. Everything runs from the wall
+  through a 5AR4 (GZ34) rectifier and a choke. Fender drew 5881s; the 6L6GC here is the later tube of the same family,
+  and the one with a published model. The transformers and choke are Hammond's, since Fender's own (8087, 45249 and
+  14684) have no data sheets. Three capacitor values moved to the nearest made today: 20 µF is 22, 250 µF is 220 and
+  0.02 µF is 22 nF. The bias supply is ideal, held at the −48 volts Fender marks.
+
+parts:
+  # ---- the power supply: the wall, the power transformer, the rectifier tube, and four filter stages ----
+  WALL:
+    kind: mains
+    value: 120
+    pins: [line, gnd]
+    name: The wall socket
+    why: 120 volts AC, 60 times a second. Fender's drawing says 117, what the wall gave then.
+
+  PT:
+    kind: transformer
+    model: 290DX
+    windings: [primary, high1, high2]
+    pins: [line, gnd, ra, gnd, gnd, rb]
+    name: Power transformer (Hammond 290DX)
+    why: >
+      Steps the wall's 120 volts up to 325 volts each side of a grounded centre tap, the figure on Fender's schematic.
+      Its bias tap, heater and rectifier windings aren't drawn.
+
+  RECT:
+    kind: rectifier
+    model: 5AR4
+    pins: { plate1: rb, plate2: ra, cathode: bplus }
+    name: Rectifier tube (5AR4, also called GZ34)
+    why: >
+      Turns the transformer's AC into DC for the filter capacitors. It's the stiffest of the common rectifier tubes: it
+      keeps only a few volts for itself, so the supply holds up when the power tubes pull hard.
+
+  CA1:
+    kind: capacitor
+    value: 22u
+    type: high voltage electrolytic
+    pins: [bplus, gnd]
+    name: First filter capacitor
+    why: The reservoir the rectifier tops up 120 times a second. Fender used two 20 µF capacitors side by side here.
+
+  CA2:
+    kind: capacitor
+    value: 22u
+    type: high voltage electrolytic
+    pins: [bplus, gnd]
+    name: First filter capacitor, the second of two
+    why: The other half of the reservoir.
+
+  CH:
+    kind: transformer
+    model: 194B
+    pins: [bplus, b2]
+    name: Filter choke (Hammond 194B)
+    why: >
+      A 4 henry coil that lets steady current through and fights ripple. The power tubes' plates are fed from before
+      it; the screens and everything else from after it.
+
+  CB2:
+    kind: capacitor
+    value: 22u
+    type: high voltage electrolytic
+    pins: [b2, gnd]
+    name: Filter capacitor (screens)
+    why: Holds the power tubes' screens steady.
+
+  RD1:
+    kind: resistor
+    value: 4.7k
+    type: 2 W
+    pins: [b2, b3]
+    name: Dropping resistor (to the phase inverter)
+    why: With the next capacitor, filters the supply again for the phase inverter.
+
+  CC3:
+    kind: capacitor
+    value: 22u
+    type: high voltage electrolytic
+    pins: [b3, gnd]
+    name: Filter capacitor (phase inverter)
+    why: Holds the phase inverter's supply steady.
+
+  RD2:
+    kind: resistor
+    value: 10k
+    type: 2 W
+    pins: [b3, b4]
+    name: Dropping resistor (to the preamp)
+    why: One more filter, for the preamp and the cathode follower.
+
+  CD4:
+    kind: capacitor
+    value: 8u
+    type: high voltage electrolytic
+    pins: [b4, gnd]
+    name: Filter capacitor (preamp)
+    why: The quietest point in the supply, where the signal is smallest.
+
+  BIAS:
+    kind: source
+    value: -48
+    pins: [bias, gnd]
+    name: Bias supply
+    why: >
+      Holds the power tubes' grids 48 volts below their cathodes, the figure on Fender's schematic. Fender made it from
+      a tap on the power transformer, a selenium rectifier and two capacitors, with no knob to adjust it. It's ideal here.
+
+  # ---- two channels, one 12AY7 ----
+  IN:
+    kind: input
+    pins: [guitar, gnd]
+    name: Your guitar
+    why: The signal from your pickups, a few hundred millivolts.
+
+  CDN:
+    kind: resistor
+    value: 1
+    pins: [guitar, jn]
+    name: Cord to the Normal input (stand-in)
+    stand_in: A guitar cord, plugged in or not
+    why: Plugged in, it's a wire (1 ohm here). Unplugged, it isn't there (1G).
+
+  CDB:
+    kind: resistor
+    value: 1G
+    pins: [guitar, jb]
+    name: Cord to the Bright input (stand-in)
+    stand_in: A guitar cord, plugged in or not
+    why: The same for the Bright channel. Plugging into both at once is the old trick of jumpering the channels.
+
+  RIN:
+    kind: resistor
+    value: 1M
+    pins: [jn, gnd]
+    name: Grid leak (Normal)
+    why: Holds the Normal channel's grid at 0 volts with no signal.
+
+  RN1:
+    kind: resistor
+    value: 68k
+    pins: [jn, gn]
+    name: Grid stopper (Normal, 1 of 2)
+    why: Plugged into input 1, the jack puts both 68k resistors side by side, 34k in all, to keep radio out of the grid.
+
+  RN2:
+    kind: resistor
+    value: 68k
+    pins: [jn, gn]
+    name: Grid stopper (Normal, 2 of 2)
+    why: The other of the pair.
+
+  RIB:
+    kind: resistor
+    value: 1M
+    pins: [jb, gnd]
+    name: Grid leak (Bright)
+    why: Holds the Bright channel's grid at 0 volts with no signal.
+
+  RB1:
+    kind: resistor
+    value: 68k
+    pins: [jb, gb1]
+    name: Grid stopper (Bright, 1 of 2)
+    why: The Bright input's pair, the same as the Normal one's.
+
+  RB2:
+    kind: resistor
+    value: 68k
+    pins: [jb, gb1]
+    name: Grid stopper (Bright, 2 of 2)
+    why: The other of the pair.
+
+  V1A:
+    kind: triode
+    model: 12AY7
+    pins: { plate: an, grid: gn, cathode: k1 }
+    name: Normal first stage (half a 12AY7)
+    why: A gentle first stage, with less than half a 12AX7's gain, as in the tweed Deluxe.
+
+  V1B:
+    kind: triode
+    model: 12AY7
+    pins: { plate: ab, grid: gb1, cathode: k1 }
+    name: Bright first stage (other half of the 12AY7)
+    why: The same stage for the Bright channel, sharing its cathode resistor.
+
+  RK1:
+    kind: resistor
+    value: 820
+    pins: [k1, gnd]
+    name: Shared cathode resistor (12AY7)
+    why: Biases both halves of the 12AY7 at once, at about 2 volts.
+
+  CK1:
+    kind: capacitor
+    value: 220u
+    type: electrolytic
+    pins: [k1, gnd]
+    name: Cathode bypass capacitor (12AY7)
+    why: Holds the shared cathode still right down to the lowest notes. Fender used 250 µF, ten times the usual size.
+
+  RAN:
+    kind: resistor
+    value: 100k
+    pins: [b4, an]
+    name: Plate resistor (Normal)
+    why: Turns the tube's changing current into a changing voltage.
+
+  RAB:
+    kind: resistor
+    value: 100k
+    pins: [b4, ab]
+    name: Plate resistor (Bright)
+    why: The same for the Bright channel.
+
+  CN:
+    kind: capacitor
+    value: 22n
+    type: high voltage
+    pins: [an, vn]
+    name: Coupling capacitor (Normal)
+    why: Passes the signal to the volume knob but not the plate's high voltage.
+
+  CB:
+    kind: capacitor
+    value: 22n
+    type: high voltage
+    pins: [ab, vb]
+    name: Coupling capacitor (Bright)
+    why: The same for the Bright channel.
+
+  VOLN:
+    kind: pot
+    value: 1M
+    taper: audio
+    position: 0.4
+    pins: [gnd, wn, vn]
+    name: Normal volume
+    why: How much of the Normal channel goes on to the second tube.
+
+  VOLB:
+    kind: pot
+    value: 1M
+    taper: audio
+    position: 0.4
+    pins: [gnd, wb, vb]
+    name: Bright volume
+    why: The same for the Bright channel, with a small capacitor across it.
+
+  CBR:
+    kind: capacitor
+    value: 100p
+    type: silver mica
+    pins: [vb, wb]
+    name: Bright capacitor
+    why: >
+      Lets treble jump past the top of the volume knob's track. It does the most with the knob low, and nothing with it
+      on 10, where there's no track left to jump. It's the only difference between the two channels.
+
+  RMN:
+    kind: resistor
+    value: 270k
+    pins: [wn, g2]
+    name: Mixing resistor (Normal)
+    why: Joins the two channels without letting their volume knobs short each other out, as the tweed Deluxe's do.
+
+  RMB:
+    kind: resistor
+    value: 270k
+    pins: [wb, g2]
+    name: Mixing resistor (Bright)
+    why: The Bright channel's half of the mixer. The price of mixing this way is about half the signal.
+
+  # ---- the gain stage, wired straight into the cathode follower ----
+  V2A:
+    kind: triode
+    model: 12AX7
+    pins: { plate: a2, grid: g2, cathode: k2 }
+    name: Second gain stage (half a 12AX7)
+    why: Most of the preamp's gain. Its plate is wired straight to the next grid, with no capacitor between.
+
+  RK2:
+    kind: resistor
+    value: 820
+    pins: [k2, gnd]
+    name: Cathode resistor (second stage)
+    why: Biases the stage at about 1 volt. It has no bypass capacitor, so the stage fights itself a little and gains less.
+
+  RA2:
+    kind: resistor
+    value: 100k
+    pins: [b4, a2]
+    name: Plate resistor (second stage)
+    why: The second stage's plate resistor. It also feeds the cathode follower's grid.
+
+  V2B:
+    kind: triode
+    model: 12AX7
+    pins: { plate: b4, grid: a2, cathode: cf }
+    name: Cathode follower (other half of the 12AX7)
+    why: >
+      Its output is its cathode, which follows its grid up and down. It gains nothing, a little less than one, but it can
+      push far more current into the tone stack than a plate could.
+
+  RCF:
+    kind: resistor
+    value: 100k
+    pins: [cf, gnd]
+    name: Cathode follower's load resistor
+    why: The cathode follower's current runs through it to ground, and its voltage is the output.
+
+  # ---- the tone stack ----
+  CT:
+    kind: capacitor
+    value: 250p
+    type: silver mica
+    pins: [cf, t]
+    name: Treble capacitor
+    why: Passes only the highest notes, straight to the top of the treble knob.
+
+  RT:
+    kind: resistor
+    value: 56k
+    pins: [cf, s]
+    name: Slope resistor
+    why: Everything but the treble comes in through here. Later Fenders used 100k; this lets more of the middle through.
+
+  CBS:
+    kind: capacitor
+    value: 22n
+    type: high voltage
+    pins: [s, x]
+    name: Bass capacitor
+    why: Carries the bass and the lower middle to the bottom of the treble knob. A fifth the size of a blackface Fender's.
+
+  CM:
+    kind: capacitor
+    value: 22n
+    type: high voltage
+    pins: [s, mw]
+    name: Mid capacitor
+    why: Leads to the middle knob's wiper, which drains some of the middle away.
+
+  TREBLE:
+    kind: pot
+    value: 250k
+    taper: linear
+    position: 0.5
+    pins: [x, tw, t]
+    name: Treble knob
+    why: Picks a blend between the treble capacitor at one end and the bass path at the other.
+
+  BASS:
+    kind: pot
+    value: 1M
+    taper: audio
+    position: 0.5
+    pins: [x, m, m]
+    name: Bass knob
+    why: A variable resistor that lifts the bottom of the treble knob away from the middle knob's drain, keeping the bass.
+
+  MIDDLE:
+    kind: pot
+    value: 25k
+    taper: linear
+    position: 0.5
+    pins: [gnd, mw, m]
+    name: Middle knob
+    why: The way out to ground for the whole stack. Turning it up lifts the middle, and most of the rest with it.
+
+  # ---- the phase inverter and its feedback ----
+  CPI:
+    kind: capacitor
+    value: 22n
+    type: high voltage
+    pins: [tw, ga]
+    name: Phase inverter input capacitor
+    why: Passes the signal in, and leaves the grid free to ride up and down with the tail.
+
+  V3A:
+    kind: triode
+    model: 12AX7
+    pins: { plate: pa, grid: ga, cathode: kk }
+    name: Phase inverter, first half (12AX7)
+    why: Its grid gets the signal. Its plate swings the opposite way.
+
+  V3B:
+    kind: triode
+    model: 12AX7
+    pins: { plate: pb, grid: gb, cathode: kk }
+    name: Phase inverter, second half
+    why: >
+      Driven through the shared cathode, so its plate swings the other way to the first half's. Its own grid is the
+      phase inverter's second input, where the feedback from the speaker lands.
+
+  RKK:
+    kind: resistor
+    value: 470
+    pins: [kk, tj]
+    name: Phase inverter bias resistor
+    why: Sets the two halves' bias, like a gain stage's cathode resistor.
+
+  RTL:
+    kind: resistor
+    value: 10k
+    pins: [tj, fb]
+    name: Tail resistor
+    why: The long tail the two halves share. The bigger it is against the tube, the more evenly they split the signal.
+
+  RGA:
+    kind: resistor
+    value: 1M
+    pins: [ga, tj]
+    name: Grid return (first half)
+    why: Holds the first grid at the bottom of the bias resistor, a volt or so below its cathode.
+
+  RGB:
+    kind: resistor
+    value: 1M
+    pins: [gb, tj]
+    name: Grid return (second half)
+    why: The same for the second grid.
+
+  CGB:
+    kind: capacitor
+    value: 100n
+    type: high voltage
+    pins: [gb, fb]
+    name: Feedback capacitor
+    why: Ties the second grid to the bottom of the tail for the signal, so it hears the feedback and nothing else.
+
+  RPA:
+    kind: resistor
+    value: 82k
+    pins: [b3, pa]
+    name: Plate resistor (first half)
+    why: Smaller than the second half's, because the first half gets a little more of the signal.
+
+  RPB:
+    kind: resistor
+    value: 100k
+    pins: [b3, pb]
+    name: Plate resistor (second half)
+    why: The second half's plate resistor.
+
+  CPP:
+    kind: capacitor
+    value: 47p
+    type: silver mica
+    pins: [pa, pb]
+    name: Plate to plate capacitor
+    why: >
+      The two plates swing opposite ways, so whatever crosses here cancels. It only lets the very top of the range cross,
+      mostly above hearing, which helps keep the feedback loop from oscillating.
+
+  RNF:
+    kind: resistor
+    value: 27k
+    pins: [spk, fb]
+    name: Negative feedback resistor
+    why: Brings a share of the speaker's voltage back to the phase inverter, which subtracts it from the signal.
+
+  PRESENCE:
+    kind: pot
+    value: 5k
+    taper: linear
+    position: 0.5
+    pins: [gnd, pw, fb]
+    name: Presence knob
+    why: >
+      The bottom of the feedback divider. Its wiper hands a capacitor more or less of the feedback, and the capacitor
+      drains the treble out of it. Less treble fed back means more treble at the speaker.
+
+  CPR:
+    kind: capacitor
+    value: 100n
+    type: high voltage
+    pins: [pw, gnd]
+    name: Presence capacitor
+    why: Shorts the feedback's treble to ground, as much as the Presence knob lets it.
+
+  # ---- the power tubes, output transformer and speakers ----
+  CPA:
+    kind: capacitor
+    value: 100n
+    type: high voltage
+    pins: [pa, xa]
+    name: Coupling capacitor (to the first power tube)
+    why: Passes the signal to the first power tube's grid, but not the phase inverter's high voltage.
+
+  CPB:
+    kind: capacitor
+    value: 100n
+    type: high voltage
+    pins: [pb, xb]
+    name: Coupling capacitor (to the second power tube)
+    why: The same for the second power tube.
+
+  RBA:
+    kind: resistor
+    value: 220k
+    pins: [xa, bias]
+    name: Bias feed (first power tube)
+    why: Feeds the bias voltage to the first power tube's grid.
+
+  RBB:
+    kind: resistor
+    value: 220k
+    pins: [xb, bias]
+    name: Bias feed (second power tube)
+    why: The same for the second power tube.
+
+  V4:
+    kind: pentode
+    model: 6L6GC
+    pins: { plate: a4, screen: s4, grid: xa, cathode: gnd }
+    name: First power tube (6L6GC)
+    why: >
+      Pulls current through its half of the output transformer when its grid swings up. Its cathode is grounded, so all of
+      the supply is left for the signal, and the bias stays put however hard it works.
+
+  V5:
+    kind: pentode
+    model: 6L6GC
+    pins: { plate: a5, screen: s5, grid: xb, cathode: gnd }
+    name: Second power tube (6L6GC)
+    why: Does the same on the opposite half of each wave.
+
+  RS4:
+    kind: resistor
+    value: 470
+    type: 2 W
+    pins: [b2, s4]
+    name: Screen resistor (first power tube)
+    why: Feeds the screen grid, and limits its current when the tube is driven hard.
+
+  RS5:
+    kind: resistor
+    value: 470
+    type: 2 W
+    pins: [b2, s5]
+    name: Screen resistor (second power tube)
+    why: The same for the second power tube.
+
+  OT:
+    kind: transformer
+    model: 1750M
+    windings: [plate1, plate2, speaker]
+    pins: [a4, bplus, bplus, a5, spk, gnd]
+    name: Output transformer (Hammond 1750M, 2 ohm tap)
+    why: >
+      Turns the plates' big voltage and small current into the small voltage and big current that four speakers side by
+      side need.
+
+  SPK:
+    kind: resistor
+    value: 2
+    pins: [spk, gnd]
+    name: The four speakers (stand-in)
+    stand_in: Four 8 ohm speakers side by side
+    why: >
+      Four 8 ohm speakers side by side make 2 ohms, stood in for by a 2 ohm resistor. Real speakers' impedance rises and
+      falls with pitch.
+
+output: spk
+oversample: 4      # flat out, with the feedback snapping it from one side to the other, 3 steps a sample now and then miss an edge

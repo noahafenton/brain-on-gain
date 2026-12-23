@@ -451,9 +451,15 @@
 
   // The settled state with no signal: capacitors fully charged, nothing changing.
   function settle(net, watch) {
-    const { W, K, R, nc } = reduce(net, () => 1e-12, () => 0, watch), rows = W.length, m = W[0].length;
-    const base = Float64Array.from(W, (row) => row[0]), v = new Float64Array(R), cur = new Float64Array(K), slope = new Float64Array(R);
-    newton(net, W, base, v, cur, slope, 0.1, 500, scratch(net, W));
+    // Every capacitor leaks a trace, so nothing floats. A big amp that's switched off is so nearly all floating that the
+    // trace can be too small to settle on: then it's solved again with leakier capacitors.
+    let W, K, R, nc, v, cur;
+    for (const leak of [1e-12, 1e-10, 1e-8, 1e-6]) {
+      ({ W, K, R, nc } = reduce(net, () => leak, () => 0, watch));
+      v = new Float64Array(R); cur = new Float64Array(K);
+      if (newton(net, W, Float64Array.from(W, (row) => row[0]), v, cur, new Float64Array(R), 0.1, 500, scratch(net, W))) break;
+    }
+    const rows = W.length, m = W[0].length;
     const y = Float64Array.from(W, (row, j) => { let s = row[0]; for (let k = 0; k < K; k++) s += row[m - K + k] * cur[k]; return s; });
     return { v, cur, y, K, R, nc, rows };
   }

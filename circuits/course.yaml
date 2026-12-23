@@ -101,8 +101,7 @@ modules:
         kind: circuit
       - lesson: ac15
         kind: circuit
-      - title: The tweed Bassman (5F6-A)
-        summary: The amp Marshall copied, with its famous tone stack and long-tailed phase inverter.
+      - lesson: bassman
         kind: circuit
       - lesson: valco-15
         kind: circuit

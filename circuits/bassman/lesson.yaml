@@ -1,0 +1,773 @@
+# Module 4, lesson 4. Steps are shown at both depths unless they say `depth: engineer`.
+# `engineer:` sections and `predict:` questions only appear at the Engineer depth. A step with a `scope` shows the
+# voltages over time with a steady tone going in, instead of the curve (see site/lessonkit.js).
+# Anything in {braces} is worked out from the circuit, so it's always true.
+
+id: bassman
+number: 4
+title: The tweed Bassman (5F6-A)
+summary: >
+  The amp Marshall copied: two channels you can join with a cord, a cathode follower driving its famous tone stack, a
+  long-tailed pair, and two big power tubes on fixed bias with feedback and a Presence knob.
+listen: dry
+input_volts: 0.2        # a guitar's pickups, played firmly
+
+controls:
+  VOLN: { label: Normal volume, min: 0.05, max: 1, show: knob, low: "0", high: "10" }
+  VOLB: { label: Bright volume, min: 0.05, max: 1, show: knob, low: "0", high: "10" }
+  TREBLE: { label: Treble, min: 0, max: 1, show: knob, low: "0", high: "10" }
+  BASS: { label: Bass, min: 0, max: 1, show: knob, low: "0", high: "10" }
+  MIDDLE: { label: Middle, min: 0, max: 1, show: knob, low: "0", high: "10" }
+  PRESENCE: { label: Presence, min: 0, max: 1, show: knob, low: "0", high: "10" }
+  INPUTS:
+    label: Your guitar is in
+    choices:
+      - [Normal, { CDN: 1, CDB: 1G }]
+      - [Bright, { CDN: 1G, CDB: 1 }]
+      - [Both, { CDN: 1, CDB: 1 }]
+  FIRST:
+    label: First tube
+    choices:
+      - [12AY7 (Fender), { V1A.model: 12AY7, V1B.model: 12AY7 }]
+      - [12AX7 (Marshall), { V1A.model: 12AX7, V1B.model: 12AX7 }]
+
+curve: { min: 0, max: 75 }
+
+steps:
+  - id: path
+    nav: The whole amp
+    title: The big tweed
+    parts: [V1A, V2A, V2B, TREBLE, V3A, V3B, V4, V5, OT]
+    controls: [VOLN]
+    set: { VOLN: 0.4, VOLB: 0.4, TREBLE: 0.5, BASS: 0.5, MIDDLE: 0.5, PRESENCE: 0.5, CDN: 1, CDB: 1G, V1A.model: 12AY7, V1B.model: 12AY7 }
+    lead: >
+      Fender made the Bassman for its new electric bass, and guitarists took it over. Next to the tweed Deluxe it's a
+      different kind of amp. It has a full set of tone knobs, with an extra tube stage just to drive them. Its phase
+      inverter is a <b>long-tailed pair</b>, not a cathodyne. Its power tubes are bigger, with a fixed bias, more
+      voltage and a wire back from the speakers. It was built to stay clean and loud, and turned up all the way it
+      became one of the great rock sounds anyway.
+    now: >
+      With the Normal volume on {VOLN|knob}, your guitar comes out {ratio(1000)|n} times bigger at the speakers,
+      {gain(1000)|db}.
+    try: Turn the volume up, and notice how far it goes before it stops sounding clean.
+    after:
+      - title: Where the volts are
+        text: >
+          The main supply rests at {dc("bplus")|volts}, against 432 on Fender's schematic, and the phase inverter's at
+          {dc("b3")|volts}, against 385. That's some 60 volts more than the tweed Deluxe has. Voltages like these can
+          kill, even with the amp unplugged, so read the safety lesson before you open one.
+      - title: Four speakers
+        text: >
+          The Bassman has four 10-inch speakers, 8 ohms each, wired side by side. Four paths for the current instead of
+          one make 2 ohms, so the output transformer has to give a big current at a small voltage.
+
+    deeper:
+      - title: Fender's voltages, and two that don't add up
+        text: >
+          Fender printed voltages on the 5F6-A's schematic, read with an electronic voltmeter and good to 20% either way.
+          The table has them beside this amp at rest.
+
+          The supplies come out within 2% of Fender's, and most of the rest within 10%. This amp's wall gives 120 volts,
+          where Fender's drawing says 117. At 117 the main supply would sit about 3% under Fender's 432.
+
+          The phase inverter's cathodes are the odd ones out. Fender's own numbers show why. Its two plate resistors
+          drop 150 volts across 82k and 155 across 100k, so the two halves draw 1.83 and 1.55 mA, 3.4 mA together. All of
+          it leaves through the 470 ohm bias resistor, the 10k tail, and then the 5k Presence knob, with the 27k feedback
+          resistor beside it:
+
+          = Vcathode = (Ia + Ib) × (RKK + RTL + Rpresence beside RNF)
+
+          With 3.4 mA that makes about 50 volts, not 34. Through the 10k and 470 ohms alone it would be 35, as if the
+          amp Fender measured had no Presence knob in the way. For this amp the sum gives {(RKK + RTL + par(PRESENCE.track, RNF)) * ((dc("b3") - dc("pa")) / RPA + (dc("b3") - dc("pb")) / RPB)|volts}, and the
+          cathodes sit at {dc("kk")|volts}. The two grids can't be compared at all: each hangs on 1M, so an old
+          meter pulls it down just by touching it.
+        table:
+          head: [Point, Fender's schematic, This amp]
+          rows:
+            - [Main supply, 432 V, '{dc("bplus")|volts}']
+            - [Screen supply, 430 V, '{dc("b2")|volts}']
+            - [Phase inverter supply, 385 V, '{dc("b3")|volts}']
+            - [Preamp supply, 325 V, '{dc("b4")|volts}']
+            - [12AY7 plates, 150 V, '{dc("an")|volts}']
+            - [12AY7 cathodes, 2.5 V, '{dc("k1")|volts}']
+            - [Second stage's plate, 180 V, '{dc("a2")|volts}']
+            - [Second stage's cathode, 1.2 V, '{dc("k2")|volts}']
+            - [Cathode follower's cathode, 180 V, '{dc("cf")|volts}']
+            - [Phase inverter's plates, 235 and 230 V, '{dc("pa")|volts} and {dc("pb")|volts}']
+            - [Phase inverter's cathodes, 34 V, '{dc("kk")|volts}']
+            - [Power tubes' grids, −48 V, '{dc("xa")|volts}']
+        checks:
+          - set: { WALL: 117 }
+            claim: 432
+            sim: dc("bplus")
+            agree: 0.04
+          - claim: (RKK + RTL + par(PRESENCE.track, RNF)) * ((dc("b3") - dc("pa")) / RPA + (dc("b3") - dc("pb")) / RPB)
+            sim: dc("kk")
+            agree: 0.02
+        sources: [5f6a]
+
+  - id: channels
+    nav: Two channels
+    title: Normal, Bright, or both
+    parts: [CDN, CDB, VOLN, VOLB, CBR, RMN, RMB]
+    controls: [INPUTS, VOLN, VOLB]
+    set: { VOLN: 0.4, VOLB: 0.4, TREBLE: 0.5, BASS: 0.5, MIDDLE: 0.5, PRESENCE: 0.5, CDN: 1G, CDB: 1, V1A.model: 12AY7, V1B.model: 12AY7 }
+    compare: { labels: [Your setting, Normal only], settings: { CDN: 1, CDB: 1G } }
+    lead: >
+      The two channels are the same but for one tiny part: a 100 pF capacitor across the top of the Bright volume. Treble
+      slips through it around the knob, so the Bright channel sparkles even turned down low. Unlike the tweed Deluxe's,
+      the two volumes hardly fight, because each has its own 270k resistor before they join. And since both channels sit
+      in the same amp, players found a trick: a short cord from one channel's spare input to the other puts the guitar
+      in both, a blend of the two you set with two knobs. It's called <b>jumpering</b>.
+    now: >
+      Against the Normal channel alone, 100 Hz is {change(100)|db}, 1 kHz {change(1000)|db} and 5 kHz
+      {change(5000)|db}.
+    try: Switch between the channels, then plug into both and use the Bright volume as a sparkle knob.
+    predict:
+      ask: >
+        Say you plug into both channels, with both volumes on 4. The mixing resistors add the two signals. At 100 Hz, where
+        the bright capacitor does nothing, how many decibels louder is that than the Normal channel alone?
+      set: { CDN: 1, CDB: 1 }
+      answer: 20 * log10(2)
+      unit: db
+      check: swing("CDB", 1e9, 1, 100)
+      agree: 0.03
+      explain: >
+        Twice the signal: {answer|db}. The simulation says {check|db}. The idle channel's resistor was already there,
+        halving what the busy one sent. Giving it a signal of its own fills in the other half.
+    engineer:
+      - title: Around the knob
+        text: >
+          On this setting there's {above("VOLB")|ohms} of track above the Bright volume's wiper, with the 100 pF capacitor
+          beside it. At 5 kHz the capacitor is {1 / (2 * pi * 5000 * CBR)|ohms}, and at 100 Hz {1 / (2 * pi * 100 * CBR)|ohms}.
+          Whichever path is smaller carries most of the signal. Turn the volume up and the track shrinks until the
+          capacitor no longer matters, so the Bright channel is only bright when it's turned down.
+
+  - id: follower
+    nav: Cathode follower
+    title: A tube that gains nothing
+    parts: [V2A, RA2, V2B, RCF]
+    controls: [VOLN]
+    set: { VOLN: 0.4, VOLB: 0.4, TREBLE: 0.5, BASS: 0.5, MIDDLE: 0.5, PRESENCE: 0.5, CDN: 1, CDB: 1G, V1A.model: 12AY7, V1B.model: 12AY7 }
+    scope: { seconds: 0.3, tone: 400, window: [0.29, 0.3], show: [a2, cf], labels: { a2: The gain stage's plate, cf: The follower's cathode } }
+    lead: >
+      The second tube's first half is a normal gain stage. Its plate runs straight into the grid of the other half, with
+      no capacitor between, and that half's output is its <i>cathode</i>. As the grid rises, more current flows, and the
+      cathode rises with it. This is a <b>cathode follower</b>. It gains nothing. What it adds is muscle: it's the tube
+      version of the buffer pedal from Module 1. The tone knobs after it are hungry, and a plate would sag under them.
+    now: >
+      The gain stage's plate swings {(high("a2") - low("a2")) / 2|volts} either way, and the follower's cathode
+      {(high("cf") - low("cf")) / 2|volts}. One wave lies almost on top of the other.
+    try: Turn the volume up and watch how closely one wave follows the other.
+    predict:
+      ask: >
+        A cathode follower's gain can never pass µ ÷ (µ + 1). At rest this one's µ is {gm("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) * rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf"))|n}. What percentage of the
+        gain stage's swing can reach the tone stack, at best?
+      answer: gm("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) * rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) / (gm("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) * rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) + 1)
+      unit: pct
+      check: ratio(1000, "cf") / ratio(1000, "a2")
+      agree: 0.03
+      explain: >
+        {answer|pct} at best. With the tone stack hanging on it, the simulated follower passes {check|pct}. Losing that
+        little while driving a hungry load is the whole point of it.
+    after:
+      - title: The amps that didn't
+        text: >
+          In the blackface amps of Module 3, Fender dropped the follower and hung the tone stack straight off a plate. It
+          saves half a tube. The stack then has to be built from bigger resistances, so it doesn't drag the plate down.
+
+    deeper:
+      - title: The follower, from the tube's own numbers
+        text: >
+          All of the follower's output is fed back to its own cathode, so it's an amplifier under full negative feedback.
+          The Radiotron Designer's Handbook shows it behaves like a triode with its µ and its plate resistance both divided
+          by µ + 1. At rest the 12AX7's model has µ = {gm("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) * rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf"))|n} and rp = {rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf"))|ohms}, with the grid
+          {dc("cf") - dc("a2")|volts} below the cathode.
+
+          = gain = µ × RCF ÷ (rp + (µ + 1) × RCF)
+
+          = Zout = RCF beside rp ÷ (µ + 1)
+
+          That's a gain of {gm("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) * rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) * RCF / (rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) + (gm("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) * rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) + 1) * RCF)|n} with nothing connected, and an output impedance of {par(RCF, rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) / (gm("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) * rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) + 1))|ohms}. Now the stage
+          before it. Its cathode resistor has no bypass capacitor, which cuts its gain and raises its plate's impedance:
+
+          = gain = µ × RA2 ÷ (rp + RA2 + (µ + 1) × RK2)
+
+          = Zplate = RA2 beside (rp + (µ + 1) × RK2)
+
+          It gains {gm("V2A", dc("a2") - dc("k2"), dc("g2") - dc("k2")) * rp("V2A", dc("a2") - dc("k2"), dc("g2") - dc("k2")) * RA2 / (rp("V2A", dc("a2") - dc("k2"), dc("g2") - dc("k2")) + RA2 + (gm("V2A", dc("a2") - dc("k2"), dc("g2") - dc("k2")) * rp("V2A", dc("a2") - dc("k2"), dc("g2") - dc("k2")) + 1) * RK2)|n}, and its plate would drive the stack through {par(RA2, rp("V2A", dc("a2") - dc("k2"), dc("g2") - dc("k2")) + (gm("V2A", dc("a2") - dc("k2"), dc("g2") - dc("k2")) * rp("V2A", dc("a2") - dc("k2"), dc("g2") - dc("k2")) + 1) * RK2)|ohms}, about as much as the stack's
+          own {RT|ohms} slope resistor. The follower takes that load off it. In their paper on this very tone stack, Yeh and
+          Smith count a follower in front of it as good design, because the loading changes with pitch.
+        checks:
+          - claim: gm("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) * rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) * RCF / (rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) + (gm("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) * rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) + 1) * RCF)
+            sim: ratio(1000, "cf") / ratio(1000, "a2")
+            agree: 0.02
+          - claim: gm("V2A", dc("a2") - dc("k2"), dc("g2") - dc("k2")) * rp("V2A", dc("a2") - dc("k2"), dc("g2") - dc("k2")) * RA2 / (rp("V2A", dc("a2") - dc("k2"), dc("g2") - dc("k2")) + RA2 + (gm("V2A", dc("a2") - dc("k2"), dc("g2") - dc("k2")) * rp("V2A", dc("a2") - dc("k2"), dc("g2") - dc("k2")) + 1) * RK2)
+            sim: ratio(1000, "a2") / ratio(1000, "g2")
+            agree: 0.02
+          - set: { CT: 1e-15, CBS: 1e-15, MIDDLE: 0, CM: 1e-4, RT: 1000 }
+            compare: { RT: 1G }
+            claim: par(RCF, rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) / (gm("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) * rp("V2B", dc("b4") - dc("cf"), dc("a2") - dc("cf")) + 1))
+            sim: RT * (compared(1000, "cf") / compared(1000, "a2") / (ratio(1000, "cf") / ratio(1000, "a2")) - 1)
+            agree: 0.02
+        sources: [rdh, yeh-smith]
+      - title: A cathode at 180 volts
+        text: >
+          Wiring the plate straight to the grid saves a capacitor, and it lifts the follower's cathode to
+          {dc("cf")|volts}. Right beside that cathode, inside its sleeve, is the heater, and Fender's schematic
+          grounds the middle of the heater winding. So the thin insulation between the two holds off the whole voltage. GE's
+          12AX7-A sheet allows 200 volts there, peaks included, with the heater the negative one.
+
+          At rest the follower is just inside. On this setting its cathode peaks at {high("cf")|volts}, and with the volume
+          up it goes well past the limit. It's a known hard life for a tube. If this amp crackles or hums, try a new
+          12AX7 in the middle socket first.
+        sources: [ge-12ax7a, 5f6a]
+
+  - id: stack
+    nav: Tone stack
+    title: The other tone stack
+    parts: [CT, RT, CBS, CM, TREBLE, BASS, MIDDLE]
+    controls: [TREBLE, BASS, MIDDLE]
+    set: { VOLN: 0.4, VOLB: 0.4, TREBLE: 0.5, BASS: 0.5, MIDDLE: 0.5, PRESENCE: 0.5, CDN: 1, CDB: 1G, V1A.model: 12AY7, V1B.model: 12AY7 }
+    compare: { labels: [This amp, With a Twin Reverb's values], settings: { RT: 100k, CBS: 100n, CM: 47n, BASS.track: 250k, MIDDLE.track: 10k } }
+    lead: >
+      It's the tone stack from Module 3, treble, bass and middle in one tangle, with different parts. The slope resistor is
+      56k instead of 100k, the bass and mid capacitors are a fifth and a half the size, and the middle knob is 25k instead
+      of 10k. The smaller capacitors lift the scoop to a higher pitch, from about 400 Hz up to about 660 with every knob on 5, and the bigger middle knob and smaller slope resistor
+      fill it in. So this amp keeps the low mids a blackface Fender scoops out. That thickness is a big part of what people mean
+      by tweed, and by Marshall.
+    now: >
+      Against a Twin Reverb's values on the same knobs, this amp is {change(100)|db} at 100 Hz, {change(400)|db} at 400 Hz and
+      {change(5000)|db} at 5 kHz.
+    try: Compare the two curves, then turn the middle up to 10 and listen to the guitar step forward.
+
+    deeper:
+      - title: The equations Yeh and Smith wrote for this amp
+        text: >
+          In 2006 David Yeh and Julius Smith of Stanford took this exact tone stack, the '59 Bassman's, and solved it on
+          paper. Three capacitors make a third-order filter. With s standing for frequency, and t, l and m for the shares of
+          the treble, bass and middle tracks below their wipers, it is:
+
+          = H(s) = (b1·s + b2·s² + b3·s³) ÷ (1 + a1·s + a2·s² + a3·s³)
+
+          Every b and a is built from the seven part values and the three knobs. The two simplest:
+
+          = b1 = t·C1·R1 + m·C3·R3 + l·(C1 + C2)·R2 + (C1 + C2)·R3
+
+          = a1 = C1·(R1 + R3) + C2·(R3 + R4) + C3·R4 + m·C3·R3 + l·(C1 + C2)·R2
+
+          C1 to C3 are the treble, bass and mid capacitors; R1 to R3 the treble, bass and middle knobs; R4 the slope
+          resistor. The bass knob's l appears in both, and in the other terms it multiplies m and t. That's
+          why no knob works alone. The formula has nothing in the top that doesn't have an s, so at the very bottom of the
+          range nothing gets through, wherever the knobs are.
+
+          The table works out their full formula with this amp's parts and your knobs, beside the simulated circuit. They checked theirs against SPICE. With nothing hanging on the treble knob's wiper, this simulator agrees
+          with them within 1% too. In the amp, the phase inverter's input loads the wiper, a little more as the treble
+          goes up, and that's all of the difference in the table.
+        table:
+          head: [Pitch, Yeh and Smith, This amp]
+          rows:
+            - ['100 Hz', '{sqrt(((6.2832 * 100)^2 * (share("TREBLE") * CT * TREBLE.track * RT * (CBS + CM) - share("MIDDLE")^2 * CM * MIDDLE.track^2 * (CT + CBS) + share("MIDDLE") * CM * MIDDLE.track * (CT * TREBLE.track + (CT + CBS) * MIDDLE.track) + share("BASS") * CT * BASS.track * (CBS * TREBLE.track + (CBS + CM) * RT) + share("BASS") * share("MIDDLE") * CM * BASS.track * MIDDLE.track * (CT + CBS) + CT * MIDDLE.track * (CBS * TREBLE.track + (CBS + CM) * RT)))^2 + ((6.2832 * 100) * (share("TREBLE") * CT * TREBLE.track + share("MIDDLE") * CM * MIDDLE.track + share("BASS") * BASS.track * (CT + CBS) + MIDDLE.track * (CT + CBS)) - (6.2832 * 100)^3 * (CT * CBS * CM * (share("BASS") * share("MIDDLE") * BASS.track * MIDDLE.track * (TREBLE.track + RT) + (share("MIDDLE") - share("MIDDLE")^2) * MIDDLE.track^2 * (TREBLE.track + RT) + share("TREBLE") * TREBLE.track * MIDDLE.track * RT * (1 - share("MIDDLE")) + share("TREBLE") * share("BASS") * TREBLE.track * BASS.track * RT)))^2) / sqrt((1 - (6.2832 * 100)^2 * (share("MIDDLE") * CM * MIDDLE.track * (CT * TREBLE.track - CBS * RT + (CT + CBS) * MIDDLE.track) + share("BASS") * share("MIDDLE") * CM * BASS.track * MIDDLE.track * (CT + CBS) - share("MIDDLE")^2 * CM * MIDDLE.track^2 * (CT + CBS) + share("BASS") * BASS.track * (CT * CBS * (RT + TREBLE.track) + CM * RT * (CT + CBS)) + CT * TREBLE.track * RT * (CBS + CM) + CT * CBS * MIDDLE.track * (RT + TREBLE.track) + CM * MIDDLE.track * RT * (CT + CBS)))^2 + ((6.2832 * 100) * (CT * (TREBLE.track + MIDDLE.track) + CBS * (MIDDLE.track + RT) + CM * RT + share("MIDDLE") * CM * MIDDLE.track + share("BASS") * BASS.track * (CT + CBS)) - (6.2832 * 100)^3 * (CT * CBS * CM * (share("BASS") * share("MIDDLE") * BASS.track * MIDDLE.track * (TREBLE.track + RT) + (share("MIDDLE") - share("MIDDLE")^2) * MIDDLE.track^2 * (TREBLE.track + RT) - share("MIDDLE") * TREBLE.track * MIDDLE.track * RT + share("BASS") * TREBLE.track * BASS.track * RT + TREBLE.track * MIDDLE.track * RT)))^2)|pct}', '{ratio(100, "tw") / ratio(100, "cf")|pct}']
+            - ['700 Hz', '{sqrt(((6.2832 * 700)^2 * (share("TREBLE") * CT * TREBLE.track * RT * (CBS + CM) - share("MIDDLE")^2 * CM * MIDDLE.track^2 * (CT + CBS) + share("MIDDLE") * CM * MIDDLE.track * (CT * TREBLE.track + (CT + CBS) * MIDDLE.track) + share("BASS") * CT * BASS.track * (CBS * TREBLE.track + (CBS + CM) * RT) + share("BASS") * share("MIDDLE") * CM * BASS.track * MIDDLE.track * (CT + CBS) + CT * MIDDLE.track * (CBS * TREBLE.track + (CBS + CM) * RT)))^2 + ((6.2832 * 700) * (share("TREBLE") * CT * TREBLE.track + share("MIDDLE") * CM * MIDDLE.track + share("BASS") * BASS.track * (CT + CBS) + MIDDLE.track * (CT + CBS)) - (6.2832 * 700)^3 * (CT * CBS * CM * (share("BASS") * share("MIDDLE") * BASS.track * MIDDLE.track * (TREBLE.track + RT) + (share("MIDDLE") - share("MIDDLE")^2) * MIDDLE.track^2 * (TREBLE.track + RT) + share("TREBLE") * TREBLE.track * MIDDLE.track * RT * (1 - share("MIDDLE")) + share("TREBLE") * share("BASS") * TREBLE.track * BASS.track * RT)))^2) / sqrt((1 - (6.2832 * 700)^2 * (share("MIDDLE") * CM * MIDDLE.track * (CT * TREBLE.track - CBS * RT + (CT + CBS) * MIDDLE.track) + share("BASS") * share("MIDDLE") * CM * BASS.track * MIDDLE.track * (CT + CBS) - share("MIDDLE")^2 * CM * MIDDLE.track^2 * (CT + CBS) + share("BASS") * BASS.track * (CT * CBS * (RT + TREBLE.track) + CM * RT * (CT + CBS)) + CT * TREBLE.track * RT * (CBS + CM) + CT * CBS * MIDDLE.track * (RT + TREBLE.track) + CM * MIDDLE.track * RT * (CT + CBS)))^2 + ((6.2832 * 700) * (CT * (TREBLE.track + MIDDLE.track) + CBS * (MIDDLE.track + RT) + CM * RT + share("MIDDLE") * CM * MIDDLE.track + share("BASS") * BASS.track * (CT + CBS)) - (6.2832 * 700)^3 * (CT * CBS * CM * (share("BASS") * share("MIDDLE") * BASS.track * MIDDLE.track * (TREBLE.track + RT) + (share("MIDDLE") - share("MIDDLE")^2) * MIDDLE.track^2 * (TREBLE.track + RT) - share("MIDDLE") * TREBLE.track * MIDDLE.track * RT + share("BASS") * TREBLE.track * BASS.track * RT + TREBLE.track * MIDDLE.track * RT)))^2)|pct}', '{ratio(700, "tw") / ratio(700, "cf")|pct}']
+            - ['5 kHz', '{sqrt(((6.2832 * 5000)^2 * (share("TREBLE") * CT * TREBLE.track * RT * (CBS + CM) - share("MIDDLE")^2 * CM * MIDDLE.track^2 * (CT + CBS) + share("MIDDLE") * CM * MIDDLE.track * (CT * TREBLE.track + (CT + CBS) * MIDDLE.track) + share("BASS") * CT * BASS.track * (CBS * TREBLE.track + (CBS + CM) * RT) + share("BASS") * share("MIDDLE") * CM * BASS.track * MIDDLE.track * (CT + CBS) + CT * MIDDLE.track * (CBS * TREBLE.track + (CBS + CM) * RT)))^2 + ((6.2832 * 5000) * (share("TREBLE") * CT * TREBLE.track + share("MIDDLE") * CM * MIDDLE.track + share("BASS") * BASS.track * (CT + CBS) + MIDDLE.track * (CT + CBS)) - (6.2832 * 5000)^3 * (CT * CBS * CM * (share("BASS") * share("MIDDLE") * BASS.track * MIDDLE.track * (TREBLE.track + RT) + (share("MIDDLE") - share("MIDDLE")^2) * MIDDLE.track^2 * (TREBLE.track + RT) + share("TREBLE") * TREBLE.track * MIDDLE.track * RT * (1 - share("MIDDLE")) + share("TREBLE") * share("BASS") * TREBLE.track * BASS.track * RT)))^2) / sqrt((1 - (6.2832 * 5000)^2 * (share("MIDDLE") * CM * MIDDLE.track * (CT * TREBLE.track - CBS * RT + (CT + CBS) * MIDDLE.track) + share("BASS") * share("MIDDLE") * CM * BASS.track * MIDDLE.track * (CT + CBS) - share("MIDDLE")^2 * CM * MIDDLE.track^2 * (CT + CBS) + share("BASS") * BASS.track * (CT * CBS * (RT + TREBLE.track) + CM * RT * (CT + CBS)) + CT * TREBLE.track * RT * (CBS + CM) + CT * CBS * MIDDLE.track * (RT + TREBLE.track) + CM * MIDDLE.track * RT * (CT + CBS)))^2 + ((6.2832 * 5000) * (CT * (TREBLE.track + MIDDLE.track) + CBS * (MIDDLE.track + RT) + CM * RT + share("MIDDLE") * CM * MIDDLE.track + share("BASS") * BASS.track * (CT + CBS)) - (6.2832 * 5000)^3 * (CT * CBS * CM * (share("BASS") * share("MIDDLE") * BASS.track * MIDDLE.track * (TREBLE.track + RT) + (share("MIDDLE") - share("MIDDLE")^2) * MIDDLE.track^2 * (TREBLE.track + RT) - share("MIDDLE") * TREBLE.track * MIDDLE.track * RT + share("BASS") * TREBLE.track * BASS.track * RT + TREBLE.track * MIDDLE.track * RT)))^2)|pct}', '{ratio(5000, "tw") / ratio(5000, "cf")|pct}']
+        checks:
+          - set: { CPI: 1e-15 }
+            claim: sqrt(((6.2832 * 100)^2 * (share("TREBLE") * CT * TREBLE.track * RT * (CBS + CM) - share("MIDDLE")^2 * CM * MIDDLE.track^2 * (CT + CBS) + share("MIDDLE") * CM * MIDDLE.track * (CT * TREBLE.track + (CT + CBS) * MIDDLE.track) + share("BASS") * CT * BASS.track * (CBS * TREBLE.track + (CBS + CM) * RT) + share("BASS") * share("MIDDLE") * CM * BASS.track * MIDDLE.track * (CT + CBS) + CT * MIDDLE.track * (CBS * TREBLE.track + (CBS + CM) * RT)))^2 + ((6.2832 * 100) * (share("TREBLE") * CT * TREBLE.track + share("MIDDLE") * CM * MIDDLE.track + share("BASS") * BASS.track * (CT + CBS) + MIDDLE.track * (CT + CBS)) - (6.2832 * 100)^3 * (CT * CBS * CM * (share("BASS") * share("MIDDLE") * BASS.track * MIDDLE.track * (TREBLE.track + RT) + (share("MIDDLE") - share("MIDDLE")^2) * MIDDLE.track^2 * (TREBLE.track + RT) + share("TREBLE") * TREBLE.track * MIDDLE.track * RT * (1 - share("MIDDLE")) + share("TREBLE") * share("BASS") * TREBLE.track * BASS.track * RT)))^2) / sqrt((1 - (6.2832 * 100)^2 * (share("MIDDLE") * CM * MIDDLE.track * (CT * TREBLE.track - CBS * RT + (CT + CBS) * MIDDLE.track) + share("BASS") * share("MIDDLE") * CM * BASS.track * MIDDLE.track * (CT + CBS) - share("MIDDLE")^2 * CM * MIDDLE.track^2 * (CT + CBS) + share("BASS") * BASS.track * (CT * CBS * (RT + TREBLE.track) + CM * RT * (CT + CBS)) + CT * TREBLE.track * RT * (CBS + CM) + CT * CBS * MIDDLE.track * (RT + TREBLE.track) + CM * MIDDLE.track * RT * (CT + CBS)))^2 + ((6.2832 * 100) * (CT * (TREBLE.track + MIDDLE.track) + CBS * (MIDDLE.track + RT) + CM * RT + share("MIDDLE") * CM * MIDDLE.track + share("BASS") * BASS.track * (CT + CBS)) - (6.2832 * 100)^3 * (CT * CBS * CM * (share("BASS") * share("MIDDLE") * BASS.track * MIDDLE.track * (TREBLE.track + RT) + (share("MIDDLE") - share("MIDDLE")^2) * MIDDLE.track^2 * (TREBLE.track + RT) - share("MIDDLE") * TREBLE.track * MIDDLE.track * RT + share("BASS") * TREBLE.track * BASS.track * RT + TREBLE.track * MIDDLE.track * RT)))^2)
+            sim: ratio(100, "tw") / ratio(100, "cf")
+            agree: 0.01
+          - set: { CPI: 1e-15 }
+            claim: sqrt(((6.2832 * 700)^2 * (share("TREBLE") * CT * TREBLE.track * RT * (CBS + CM) - share("MIDDLE")^2 * CM * MIDDLE.track^2 * (CT + CBS) + share("MIDDLE") * CM * MIDDLE.track * (CT * TREBLE.track + (CT + CBS) * MIDDLE.track) + share("BASS") * CT * BASS.track * (CBS * TREBLE.track + (CBS + CM) * RT) + share("BASS") * share("MIDDLE") * CM * BASS.track * MIDDLE.track * (CT + CBS) + CT * MIDDLE.track * (CBS * TREBLE.track + (CBS + CM) * RT)))^2 + ((6.2832 * 700) * (share("TREBLE") * CT * TREBLE.track + share("MIDDLE") * CM * MIDDLE.track + share("BASS") * BASS.track * (CT + CBS) + MIDDLE.track * (CT + CBS)) - (6.2832 * 700)^3 * (CT * CBS * CM * (share("BASS") * share("MIDDLE") * BASS.track * MIDDLE.track * (TREBLE.track + RT) + (share("MIDDLE") - share("MIDDLE")^2) * MIDDLE.track^2 * (TREBLE.track + RT) + share("TREBLE") * TREBLE.track * MIDDLE.track * RT * (1 - share("MIDDLE")) + share("TREBLE") * share("BASS") * TREBLE.track * BASS.track * RT)))^2) / sqrt((1 - (6.2832 * 700)^2 * (share("MIDDLE") * CM * MIDDLE.track * (CT * TREBLE.track - CBS * RT + (CT + CBS) * MIDDLE.track) + share("BASS") * share("MIDDLE") * CM * BASS.track * MIDDLE.track * (CT + CBS) - share("MIDDLE")^2 * CM * MIDDLE.track^2 * (CT + CBS) + share("BASS") * BASS.track * (CT * CBS * (RT + TREBLE.track) + CM * RT * (CT + CBS)) + CT * TREBLE.track * RT * (CBS + CM) + CT * CBS * MIDDLE.track * (RT + TREBLE.track) + CM * MIDDLE.track * RT * (CT + CBS)))^2 + ((6.2832 * 700) * (CT * (TREBLE.track + MIDDLE.track) + CBS * (MIDDLE.track + RT) + CM * RT + share("MIDDLE") * CM * MIDDLE.track + share("BASS") * BASS.track * (CT + CBS)) - (6.2832 * 700)^3 * (CT * CBS * CM * (share("BASS") * share("MIDDLE") * BASS.track * MIDDLE.track * (TREBLE.track + RT) + (share("MIDDLE") - share("MIDDLE")^2) * MIDDLE.track^2 * (TREBLE.track + RT) - share("MIDDLE") * TREBLE.track * MIDDLE.track * RT + share("BASS") * TREBLE.track * BASS.track * RT + TREBLE.track * MIDDLE.track * RT)))^2)
+            sim: ratio(700, "tw") / ratio(700, "cf")
+            agree: 0.01
+          - set: { CPI: 1e-15, TREBLE: 0.8, BASS: 0.1, MIDDLE: 0 }
+            claim: sqrt(((6.2832 * 700)^2 * (share("TREBLE") * CT * TREBLE.track * RT * (CBS + CM) - share("MIDDLE")^2 * CM * MIDDLE.track^2 * (CT + CBS) + share("MIDDLE") * CM * MIDDLE.track * (CT * TREBLE.track + (CT + CBS) * MIDDLE.track) + share("BASS") * CT * BASS.track * (CBS * TREBLE.track + (CBS + CM) * RT) + share("BASS") * share("MIDDLE") * CM * BASS.track * MIDDLE.track * (CT + CBS) + CT * MIDDLE.track * (CBS * TREBLE.track + (CBS + CM) * RT)))^2 + ((6.2832 * 700) * (share("TREBLE") * CT * TREBLE.track + share("MIDDLE") * CM * MIDDLE.track + share("BASS") * BASS.track * (CT + CBS) + MIDDLE.track * (CT + CBS)) - (6.2832 * 700)^3 * (CT * CBS * CM * (share("BASS") * share("MIDDLE") * BASS.track * MIDDLE.track * (TREBLE.track + RT) + (share("MIDDLE") - share("MIDDLE")^2) * MIDDLE.track^2 * (TREBLE.track + RT) + share("TREBLE") * TREBLE.track * MIDDLE.track * RT * (1 - share("MIDDLE")) + share("TREBLE") * share("BASS") * TREBLE.track * BASS.track * RT)))^2) / sqrt((1 - (6.2832 * 700)^2 * (share("MIDDLE") * CM * MIDDLE.track * (CT * TREBLE.track - CBS * RT + (CT + CBS) * MIDDLE.track) + share("BASS") * share("MIDDLE") * CM * BASS.track * MIDDLE.track * (CT + CBS) - share("MIDDLE")^2 * CM * MIDDLE.track^2 * (CT + CBS) + share("BASS") * BASS.track * (CT * CBS * (RT + TREBLE.track) + CM * RT * (CT + CBS)) + CT * TREBLE.track * RT * (CBS + CM) + CT * CBS * MIDDLE.track * (RT + TREBLE.track) + CM * MIDDLE.track * RT * (CT + CBS)))^2 + ((6.2832 * 700) * (CT * (TREBLE.track + MIDDLE.track) + CBS * (MIDDLE.track + RT) + CM * RT + share("MIDDLE") * CM * MIDDLE.track + share("BASS") * BASS.track * (CT + CBS)) - (6.2832 * 700)^3 * (CT * CBS * CM * (share("BASS") * share("MIDDLE") * BASS.track * MIDDLE.track * (TREBLE.track + RT) + (share("MIDDLE") - share("MIDDLE")^2) * MIDDLE.track^2 * (TREBLE.track + RT) - share("MIDDLE") * TREBLE.track * MIDDLE.track * RT + share("BASS") * TREBLE.track * BASS.track * RT + TREBLE.track * MIDDLE.track * RT)))^2)
+            sim: ratio(700, "tw") / ratio(700, "cf")
+            agree: 0.01
+          - set: { CPI: 1e-15, TREBLE: 1, BASS: 1, MIDDLE: 1 }
+            claim: sqrt(((6.2832 * 5000)^2 * (share("TREBLE") * CT * TREBLE.track * RT * (CBS + CM) - share("MIDDLE")^2 * CM * MIDDLE.track^2 * (CT + CBS) + share("MIDDLE") * CM * MIDDLE.track * (CT * TREBLE.track + (CT + CBS) * MIDDLE.track) + share("BASS") * CT * BASS.track * (CBS * TREBLE.track + (CBS + CM) * RT) + share("BASS") * share("MIDDLE") * CM * BASS.track * MIDDLE.track * (CT + CBS) + CT * MIDDLE.track * (CBS * TREBLE.track + (CBS + CM) * RT)))^2 + ((6.2832 * 5000) * (share("TREBLE") * CT * TREBLE.track + share("MIDDLE") * CM * MIDDLE.track + share("BASS") * BASS.track * (CT + CBS) + MIDDLE.track * (CT + CBS)) - (6.2832 * 5000)^3 * (CT * CBS * CM * (share("BASS") * share("MIDDLE") * BASS.track * MIDDLE.track * (TREBLE.track + RT) + (share("MIDDLE") - share("MIDDLE")^2) * MIDDLE.track^2 * (TREBLE.track + RT) + share("TREBLE") * TREBLE.track * MIDDLE.track * RT * (1 - share("MIDDLE")) + share("TREBLE") * share("BASS") * TREBLE.track * BASS.track * RT)))^2) / sqrt((1 - (6.2832 * 5000)^2 * (share("MIDDLE") * CM * MIDDLE.track * (CT * TREBLE.track - CBS * RT + (CT + CBS) * MIDDLE.track) + share("BASS") * share("MIDDLE") * CM * BASS.track * MIDDLE.track * (CT + CBS) - share("MIDDLE")^2 * CM * MIDDLE.track^2 * (CT + CBS) + share("BASS") * BASS.track * (CT * CBS * (RT + TREBLE.track) + CM * RT * (CT + CBS)) + CT * TREBLE.track * RT * (CBS + CM) + CT * CBS * MIDDLE.track * (RT + TREBLE.track) + CM * MIDDLE.track * RT * (CT + CBS)))^2 + ((6.2832 * 5000) * (CT * (TREBLE.track + MIDDLE.track) + CBS * (MIDDLE.track + RT) + CM * RT + share("MIDDLE") * CM * MIDDLE.track + share("BASS") * BASS.track * (CT + CBS)) - (6.2832 * 5000)^3 * (CT * CBS * CM * (share("BASS") * share("MIDDLE") * BASS.track * MIDDLE.track * (TREBLE.track + RT) + (share("MIDDLE") - share("MIDDLE")^2) * MIDDLE.track^2 * (TREBLE.track + RT) - share("MIDDLE") * TREBLE.track * MIDDLE.track * RT + share("BASS") * TREBLE.track * BASS.track * RT + TREBLE.track * MIDDLE.track * RT)))^2)
+            sim: ratio(5000, "tw") / ratio(5000, "cf")
+            agree: 0.01
+        sources: [yeh-smith, 5f6a]
+
+  - id: inverter
+    nav: Phase inverter
+    title: The long-tailed pair, again
+    parts: [V3A, V3B, RKK, RTL, RPA, RPB, CGB]
+    controls: [VOLN]
+    set: { VOLN: 0.4, VOLB: 0.4, TREBLE: 0.5, BASS: 0.5, MIDDLE: 0.5, PRESENCE: 0.5, CDN: 1, CDB: 1G, V1A.model: 12AY7, V1B.model: 12AY7 }
+    scope: { seconds: 0.3, tone: 400, window: [0.29, 0.3], show: [pa, pb], labels: { pa: First plate, pb: Second plate } }
+    lead: >
+      The Deluxe's cathodyne made two copies but gave up all its gain. Two big power tubes with 48 volts of bias need a lot
+      of push, so the Bassman uses the long-tailed pair you met in the Deluxe Reverb and the AC15: two triodes sharing a
+      tail, one driven, one following, both gaining. Its second grid isn't wasted, either. It's where the wire from the
+      speakers comes in.
+    now: >
+      From a grid that swings {(high("ga") - low("ga")) / 2|volts} either way, the plates swing
+      {(high("pa") - low("pa")) / 2|volts} and {(high("pb") - low("pb")) / 2|volts}, in opposite directions.
+    try: Watch the two plates mirror each other, and turn it up until they stop being round.
+
+    deeper:
+      - title: How even are the two halves?
+        text: >
+          The whole-amp lesson works out the long-tailed pair's gain. One piece of it matters most here: how even the
+          two outputs are. The second half gets no signal of its own. It's driven by whatever the tail lets build up at
+          the cathodes, so its current is always a bit less than the first half's:
+
+          = ib ÷ ia = Z ÷ (rp + RL + Z)
+
+          = Z = (µ + 1) × (RKK + RTL) + Rfb
+
+          Only the 470 ohms and the 10k count in full. The Presence knob and the 27k beside it, Rfb, are in the tail too, but
+          the second grid is tied to their top by a capacitor, so it rides along with them and hardly notices them. That's
+          the price of bringing the feedback in here.
+
+          With µ = {gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk"))|n}, rp = {rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk"))|ohms} and RL the 100k plate resistor beside the next 220k, the second
+          half carries {(((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF)) / (rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB) + ((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF))))|pct} of the first half's current. An AB763's 22k tail would do better, and so would a
+          bigger one still. Fender evens it up at the plates, 82k against 100k, and that turns the shortfall into a little
+          extra: by the formula, the second output is {(((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF)) / (rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB) + ((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF)))) * par(RPB, RBB) / par(RPA, RBA) - 1|pct} bigger than the first.
+
+          The gain works out at {gm("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * par(RPA, RBA) / (rp("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA) + (gm("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + 1) * (RKK + RTL + par(PRESENCE.track, RNF)) * (1 - (((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF)) / (rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB) + ((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF))))))|n} times and {gm("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * par(RPA, RBA) / (rp("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA) + (gm("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + 1) * (RKK + RTL + par(PRESENCE.track, RNF)) * (1 - (((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF)) / (rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB) + ((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF)))))) * (((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF)) / (rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB) + ((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF)))) * par(RPB, RBB) / par(RPA, RBA)|n}, before the feedback takes its share. Cut the feedback
+          wire, with the Presence on 0, and the simulated amp agrees with all three figures within 1%.
+        checks:
+          - set: { RNF: 1G, PRESENCE: 0 }
+            claim: (((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF)) / (rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB) + ((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF)))) * par(RPB, RBB) / par(RPA, RBA)
+            sim: ratio(1000, "xb") / ratio(1000, "xa")
+            agree: 0.01
+          - set: { RNF: 1G, PRESENCE: 0 }
+            claim: gm("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * par(RPA, RBA) / (rp("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA) + (gm("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + 1) * (RKK + RTL + par(PRESENCE.track, RNF)) * (1 - (((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF)) / (rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB) + ((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF))))))
+            sim: ratio(1000, "xa") / ratio(1000, "ga")
+            agree: 0.01
+          - set: { RNF: 1G, PRESENCE: 0 }
+            claim: gm("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * par(RPA, RBA) / (rp("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + par(RPA, RBA) + (gm("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) * rp("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk")) + 1) * (RKK + RTL + par(PRESENCE.track, RNF)) * (1 - (((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF)) / (rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB) + ((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF)))))) * (((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF)) / (rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + par(RPB, RBB) + ((gm("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) * rp("V3B", dc("pb") - dc("kk"), dc("gb") - dc("kk")) + 1) * (RKK + RTL) + par(PRESENCE.track, RNF)))) * par(RPB, RBB) / par(RPA, RBA)
+            sim: ratio(1000, "xb") / ratio(1000, "ga")
+            agree: 0.01
+        sources: [rdh, 5f6a]
+
+  - id: presence
+    nav: Presence
+    title: Feedback with a tone control in it
+    parts: [RNF, PRESENCE, CPR, CGB]
+    controls: [PRESENCE]
+    set: { VOLN: 0.4, VOLB: 0.4, TREBLE: 0.5, BASS: 0.5, MIDDLE: 0.5, PRESENCE: 0.8, CDN: 1, CDB: 1G, V1A.model: 12AY7, V1B.model: 12AY7 }
+    compare: { labels: [Your setting, Presence on 0], settings: { PRESENCE: 0 } }
+    lead: >
+      A 27k resistor carries a little of the speakers' voltage back to the phase inverter, which subtracts it. As in the
+      Deluxe Reverb, that costs volume and buys a cleaner, tighter power amp. The Presence knob spoils it on purpose, for
+      the high notes only. It lets a capacitor drain the treble out of the feedback. Treble that isn't fed back
+      isn't held down, so it comes through louder and a little wilder. Presence never adds treble. It lets go of it.
+    now: >
+      Against the Presence on 0, 5 kHz is {change(5000)|db}, 1 kHz {change(1000)|db} and 100 Hz {change(100)|db}.
+      Without any feedback the amp would be {swing("RNF", 27000, 1e9, 1000)|dbabs} louder at 1 kHz on this setting.
+    try: Sweep the Presence from 0 to 10. Then try it against the treble knob, and hear how it sits higher and rawer.
+    predict:
+      set: { PRESENCE: 0 }
+      ask: >
+        With the Presence on 0, the 5k knob and the 27k resistor hand {PRESENCE.track / (PRESENCE.track + RNF)|n} of the speakers'
+        voltage back. With no feedback, the amp would gain {(ratio(1000) / ratio(1000, "ga") * 10^(swing("RNF", RNF, 1e9, 1000) / 20))|n} times from the phase inverter's grid to the
+        speakers. What does it gain with it?
+      answer: (ratio(1000) / ratio(1000, "ga") * 10^(swing("RNF", RNF, 1e9, 1000) / 20)) / (1 + (ratio(1000) / ratio(1000, "ga") * 10^(swing("RNF", RNF, 1e9, 1000) / 20)) * PRESENCE.track / (PRESENCE.track + RNF))
+      unit: n
+      check: ratio(1000) / ratio(1000, "ga")
+      agree: 0.05
+      explain: >
+        A ÷ (1 + Aβ): {answer|n} times. The simulation says {check|n}. The feedback takes away about half the gain.
+
+    deeper:
+      - title: The Presence knob, worked out
+        text: >
+          Call the gain without feedback A. The knob's wiper splits its {PRESENCE.track|ohms}, R, into a part above, Ra, and a part
+          below, Rb, and the {CPR * 1e9|n} nF capacitor sits across Rb. With F for the {RNF|ohms} feedback resistor and
+          y = 2πf × CPR × Rb, the loop leaves:
+
+          = gain = A × √((R + F)² + y²(Ra + F)²) ÷ √(((1 + A)R + F)² + y²((1 + A)Ra + F)²)
+
+          On 0, Rb is nothing, y is nothing, and it's plain feedback, A ÷ (1 + Aβ). On 10, Ra is nothing, and once y is large
+          the whole thing comes back to A: at the top of the range the loop is as good as cut. In between, the knob
+          sets how much of the loop is left up there. The capacitor starts to matter around:
+
+          = f = 1 ÷ (2π × CPR × R beside F)
+
+          That's {1 / (2 * pi * CPR * par(PRESENCE.track, RNF))|hz} with the knob on 10, which is low. Presence reaches well down into the mids.
+          The table has the formula on this setting, beside the simulated amp.
+
+          They're within about 5% of each other everywhere. What's left over is mostly the tail's own signal, which shares the Presence knob
+          with the feedback. In the deep bass the output transformer shifts the phase and the sum is rougher, so it isn't in
+          the table.
+        table:
+          head: [Pitch, No feedback, The formula, This amp]
+          rows:
+            - ['400 Hz', '{(ratio(400) / ratio(400, "ga") * 10^(swing("RNF", RNF, 1e9, 400) / 20))|n}', '{(ratio(400) / ratio(400, "ga") * 10^(swing("RNF", RNF, 1e9, 400) / 20)) * sqrt((PRESENCE.track + RNF)^2 + ((6.2832 * 400 * CPR * below("PRESENCE")) * (above("PRESENCE") + RNF))^2) / sqrt(((1 + (ratio(400) / ratio(400, "ga") * 10^(swing("RNF", RNF, 1e9, 400) / 20))) * PRESENCE.track + RNF)^2 + ((6.2832 * 400 * CPR * below("PRESENCE")) * ((1 + (ratio(400) / ratio(400, "ga") * 10^(swing("RNF", RNF, 1e9, 400) / 20))) * above("PRESENCE") + RNF))^2)|n}', '{ratio(400) / ratio(400, "ga")|n}']
+            - ['1 kHz', '{(ratio(1000) / ratio(1000, "ga") * 10^(swing("RNF", RNF, 1e9, 1000) / 20))|n}', '{(ratio(1000) / ratio(1000, "ga") * 10^(swing("RNF", RNF, 1e9, 1000) / 20)) * sqrt((PRESENCE.track + RNF)^2 + ((6.2832 * 1000 * CPR * below("PRESENCE")) * (above("PRESENCE") + RNF))^2) / sqrt(((1 + (ratio(1000) / ratio(1000, "ga") * 10^(swing("RNF", RNF, 1e9, 1000) / 20))) * PRESENCE.track + RNF)^2 + ((6.2832 * 1000 * CPR * below("PRESENCE")) * ((1 + (ratio(1000) / ratio(1000, "ga") * 10^(swing("RNF", RNF, 1e9, 1000) / 20))) * above("PRESENCE") + RNF))^2)|n}', '{ratio(1000) / ratio(1000, "ga")|n}']
+            - ['5 kHz', '{(ratio(5000) / ratio(5000, "ga") * 10^(swing("RNF", RNF, 1e9, 5000) / 20))|n}', '{(ratio(5000) / ratio(5000, "ga") * 10^(swing("RNF", RNF, 1e9, 5000) / 20)) * sqrt((PRESENCE.track + RNF)^2 + ((6.2832 * 5000 * CPR * below("PRESENCE")) * (above("PRESENCE") + RNF))^2) / sqrt(((1 + (ratio(5000) / ratio(5000, "ga") * 10^(swing("RNF", RNF, 1e9, 5000) / 20))) * PRESENCE.track + RNF)^2 + ((6.2832 * 5000 * CPR * below("PRESENCE")) * ((1 + (ratio(5000) / ratio(5000, "ga") * 10^(swing("RNF", RNF, 1e9, 5000) / 20))) * above("PRESENCE") + RNF))^2)|n}', '{ratio(5000) / ratio(5000, "ga")|n}']
+        checks:
+          - set: { PRESENCE: 0 }
+            claim: (ratio(1000) / ratio(1000, "ga") * 10^(swing("RNF", RNF, 1e9, 1000) / 20)) * sqrt((PRESENCE.track + RNF)^2 + ((6.2832 * 1000 * CPR * below("PRESENCE")) * (above("PRESENCE") + RNF))^2) / sqrt(((1 + (ratio(1000) / ratio(1000, "ga") * 10^(swing("RNF", RNF, 1e9, 1000) / 20))) * PRESENCE.track + RNF)^2 + ((6.2832 * 1000 * CPR * below("PRESENCE")) * ((1 + (ratio(1000) / ratio(1000, "ga") * 10^(swing("RNF", RNF, 1e9, 1000) / 20))) * above("PRESENCE") + RNF))^2)
+            sim: ratio(1000) / ratio(1000, "ga")
+            agree: 0.05
+          - set: { PRESENCE: 0.5 }
+            claim: (ratio(1000) / ratio(1000, "ga") * 10^(swing("RNF", RNF, 1e9, 1000) / 20)) * sqrt((PRESENCE.track + RNF)^2 + ((6.2832 * 1000 * CPR * below("PRESENCE")) * (above("PRESENCE") + RNF))^2) / sqrt(((1 + (ratio(1000) / ratio(1000, "ga") * 10^(swing("RNF", RNF, 1e9, 1000) / 20))) * PRESENCE.track + RNF)^2 + ((6.2832 * 1000 * CPR * below("PRESENCE")) * ((1 + (ratio(1000) / ratio(1000, "ga") * 10^(swing("RNF", RNF, 1e9, 1000) / 20))) * above("PRESENCE") + RNF))^2)
+            sim: ratio(1000) / ratio(1000, "ga")
+            agree: 0.05
+          - set: { PRESENCE: 1 }
+            claim: (ratio(400) / ratio(400, "ga") * 10^(swing("RNF", RNF, 1e9, 400) / 20)) * sqrt((PRESENCE.track + RNF)^2 + ((6.2832 * 400 * CPR * below("PRESENCE")) * (above("PRESENCE") + RNF))^2) / sqrt(((1 + (ratio(400) / ratio(400, "ga") * 10^(swing("RNF", RNF, 1e9, 400) / 20))) * PRESENCE.track + RNF)^2 + ((6.2832 * 400 * CPR * below("PRESENCE")) * ((1 + (ratio(400) / ratio(400, "ga") * 10^(swing("RNF", RNF, 1e9, 400) / 20))) * above("PRESENCE") + RNF))^2)
+            sim: ratio(400) / ratio(400, "ga")
+            agree: 0.06
+          - set: { PRESENCE: 1 }
+            claim: (ratio(5000) / ratio(5000, "ga") * 10^(swing("RNF", RNF, 1e9, 5000) / 20)) * sqrt((PRESENCE.track + RNF)^2 + ((6.2832 * 5000 * CPR * below("PRESENCE")) * (above("PRESENCE") + RNF))^2) / sqrt(((1 + (ratio(5000) / ratio(5000, "ga") * 10^(swing("RNF", RNF, 1e9, 5000) / 20))) * PRESENCE.track + RNF)^2 + ((6.2832 * 5000 * CPR * below("PRESENCE")) * ((1 + (ratio(5000) / ratio(5000, "ga") * 10^(swing("RNF", RNF, 1e9, 5000) / 20))) * above("PRESENCE") + RNF))^2)
+            sim: ratio(5000) / ratio(5000, "ga")
+            agree: 0.05
+        sources: [rdh, 5f6a]
+
+  - id: power
+    nav: Clean headroom
+    title: Big tubes, fixed bias
+    parts: [V4, V5, BIAS, RBA, RBB, RECT]
+    controls: [VOLN]
+    set: { VOLN: 0.5, VOLB: 0.4, TREBLE: 0.5, BASS: 0.5, MIDDLE: 0.5, PRESENCE: 0.5, CDN: 1, CDB: 1G, V1A.model: 12AY7, V1B.model: 12AY7 }
+    scope: { seconds: 0.3, tone: 400, window: [0.29, 0.3], show: [xa], labels: { xa: First power tube's grid } }
+    compare: { labels: [Your setting, Volume on 8], settings: { VOLN: 0.8 } }
+    lead: >
+      In the tweed Deluxe, the power tubes set their own bias through a cathode resistor, and playing hard pushed it
+      colder. The Bassman's cathodes go straight to ground, and a separate supply holds the grids at −48 volts. The bias
+      doesn't move just because the tubes work harder, and no voltage is lost across a resistor. With bigger tubes, over 400
+      volts, a stiff GZ34 rectifier and feedback on top, this amp stays fairly clean to about twice the Deluxe's 15 watts.
+    now: >
+      On {VOLN|knob}, a steady note puts {partial("spk", 1)^2 / (2 * SPK)|n} watts into the speakers, and its third harmonic is
+      {partial("spk", 3) / partial("spk", 1)|pct} of the note. On 8, that's {partial("spk", 1, "compare")^2 / (2 * SPK)|n} watts and
+      {partial("spk", 3, "compare") / partial("spk", 1, "compare")|pct}.
+    try: Watch the grid's wave as you turn up. Its top can't climb far past 0 volts, where the grid starts to draw current.
+    after:
+      - title: Which tubes
+        text: >
+          Fender's schematic says 5881, a tougher 6L6. This lesson uses a 6L6GC, the later tube of the same family that most
+          players fit today. A real amp needs its bias checked when you change them, and this one has no knob for it:
+          a tech swaps a resistor.
+
+    deeper:
+      - title: 5881 or 6L6GC, by the datasheets
+        text: >
+          Fender's 432 volts were already past what Tung-Sol allowed. The table has the two sheets' limits, beside each of
+          this amp's 6L6GCs at rest.
+
+          The 5881 is over on both voltages, yet at rest it would be far from its limit in heat. Tung-Sol's ratings are
+          design-centre figures, for an average tube on average mains, and Fender leaned on that. GE's 6L6-GC sheet, from
+          1959, raised every limit, and this amp fits inside all but one. The grid resistors are 220k, where both makers
+          stop at 100k with a fixed bias, the same liberty the power amp lesson looks at.
+
+          The plate's current here is the drop across its half of the output transformer, {dc("bplus") - dc("a4")|volts} across
+          {OT.plate1.ohms|ohms}. The tube's own law at the same voltages gives {plate("V4", dc("a4"), dc("xa"), dc("s4"))|ma}.
+
+          GE's sheet also shows what a pair can do: 55 watts at 1.8% distortion, from 450 volts on the plates, 400 on
+          the screens and 5,600 ohms plate to plate. This amp's transformer shows its tubes
+          {SPK / OT.speaker.turns^2|ohms}.
+        table:
+          head: ['', 5881 (Tung-Sol), 6L6GC (GE), This amp]
+          rows:
+            - [Plate voltage, 400 V, 500 V, '{dc("a4")|volts}']
+            - [Screen voltage, 400 V, 450 V, '{dc("s4")|volts}']
+            - [Plate dissipation, 23 W, 30 W, '{(dc("bplus") - dc("a4")) / OT.plate1.ohms * dc("a4")|n} W']
+            - [Screen dissipation, 3 W, 5 W, '{(dc("b2") - dc("s4")) / RS4 * dc("s4")|n} W']
+            - [Grid resistor with fixed bias, 100k, 100k, '{RBA|ohms}']
+        checks:
+          - claim: plate("V4", dc("a4"), dc("xa"), dc("s4"))
+            sim: (dc("bplus") - dc("a4")) / OT.plate1.ohms
+            agree: 0.02
+          - claim: 4200
+            sim: SPK / OT.speaker.turns^2
+            agree: 0.01
+        sources: [tungsol-5881, ge-6l6gc, hammond-1750m]
+      - title: Fixed, until the grids draw current
+        text: >
+          The bias supply holds each grid through {RBA|ohms}. That works as long as the grid draws nothing. Once a peak
+          carries it past its cathode's 0 volts, it draws current, and the only thing that can supply it is the
+          {CPA * 1e9|n} nF coupling capacitor. Every peak charges the capacitor a little, and it can only empty through the
+          {RBA|ohms} and what's behind the plate, which takes far longer than one wave:
+
+          = τ = CPA × (RBA + RPA beside rp)
+
+          That's about {1000 * CPA * (RBA + par(RPA, rp("V3A", dc("pa") - dc("kk"), dc("ga") - dc("kk"))))|n} ms. So the grid's average sinks below where the bias supply
+          put it. On this setting the grid peaks at {high("xa")|volts} and averages {avg("xa")|volts}. On 8 it averages
+          {avg("xa", "compare")|volts}. Overdriven, a fixed-bias amp biases itself colder too, by another road.
+
+          This is the blocking distortion from the triode lesson, now in the power tubes. Later Fenders put a 1.5k resistor
+          in front of each grid, which limits the charging current. This amp has none.
+        sources: [rdh, 5f6a]
+      - title: The GZ34, by its datasheet
+        text: >
+          Philips' 1958 sheet plots how much voltage the tube keeps for itself: 10 volts at 125 mA, 20 at 350. The model is a
+          vacuum diode's law fitted to that curve:
+
+          = I = k × V^{RECT.ex|n}
+
+          It gives {(0.125 / RECT.k)^(1 / RECT.ex)|volts} and {(0.35 / RECT.k)^(1 / RECT.ex)|volts}. At rest the amp draws {((dc("bplus") - dc("a4")) / OT.plate1.ohms + (dc("bplus") - dc("a5")) / OT.plate2.ohms + (dc("bplus") - dc("b2")) / CH.choke.ohms)|ma}. On
+          this setting it draws {((avg("bplus") - avg("a4")) / OT.plate1.ohms + (avg("bplus") - avg("a5")) / OT.plate2.ohms + (avg("bplus") - avg("b2")) / CH.choke.ohms)|ma}, and the supply averages {avg("bplus")|volts}, down from
+          {dc("bplus")|volts}. When the amp works hard and the supply sinks, the tube is only part of
+          it: the transformer's copper and the capacitors' droop give way as well.
+
+          The table has Philips' limits, for a transformer of 350 volts a side feeding a capacitor. The sheet asks for a minimum resistance in each plate's path, because an empty capacitor looks like a short
+          circuit and the tube's peak current is limited to 750 mA. Hammond's drawing gives this
+          transformer 70.27 ohms across the whole high-voltage winding and 1.262 in the primary. Half the first, plus the second
+          seen through the turns ratio, is {70.27 / 2 + 1.262 * (356.1 / 120)^2|ohms}. The simulated one has typical values
+          instead, a little higher, and both are under the limit. What Fender's own transformer had, no sheet says. A steady note on a high setting also pulls more than the
+          tube's 250 mA, though music, with its gaps, averages less.
+        table:
+          head: ['', Philips' limit, This amp]
+          rows:
+            - [Supply current, 250 mA at most, '{((dc("bplus") - dc("a4")) / OT.plate1.ohms + (dc("bplus") - dc("a5")) / OT.plate2.ohms + (dc("bplus") - dc("b2")) / CH.choke.ohms)|ma} at rest, {((avg("bplus") - avg("a4")) / OT.plate1.ohms + (avg("bplus") - avg("a5")) / OT.plate2.ohms + (avg("bplus") - avg("b2")) / CH.choke.ohms)|ma} on this setting']
+            - [First filter capacitor, 60 µF at most, '{CA1 + CA2|farads}']
+            - ["Resistance, each plate", 75 ohms at least, '{PT.high1.ohms + PT.primary.ohms * PT.high1.turns^2|ohms}']
+        checks:
+          - claim: 10
+            sim: (0.125 / RECT.k)^(1 / RECT.ex)
+            agree: 0.05
+          - claim: 20
+            sim: (0.35 / RECT.k)^(1 / RECT.ex)
+            agree: 0.05
+        sources: [philips-gz34, hammond-290dx]
+
+  - id: flat-out
+    nav: Flat out
+    title: Both channels, everything up
+    parts: [V2A, V2B, V3A, V3B, V4, V5]
+    controls: [TREBLE, MIDDLE, BASS, PRESENCE]
+    set: { VOLN: 1, VOLB: 1, TREBLE: 0.6, BASS: 0.4, MIDDLE: 0.7, PRESENCE: 0.6, CDN: 1, CDB: 1, V1A.model: 12AY7, V1B.model: 12AY7 }
+    scope: { seconds: 0.3, tone: 400, window: [0.29, 0.3], show: [spk], labels: { spk: The speakers } }
+    compare: { labels: [Flat out, Volume on 4], settings: { VOLN: 0.4, VOLB: 0.4, CDB: 1G } }
+    lead: >
+      Now jumper the channels and turn both all the way up. All that headroom runs out, and it runs out everywhere: the gain
+      stage, the phase inverter and the power tubes all clip, and the supply sinks. It's a bigger, harder sound than the
+      Deluxe's, because the feedback holds the power amp in line until the moment it can't. It's also very loud. This is a
+      stage amp.
+    now: >
+      The speakers get {partial("spk", 1)^2 / (2 * SPK)|n} watts of the note itself, and its third harmonic is
+      {partial("spk", 3) / partial("spk", 1)|pct}, against {partial("spk", 3, "compare") / partial("spk", 1, "compare")|pct} on 4. The
+      supply has sunk to {avg("bplus")|volts}.
+    try: With everything clipping, try the tone knobs. They sit in the middle of it, so they change how it breaks up, not just how bright it is.
+
+    deeper:
+      - title: When the follower's grid draws current
+        text: >
+          The cathode follower rests with its grid only {dc("cf") - dc("a2")|volts} below its cathode. A small push up, and
+          the grid overtakes. At the top of the wave here it stands {high("a2") - high("cf")|volts} <i>above</i> the
+          cathode, and a grid above its cathode collects electrons: it draws current.
+
+          That current has one way in, the gain stage's own plate resistor. At the top of the wave,
+          {(avg("b4") - high("a2")) / RA2|ma} flows through RA2. The gain stage's own grid is far below its cathode by then,
+          so by the tube's law its plate takes next to none of that. The rest is going into the follower's grid:
+
+          = Igrid = (B+ − Vplate) ÷ RA2 − Iplate
+
+          Without it the plate would swing all the way up to the supply, {avg("b4")|volts}. It stops at
+          {high("a2")|volts}, and it gets there gradually, as the grid takes more and more. So the top of the wave is squashed
+          before the gain stage itself runs out of room. A follower fed through a capacitor would charge that capacitor and
+          shift its bias instead. Wired straight in, it only leans on the plate, and lets go the moment the wave falls.
+        sources: [rdh, 5f6a]
+
+  - id: marshall
+    nav: The Marshall copy
+    title: The amp that became Marshall
+    parts: [V1A, V1B]
+    controls: [FIRST, VOLN]
+    set: { VOLN: 0.5, VOLB: 0.4, TREBLE: 0.5, BASS: 0.5, MIDDLE: 0.5, PRESENCE: 0.5, CDN: 1, CDB: 1G, V1A.model: 12AX7, V1B.model: 12AX7 }
+    compare: { labels: [Your setting, Fender's 12AY7], settings: { V1A.model: 12AY7, V1B.model: 12AY7 } }
+    lead: >
+      In the early 1960s, Jim Marshall's shop in London set out to build an amp of its own, and its engineers started from
+      this circuit. The JTM45 came out nearly identical: the same tone stack behind a cathode follower, the same long-tailed
+      pair, the same kind of power tubes. One change you can try here is the first tube. Marshall put a 12AX7 where Fender
+      had the gentler 12AY7, and every stage after it is driven harder.
+    now: >
+      With this first tube, 1 kHz is {change(1000)|db} against Fender's 12AY7. At the speakers your guitar is
+      {ratio(1000)|n} times bigger, against {compared(1000)|n}.
+    try: Swap the tubes with the volume on 5, then turn the 12AY7 up until it matches. It takes nearly a number and a half more.
+
+    deeper:
+      - title: What Marshall kept, and what changed
+        text: >
+          Nick Guppy, writing in Guitar World, calls the JTM45's circuit "more or less identical" to the 5F6-A's. The
+          changes he lists: the 12AX7 in the first socket, more negative feedback, and parts from British
+          suppliers. The 5881s became KT66s, and around 1966 EL34s. The four 10-inch speakers in the open back of a combo became four
+          12s in a closed cabinet of their own.
+
+          The first change is easy to put a number on. From grid to plate, this amp's first stage gains
+          {ratio(1000, "an") / ratio(1000, "gn")|n} times with the tube you've chosen, and
+          {compared(1000, "an") / compared(1000, "gn")|n} with Fender's 12AY7. From its slopes, µ and rp, the gain should be:
+
+          = gain = µ × RL ÷ (rp + RL)
+
+          With RL the {RAN|ohms} plate resistor beside the {VOLN.track|ohms} volume knob, that's {gm("V1A", dc("an") - dc("k1"), dc("gn") - dc("k1")) * rp("V1A", dc("an") - dc("k1"), dc("gn") - dc("k1")) * par(RAN, VOLN.track) / (rp("V1A", dc("an") - dc("k1"), dc("gn") - dc("k1")) + par(RAN, VOLN.track))|n}. The two
+          tubes' µ differ by more than two to one, but the 12AX7's higher plate resistance gives some of it back.
+        checks:
+          - claim: gm("V1A", dc("an") - dc("k1"), dc("gn") - dc("k1")) * rp("V1A", dc("an") - dc("k1"), dc("gn") - dc("k1")) * par(RAN, VOLN.track) / (rp("V1A", dc("an") - dc("k1"), dc("gn") - dc("k1")) + par(RAN, VOLN.track))
+            sim: ratio(1000, "an") / ratio(1000, "gn")
+            agree: 0.04
+          - set: { V1A.model: 12AY7, V1B.model: 12AY7 }
+            claim: gm("V1A", dc("an") - dc("k1"), dc("gn") - dc("k1")) * rp("V1A", dc("an") - dc("k1"), dc("gn") - dc("k1")) * par(RAN, VOLN.track) / (rp("V1A", dc("an") - dc("k1"), dc("gn") - dc("k1")) + par(RAN, VOLN.track))
+            sim: ratio(1000, "an") / ratio(1000, "gn")
+            agree: 0.04
+        sources: [guitar-world, 5f6a]
+
+sources:
+  5f6a: Fender Bassman model 5F6-A schematic and layout, I-EG (Fender, late 1950s)
+  hammond-290dx: Hammond 290DX power transformer drawing (13 May 2019)
+  hammond-1750m: Hammond 1750M output transformer datasheet (release 2, 23 October 2020)
+  rdh: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 7, sections 2(i) and 2(viii)
+  yeh-smith: D. T. Yeh and J. O. Smith, "Discretization of the '59 Fender Bassman tone stack", Proceedings of DAFx-06 (2006)
+  ge-12ax7a: General Electric 12AX7-A twin triode datasheet, ET-T3030 (December 1961)
+  tungsol-5881: Tung-Sol 5881 beam pentode datasheet (June 1962)
+  ge-6l6gc: General Electric 6L6-GC beam pentode datasheet, ET-T1515A (March 1959)
+  philips-gz34: Philips GZ34 full-wave rectifying tube datasheet (June 1958)
+  guitar-world: N. Guppy, "The story of the JTM45, Marshall's first amp and a holy grail of rock guitar", Guitar World
+
+drawing:
+  size: [1930, 1270]
+  grounds: [[60, 390], [200, 290], [200, 580], [430, 690], [500, 690], [580, 260], [580, 560], [870, 500], [1000, 500], [1200, 530], [1540, 560], [1610, 570], [170, 980], [350, 940], [520, 1110], [600, 1110], [760, 1220], [920, 1220], [1080, 1220], [1130, 980], [1460, 880], [1460, 1140], [1820, 970], [1760, 960]]
+  wires:
+    - [60, 330, 60, 210, 110, 210]
+    - [60, 310, 90, 310, 90, 500, 110, 500]
+    - [180, 210, 250, 210]
+    - [250, 180, 250, 240]
+    - [330, 180, 330, 240]
+    - [330, 210, 380, 210]
+    - [430, 110, 430, 160]
+    - [430, 130, 470, 130]
+    - [530, 130, 580, 130, 580, 160]
+    - [430, 260, 430, 280]
+    - [180, 500, 250, 500]
+    - [250, 470, 250, 530]
+    - [330, 470, 330, 530]
+    - [330, 500, 380, 500]
+    - [430, 410, 430, 450]
+    - [430, 430, 470, 430]
+    - [530, 430, 600, 430]
+    - [580, 430, 580, 460]
+    - [660, 430, 670, 430, 670, 510, 690, 510]
+    - [430, 550, 430, 620]
+    - [430, 600, 500, 600, 500, 620]
+    - [770, 210, 800, 210, 800, 510, 770, 510]
+    - [800, 360, 820, 360]
+    - [870, 260, 870, 310]
+    - [870, 410, 870, 430]
+    - [870, 285, 950, 285]
+    - [1000, 190, 1000, 235]
+    - [1000, 335, 1000, 430]
+    - [1000, 360, 1040, 360, 1040, 130, 1100, 130]
+    - [1040, 170, 1080, 170, 1080, 190]
+    - [1080, 260, 1080, 480, 1100, 480]
+    - [1080, 290, 1100, 290]
+    - [1180, 130, 1200, 130, 1200, 150]
+    - [1180, 290, 1200, 290]
+    - [1200, 250, 1200, 310]
+    - [1200, 380, 1200, 430]
+    - [1320, 200, 1390, 200]
+    - [1360, 200, 1360, 220]
+    - [1360, 300, 1360, 350, 1540, 350]
+    - [1540, 350, 1710, 350, 1710, 300]
+    - [1690, 200, 1770, 200, 1770, 250]
+    - [1710, 200, 1710, 220]
+    - [1440, 250, 1440, 280, 1640, 280, 1640, 250]
+    - [1540, 340, 1540, 360]
+    - [1540, 430, 1540, 460]
+    - [1480, 440, 1540, 440]
+    - [1540, 440, 1770, 440, 1770, 310]
+    - [1440, 110, 1440, 150]
+    - [1640, 110, 1640, 150]
+    - [1410, 130, 1440, 130]
+    - [1440, 130, 1500, 130]
+    - [1580, 130, 1640, 130]
+    - [1640, 130, 1670, 130]
+    - [170, 920, 170, 910, 230, 910]
+    - [230, 970, 230, 980, 170, 980]
+    - [310, 940, 350, 940]
+    - [310, 1000, 370, 1000, 370, 940, 390, 940]
+    - [310, 880, 530, 880, 530, 940, 490, 940]
+    - [440, 990, 440, 1030, 680, 1030]
+    - [680, 1090, 680, 1140, 800, 1140]
+    - [880, 1140, 960, 1140]
+    - [1040, 1140, 1110, 1140]
+    - [1230, 820, 1250, 820]
+    - [1310, 820, 1400, 820]
+    - [1350, 820, 1350, 840]
+    - [1230, 1080, 1250, 1080]
+    - [1310, 1080, 1400, 1080]
+    - [1350, 1080, 1350, 1100]
+    - [1460, 870, 1460, 880]
+    - [1460, 1130, 1460, 1140]
+    - [1520, 800, 1540, 800]
+    - [1520, 1060, 1540, 1060]
+    - [1460, 750, 1460, 730, 1680, 730, 1680, 870]
+    - [1460, 1010, 1460, 990, 1680, 990]
+    - [1680, 930, 1650, 930]
+    - [1760, 900, 1820, 900, 1820, 910]
+  dots: [[60, 310], [200, 210], [250, 210], [330, 210], [430, 130], [200, 500], [250, 500], [330, 500], [430, 430], [580, 430], [670, 510], [430, 600], [800, 360], [870, 285], [1000, 360], [1040, 170], [1080, 290], [1200, 290], [1200, 400], [1360, 200], [1540, 280], [1540, 350], [1540, 440], [1710, 200], [1440, 130], [1640, 130], [310, 940], [520, 1030], [600, 1030], [760, 1140], [920, 1140], [1080, 1140], [1350, 820], [1350, 1080], [1680, 930]]
+  labels: [[430, 40, "B+4", above], [430, 340, "B+4", above], [430, 280, K1, start], [430, 585, K1, end], [870, 190, "B+4", above], [1000, 190, "B+4", above], [1440, 40, "B+3", above], [1640, 40, "B+3", above], [1410, 130, A, end], [1670, 130, B, start], [1400, 440, Speaker, end], [1230, 820, A, end], [1230, 1080, B, end], [1350, 920, "−48 V", start], [1350, 1180, "−48 V", start], [1610, 800, "B+2", start], [1610, 1060, "B+2", start], [1650, 930, "B+1", end], [1820, 900, Speaker, above], [640, 1030, "B+1", above], [760, 1140, "B+2", above], [920, 1140, "B+3", above], [1110, 1140, "B+4", start], [1130, 900, "−48 V", above]]
+  parts:
+    IN: { from: [60, 330], to: [60, 390], short: Guitar, label: [-8, 68, middle] }
+    CDN: { from: [110, 210], to: [180, 210], short: Cord, label: [0, -30, middle] }
+    CDB: { from: [110, 500], to: [180, 500], short: Cord, label: [0, -30, middle] }
+    RIN: { from: [200, 210], to: [200, 290], short: RIN }
+    RIB: { from: [200, 500], to: [200, 580], short: RIB }
+    RN1: { from: [250, 180], to: [330, 180], short: RN1, label: [0, -30, middle] }
+    RN2: { from: [250, 240], to: [330, 240], short: RN2, label: [0, 32, middle] }
+    RB1: { from: [250, 470], to: [330, 470], short: RB1, label: [0, -30, middle] }
+    RB2: { from: [250, 530], to: [330, 530], short: RB2, label: [0, 32, middle] }
+    V1A: { at: [430, 210], short: V1a }
+    V1B: { at: [430, 500], short: V1b }
+    RAN: { from: [430, 40], to: [430, 110], short: RAN }
+    RAB: { from: [430, 340], to: [430, 410], short: RAB }
+    RK1: { from: [430, 620], to: [430, 690], short: RK1, label: [-16, 0, end] }
+    CK1: { from: [500, 620], to: [500, 690], short: CK1 }
+    CN: { from: [470, 130], to: [530, 130], short: CN, label: [0, -42, middle] }
+    CB: { from: [470, 430], to: [530, 430], short: CB, label: [0, -42, middle] }
+    VOLN: { from: [580, 260], to: [580, 160], short: Normal, wiper: { side: right, reach: 620, then: [[620, 210], [690, 210]] }, label: [-14, 0, end] }
+    VOLB: { from: [580, 560], to: [580, 460], short: Bright, wiper: { side: right, reach: 620, then: [[620, 510], [670, 510]] }, label: [-14, 0, end] }
+    CBR: { from: [600, 430], to: [660, 430], short: CBR, label: [0, -42, middle] }
+    RMN: { from: [690, 210], to: [770, 210], short: RMN, label: [0, -30, middle] }
+    RMB: { from: [690, 510], to: [770, 510], short: RMB, label: [0, 32, middle] }
+    V2A: { at: [870, 360], short: V2a }
+    RA2: { from: [870, 190], to: [870, 260], short: RA2 }
+    RK2: { from: [870, 430], to: [870, 500], short: RK2 }
+    V2B: { at: [1000, 285], short: V2b, label: [-30, -48, end] }
+    RCF: { from: [1000, 430], to: [1000, 500], short: RCF, label: [-16, 0, end] }
+    CT: { from: [1100, 130], to: [1180, 130], short: Treble cap, label: [0, -42, middle] }
+    RT: { from: [1080, 190], to: [1080, 260], short: Slope, label: [14, 0, start] }
+    CBS: { from: [1100, 290], to: [1180, 290], short: Bass cap, label: [0, 36, middle] }
+    CM: { from: [1100, 480], to: [1160, 480], short: Mid cap, label: [0, -42, middle] }
+    TREBLE: { from: [1200, 250], to: [1200, 150], short: Treble, wiper: { side: right, reach: 1240, then: [[1240, 200], [1260, 200]] }, label: [14, 40, start] }
+    BASS: { from: [1200, 310], to: [1200, 380], short: Bass, wiper: { side: right, reach: 1240, then: [[1240, 400], [1200, 400]] }, label: [44, 0, start] }
+    MIDDLE: { from: [1200, 530], to: [1200, 430], short: Middle, wiper: { side: left, reach: 1165, then: [[1165, 480], [1160, 480]] } }
+    CPI: { from: [1260, 200], to: [1320, 200], short: CPI, label: [0, -42, middle] }
+    V3A: { at: [1440, 200], short: V3a, label: [-50, -36, end] }
+    V3B: { at: [1640, 200], flip: true, short: V3b, label: [50, -36, start] }
+    RPA: { from: [1440, 40], to: [1440, 110], short: RPA, label: [-14, 0, end] }
+    RPB: { from: [1640, 40], to: [1640, 110], short: RPB }
+    CPP: { from: [1500, 130], to: [1580, 130], short: CPP, label: [0, -42, middle] }
+    RKK: { from: [1540, 280], to: [1540, 340], short: RKK, label: [-16, 0, end] }
+    RTL: { from: [1540, 360], to: [1540, 430], short: Tail, label: [-16, 0, end] }
+    RGA: { from: [1360, 220], to: [1360, 300], short: RGA, label: [-14, 0, end] }
+    RGB: { from: [1710, 220], to: [1710, 300], short: RGB, label: [-14, 0, end] }
+    CGB: { from: [1770, 250], to: [1770, 310], short: CGB }
+    RNF: { from: [1400, 440], to: [1480, 440], short: Feedback, label: [0, 32, middle] }
+    PRESENCE: { from: [1540, 560], to: [1540, 460], short: Presence, wiper: { side: right, reach: 1580, then: [[1610, 510]] }, label: [-14, 0, end] }
+    CPR: { from: [1610, 510], to: [1610, 570], short: CPR }
+    WALL: { from: [170, 920], to: [170, 980], short: Wall, label: [-28, 0, end] }
+    PT: { at: [270, 940], short: PT, tags: ["120 V", "325 V", "325 V"] }
+    RECT: { at: [440, 940], short: Rectifier, label: [0, -98, middle] }
+    CA1: { from: [520, 1030], to: [520, 1110], short: CA1 }
+    CA2: { from: [600, 1030], to: [600, 1110], short: CA2 }
+    CH: { at: [720, 1060], short: Choke, tags: [], label: [20, -46, start] }
+    CB2: { from: [760, 1140], to: [760, 1220], short: CB2 }
+    RD1: { from: [800, 1140], to: [880, 1140], short: RD1, label: [0, 32, middle] }
+    CC3: { from: [920, 1140], to: [920, 1220], short: CC3 }
+    RD2: { from: [960, 1140], to: [1040, 1140], short: RD2, label: [0, 32, middle] }
+    CD4: { from: [1080, 1140], to: [1080, 1220], short: CD4 }
+    BIAS: { from: [1130, 900], to: [1130, 980], short: Bias, label: [-28, 0, end] }
+    CPA: { from: [1250, 820], to: [1310, 820], short: CPA, label: [0, -42, middle] }
+    CPB: { from: [1250, 1080], to: [1310, 1080], short: CPB, label: [0, -42, middle] }
+    RBA: { from: [1350, 840], to: [1350, 920], short: RBA, label: [-16, 0, end] }
+    RBB: { from: [1350, 1100], to: [1350, 1180], short: RBB, label: [-16, 0, end] }
+    V4: { at: [1460, 810], short: V4 }
+    V5: { at: [1460, 1070], short: V5 }
+    RS4: { from: [1610, 800], to: [1540, 800], short: RS4, label: [0, -30, middle] }
+    RS5: { from: [1610, 1060], to: [1540, 1060], short: RS5, label: [0, -30, middle] }
+    OT: { at: [1720, 930], left: 2, short: OT, tags: [], label: [0, -92, middle] }
+    SPK: { from: [1820, 910], to: [1820, 970], short: Speakers }
