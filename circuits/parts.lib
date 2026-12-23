@@ -5,7 +5,7 @@
 .model DRAIL D(Is=1e-12 N=0.5 Rs=1)
 
 * 4558-style op amp: 100 dB DC gain, 3 MHz gain-bandwidth, 1 V/us slew,
-* output limited to about 1.5 V from each supply rail.
+* output limited to about 1.5 V from each supply rail, 3 mA of supply current.
 .subckt OPAMP4558 inp inn vcc out
 Rin inp inn 5meg
 B1  0 x I = 30u*tanh(566u*(V(inp)-V(inn))/30u)
@@ -17,6 +17,7 @@ Dh  x hi DRAIL
 Dl  lo x DRAIL
 Eo  o1 0 x 0 1
 Ro  o1 out 75
+Bq  vcc 0 I = 3m*tanh(V(vcc)/2)
 .ends
 
 * Diode options for the feedback loop. a = op amp output, b = inverting input.

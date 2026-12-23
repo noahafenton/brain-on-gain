@@ -256,7 +256,7 @@ browser (`site/circuit.js`) and the ngspice netlist (`engine/circuit.py`).
 Parts can be resistors, capacitors, inductors (coils), pots (`pins: [end, wiper, end]`, a
 `position`, and `taper: audio` for volume-style tracks), batteries, fixed sources, one input,
 diodes, NPN and PNP transistors, and op amps (models in `circuits/models.yaml`).
-Op amps include their speed limit and the point where they run out of battery.
+Op amps include their speed limit, the point where they run out of battery, and the current they draw from it.
 
 Transformers are windings on one core (`kind: transformer`, a `model` from `circuits/models.yaml`,
 and two pins per winding, start then end, for the `windings` the circuit uses). Each winding is a

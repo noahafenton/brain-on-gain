@@ -113,17 +113,21 @@ steps:
       - title: What it costs
         text: >
           A silicon diode always takes a little over half a volt to conduct, and that comes straight off the supply, so a
-          little off the headroom. Some designs put the diode across the supply instead, where a backwards adapter just
+          little off the headroom. The filter resistor after it takes a little more. Some designs put the diode across the supply instead, where a backwards adapter just
           shorts through it and nothing is lost the right way round; others use a transistor that drops almost nothing.
     predict:
-      ask: The diode drops about 0.6 V. What does the op amp get from a 9 V supply?
-      answer: 9 - 0.6
+      set: { BAT: 9 }
+      ask: >
+        The diode drops about 0.6 V. The filter resistor after it, {RFP|ohms}, carries everything the pedal draws:
+        {U1.supply_a|ma} for the op amp and about 0.4 mA for the reference divider. What does the op amp get from a 9 V supply?
+      answer: 9 - 0.6 - RFP * (U1.supply_a + 0.0004)
       unit: volts
       check: dc("vcc")
       agree: 0.02
       explain: >
-        9 − 0.6 = {answer|volts}. The simulated op amp gets {check|volts}; the filter resistor after the diode takes a few
-        millivolts more.
+        The resistor takes {RFP|ohms} × {U1.supply_a + 0.0004|ma} = {RFP * (U1.supply_a + 0.0004)|volts}, and
+        9 − 0.6 − {RFP * (U1.supply_a + 0.0004)|n} = {answer|volts}. The simulated op amp gets {check|volts}, because the diode
+        really drops {dc("a") - dc("d")|volts}.
 
     deeper:
       - title: The drop depends on the current
@@ -132,28 +136,26 @@ steps:
 
           = V = n × VT × ln(I ÷ Is)
 
-          Here only the reference divider draws steady current, {((dc("d") - dc("vcc")) / RFP)|ma}, and the drop is {DP.n*VT*ln(((dc("d") - dc("vcc")) / RFP)/DP.is)|volts}. The
-          simulated op amp has a shortcut in it, though: it takes no supply current of its own. Nisshinbo's sheet gives a real
-          4558 3.5 mA (typical, 5.7 mA at most) on ±15 V, and its graph still shows about 3 mA at a supply this low. All of it
-          comes through this diode and the {RFP|ohms} after it.
+          Two things draw steady current here. The op amp takes {U1.supply_a|ma} just by being on, and the reference divider
+          {dc("vcc") / (RV1 + RV2)|ma}. All of it comes through the diode, and at {((dc("d") - dc("vcc")) / RFP)|ma} the drop is
+          {DP.n*VT*ln(((dc("d") - dc("vcc")) / RFP)/DP.is)|volts}. The filter resistor after it, {RFP|ohms}, takes another
+          {RFP * ((dc("d") - dc("vcc")) / RFP)|volts}, so {BAT|volts} from the supply leaves the op amp {dc("vcc")|volts}.
 
-          With {0.003 + 8.41/(RV1 + RV2)|ma} flowing, the diode drops
-          {DP.n*VT*ln((0.003 + 8.41/(RV1 + RV2))/DP.is)|volts} and the resistor another
-          {RFP*(0.003 + 8.41/(RV1 + RV2))|volts}. That leaves the op amp about
-          {9 - DP.n*VT*ln((0.003 + 8.41/(RV1 + RV2))/DP.is) - RFP*(0.003 + 8.41/(RV1 + RV2))|volts}, not the 8.41 V
-          simulated here, and right by the 8 V where the datasheet's supply range begins.
+          The op amp's share comes from Nisshinbo's sheet. Its table gives a 4558 3.5 mA (typical, 5.7 mA at most) on ±15 V, and
+          its graph shows about 3 mA at a supply as low as a pedal's. That's for the whole chip, both op amps in it, whether or
+          not the pedal uses the second one.
         checks:
           - claim: DP.n*VT*ln(((dc("d") - dc("vcc")) / RFP)/DP.is)
             sim: dc("a") - dc("d")
             agree: 0.02
           - set: { BAT: 9 }
-            claim: 8.41
+            claim: BAT - DP.n*VT*ln((U1.supply_a + 8/(RV1 + RV2))/DP.is) - RFP*(U1.supply_a + 8/(RV1 + RV2))
             sim: dc("vcc")
-            agree: 0.002
-          - set: { BAT: 9, RV1: 1k, RV2: 1k }  # a divider that draws about 4 mA, near the op amp's own current
-            claim: BAT - DP.n*VT*ln(0.004/DP.is) - RFP*0.004
+            agree: 0.005
+          - set: { BAT: 9, RV1: 1k, RV2: 1k }  # a hungrier divider, about 3.8 mA more
+            claim: BAT - DP.n*VT*ln((U1.supply_a + 0.0038)/DP.is) - RFP*(U1.supply_a + 0.0038)
             sim: dc("vcc")
-            agree: 0.01
+            agree: 0.005
         sources: [shockley, njm4558]
       - title: The other way to do it
         text: >
@@ -174,7 +176,7 @@ steps:
     compare: { labels: [Your setting, 9 V], settings: { BAT: 9 } }
     real: true
     lead: >
-      Many pedals can take 18 V, from an adapter or two batteries in series. The op amp now rests at about 9 V and can swing
+      Many pedals can take 18 V, from an adapter or two batteries in series. The op amp now rests at over 8 V and can swing
       much further before it clips.
     now: >
       The boosted tone swings {top()|volts}, clean, with room to spare. On 9 V the same tone flattens at
@@ -183,24 +185,26 @@ steps:
     engineer:
       - title: More than double
         text: >
-          The headroom rule takes 1.3 V off each side and the diode takes 0.6 V, so those fixed losses hurt a 9 V pedal more.
-          Going to 18 V more than doubles the clean swing: about {db(((18 - 0.6) / 2 - 1.3) / ((9 - 0.6) / 2 - 1.3))|db} more
-          headroom.
+          The headroom rule takes 1.3 V off each side, and the diode and filter resistor take about 1 V between them, so those
+          fixed losses hurt a 9 V pedal more. Going to 18 V more than doubles the clean swing: about
+          {db(((18 - 1) / 2 - 1.3) / ((9 - 1) / 2 - 1.3))|db} more headroom.
       - title: Not every pedal benefits
         text: >
           A pedal whose sound comes from diodes, like the RAT or the Tube Screamer, clips at the diodes long before the op amp
           runs out, so 18 V changes it far less. It matters most for clean boosts, buffers, and anything meant to stay clean.
           And check the parts: some chips and capacitors are only rated for 9 V.
     predict:
+      set: { BAT: 18 }
       ask: >
-        On 18 V, after the diode's 0.6 V, where does the op amp's output rest? (It sits halfway up its supply.)
-      answer: (18 - 0.6) / 2
+        On 18 V, the diode and the filter resistor take about 1 V between them. Where does the op amp's output rest? (It sits
+        halfway up its supply.)
+      answer: (18 - 1) / 2
       unit: volts
       check: dc("o")
       agree: 0.02
       explain: >
-        (18 − 0.6) ÷ 2 = {answer|volts}, and the simulated output rests at {check|volts}. Take 1.3 V off for the op amp's limit
-        and it can swing {(18 - 0.6) / 2 - 1.3|volts} each way, against {(9 - 0.6) / 2 - 1.3|volts} on 9 V.
+        (18 − 1) ÷ 2 = {answer|volts}, and the simulated output rests at {check|volts}. Take 1.3 V off for the op amp's limit
+        and it can swing {(18 - 1) / 2 - 1.3|volts} each way, against {(9 - 1) / 2 - 1.3|volts} on 9 V.
 
     deeper:
       - title: 18 volts from a 9-volt adapter
@@ -251,20 +255,20 @@ steps:
           corner is far below any pitch, so it passes the steady supply and holds back everything that wiggles.
       - title: A diode is a resistor too
         text: >
-          For small wiggles, a diode carrying a current I acts like a resistance of about 45 mV ÷ I. Here the reference
-          divider draws {dc("vcc") / (RV1 + RV2)|ma}, so the diode adds about {0.045 * (RV1 + RV2) / dc("vcc")|ohms} to the filter
-          resistor, more than doubling it.
+          For small wiggles, a diode carrying a current I acts like a resistance of about 45 mV ÷ I. Here the op
+          amp and the reference divider draw {((dc("d") - dc("vcc")) / RFP)|ma} between them, so the diode adds about
+          {0.045 / ((dc("d") - dc("vcc")) / RFP)|ohms} to the filter's {RFP|ohms}.
     predict:
       ask: >
-        The filter is {RFP|ohms} plus the diode's {0.045 * (RV1 + RV2) / dc("vcc")|ohms}, feeding {CFP|farads}. At 120 Hz, what
+        The filter is {RFP|ohms} plus the diode's {0.045 / ((dc("d") - dc("vcc")) / RFP)|ohms}, feeding {CFP|farads}. At 120 Hz, what
         fraction of the wobble gets through? (A first-order filter passes 1 ÷ √(1 + (2π × f × R × C)²).)
-      answer: 1 / sqrt(1 + (2 * pi * 120 * (RFP + 0.045 * (RV1 + RV2) / dc("vcc")) * CFP) ^ 2)
+      answer: 1 / sqrt(1 + (2 * pi * 120 * (RFP + 0.045 / ((dc("d") - dc("vcc")) / RFP)) * CFP) ^ 2)
       unit: pct
       check: ratio(120, "vcc") / ratio(120, "a")
       agree: 0.03
       explain: >
         {answer|pct}. The simulation lets {check|pct} through. Leave out the diode and you'd say
-        {1 / sqrt(1 + (2 * pi * 120 * RFP * CFP) ^ 2)|pct}, twice as much.
+        {1 / sqrt(1 + (2 * pi * 120 * RFP * CFP) ^ 2)|pct}: with this much current through it, the diode helps only a little.
 
     deeper:
       - title: Where the 45 millivolts comes from
@@ -286,18 +290,19 @@ steps:
         sources: [shockley]
       - title: The diode helps less when the pedal works harder
         text: >
-          That free resistance shrinks as the current grows. Add the 3 mA or so a real 4558 draws, and at
-          {0.003 + ((dc("d") - dc("vcc")) / RFP)|ma} the diode is only {DP.n*VT/(0.003 + ((dc("d") - dc("vcc")) / RFP))|ohms}. The filter's corner moves up to
-          {1/(2*pi*(RFP+DP.n*VT/(0.003 + ((dc("d") - dc("vcc")) / RFP)))*CFP)|hz}, and
-          {1/sqrt(1+(2*pi*120*(RFP+DP.n*VT/(0.003 + ((dc("d") - dc("vcc")) / RFP)))*CFP)^2)|pct} of the 120 Hz wobble gets through instead of {1/sqrt(1+(2*pi*120*(RFP+DP.n*VT/((dc("d") - dc("vcc")) / RFP))*CFP)^2)|pct}.
+          That free resistance shrinks as the current grows. Suppose the op amp ran on nothing, and only the reference divider's
+          {((BAT - 0.6) / (RV1 + RV2))|ma} came through. The diode would be {DP.n*VT/((BAT - 0.6) / (RV1 + RV2))|ohms}, as big as the filter resistor itself, the
+          corner would be {1/(2*pi*(RFP + DP.n*VT/((BAT - 0.6) / (RV1 + RV2)))*CFP)|hz}, and
+          {1/sqrt(1+(2*pi*120*(RFP + DP.n*VT/((BAT - 0.6) / (RV1 + RV2)))*CFP)^2)|pct} of the 120 Hz wobble would get through.
 
-          So the simulation flatters this filter. The resistor and capacitor do the dependable part of the work; the diode's
-          help comes and goes with the current.
+          The op amp's {U1.supply_a|ma} takes most of that away: {DP.n*VT/((dc("d") - dc("vcc")) / RFP)|ohms} from the diode, and
+          {ratio(120, "vcc") / ratio(120, "a")|pct} gets through. The resistor and capacitor do the dependable part of the
+          work; the diode's help comes and goes with the current.
         checks:
-          - set: { RV1: 1k, RV2: 1k }  # about 4 mA again
-            claim: 1/sqrt(1+(2*pi*120*(RFP+DP.n*VT/0.004)*CFP)^2)
+          - set: { RV1: 1k, RV2: 1k }  # a hungrier divider: more current, less help
+            claim: 1/sqrt(1+(2*pi*120*(RFP+DP.n*VT/((dc("d") - dc("vcc")) / RFP))*CFP)^2)
             sim: ratio(120, "vcc") / ratio(120, "a")
-            agree: 0.02
+            agree: 0.01
         sources: [shockley, njm4558]
 
   - id: reference

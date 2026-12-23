@@ -109,7 +109,10 @@
   }, [5, t.k, t.ex]);
   const GRID_DIODE = { is: 1e-9, n: 1, cjo: 0 }; // grid current, once the grid goes positive: through rgi into this
   // The op amp's input stage: gm * v when small (solved as linear), leveling off at imax. This is the leveling-off part.
+  // Its supply current follows the same shape.
   const slewLaw = (gm, imax) => coded((v, cur, slope, k, s) => { const t = Math.tanh((gm * v) / imax); cur[k] = imax * t - gm * v; slope[s] = -gm * t * t; }, [6, gm, imax]);
+
+  const SUPPLY_KNEE = 2; // volts: an op amp's supply current is steady above a few of these, and fades to nothing below (as engine/circuit.py)
 
   // Break every part into the simplest pieces: resistors, capacitors, voltage sources, linear
   // controlled currents (G), and nonlinear parts (N). A nonlinear part's current depends on the
@@ -123,6 +126,8 @@
     const M = [], S = []; // coils sharing a core [coil, other coil, mutual henries]; sine sources (the wall socket)
     const junction = (p, m, outs, law, limit, id) => N.push({ ins: [[p, m]], outs, law: one(law), limits: [limit], id });
     let input = null;
+    // a point a battery holds steady by itself, whatever is drawn from it
+    const held = (point) => Object.values(doc.parts).some((p) => (p.kind === "battery" || p.kind === "source") && p.pins.includes(point) && p.pins.includes(GROUND));
     const diode = (id, anode, cathode, m) => {
       let j = anode;
       if (m.rs > 0) { j = id + ".junction"; R.push([anode, j, m.rs]); }
@@ -192,6 +197,11 @@
         rails.push(N.length - 2, N.length - 1);
         G.push([GROUND, pin.out, x, GROUND, 1 / m.ro]); // output copies x, through the output resistor
         R.push([pin.out, GROUND, m.ro]);
+        if (m.supply_a > 0 && !held(pin.power)) { // the current it runs on: supply_a × tanh(volts ÷ SUPPLY_KNEE). Straight off a battery it changes nothing, so it's left out.
+          const slope = m.supply_a / SUPPLY_KNEE;
+          G.push([pin.power, GROUND, pin.power, GROUND, slope]);
+          junction(pin.power, GROUND, [[pin.power, GROUND, 1]], slewLaw(slope, m.supply_a), limitTo(5), id + " supply");
+        }
       } else if (p.kind === "rectifier") { // same as engine/circuit.py: a vacuum diode from each plate to the cathode
         const swap = settings && settings[id + ".model"], t = (swap && doc.tubes?.rectifier?.[swap]) || p.model;
         for (const plate of ["plate1", "plate2"]) junction(p.pins[plate], p.pins.cathode, [[p.pins[plate], p.pins.cathode, 1]], vacuumLaw(t), limitTo(20), `${id} ${plate}`);
