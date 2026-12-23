@@ -64,6 +64,41 @@ steps:
       explain: >
         {dc("vcc")|volts} ÷ 2 − 1.3 V is {answer|volts}, and the simulated wave flattens at {check|volts}.
 
+    deeper:
+      - title: What the datasheet promises about the swing
+        text: >
+          "Within about 1.3 V of either rail" is a typical figure, not a promise. Nisshinbo's NJM4558 datasheet measures the
+          swing on a ±15 V supply, and it depends on how hard the output has to work.
+          Its graph for a 2k load shows the same 2 V shortfall all the way down to ±6 V:
+        table:
+          head: [Load, Typical, "Short of the rail", Guaranteed, "Short of the rail"]
+          rows:
+            - ["10k or more", "±14 V", "1 V", "±12 V", "3 V"]
+            - ["2k or more", "±13 V", "2 V", "±10 V", "5 V"]
+        checks:  # the model's limit sits between the sheet's two typical figures, 1 V and 2 V
+          - claim: (1 + 2) / 2
+            sim: U1.headroom
+            agree: 0.01
+        sources: [njm4558]
+      - title: Nine volts is close to the bottom
+        text: >
+          The same sheet gives the 4558's supply range as ±4 V to ±18 V. A pedal's op amp runs between 0 V and one supply, so
+          that's 8 V to 36 V in all. After the power section this one gets {dc("vcc")|volts}: only
+          {dc("vcc") - 8|volts} above the least the maker specifies. A battery that has sagged to 7 V puts it well below. It
+          will often still work there, but nothing on the datasheet says how well.
+
+          The biggest clean signal is the headroom divided by the boost:
+
+          = largest input = (supply ÷ 2 − 1.3 V) ÷ gain
+
+          On {GAIN|knob} that's {(dc("vcc")/2 - 1.3)/ratio(200)|volts} at 200 Hz. Below it, the output is just the input times the gain.
+        checks:  # just under the limit, the wave is still only input times gain
+          - set: { IN: 0.4 }
+            claim: input_volts * IN * ratio(200)
+            sim: top()
+            agree: 0.02
+        sources: [njm4558]
+
   - id: protect
     nav: Protection
     title: The diode that saves your pedal
@@ -89,6 +124,45 @@ steps:
       explain: >
         9 − 0.6 = {answer|volts}. The simulated op amp gets {check|volts}; the filter resistor after the diode takes a few
         millivolts more.
+
+    deeper:
+      - title: The drop depends on the current
+        text: >
+          The diode's drop isn't a fixed 0.6 V. It follows the diode law from the Tube Screamer lesson:
+
+          = V = n × VT × ln(I ÷ Is)
+
+          Here only the reference divider draws steady current, {((dc("d") - dc("vcc")) / RFP)|ma}, and the drop is {DP.n*VT*ln(((dc("d") - dc("vcc")) / RFP)/DP.is)|volts}. The
+          simulated op amp has a shortcut in it, though: it takes no supply current of its own. Nisshinbo's sheet gives a real
+          4558 3.5 mA (typical, 5.7 mA at most) on ±15 V, and its graph still shows about 3 mA at a supply this low. All of it
+          comes through this diode and the {RFP|ohms} after it.
+
+          With {0.003 + 8.41/(RV1 + RV2)|ma} flowing, the diode drops
+          {DP.n*VT*ln((0.003 + 8.41/(RV1 + RV2))/DP.is)|volts} and the resistor another
+          {RFP*(0.003 + 8.41/(RV1 + RV2))|volts}. That leaves the op amp about
+          {9 - DP.n*VT*ln((0.003 + 8.41/(RV1 + RV2))/DP.is) - RFP*(0.003 + 8.41/(RV1 + RV2))|volts}, not the 8.41 V
+          simulated here, and right by the 8 V where the datasheet's supply range begins.
+        checks:
+          - claim: DP.n*VT*ln(((dc("d") - dc("vcc")) / RFP)/DP.is)
+            sim: dc("a") - dc("d")
+            agree: 0.02
+          - set: { BAT: 9 }
+            claim: 8.41
+            sim: dc("vcc")
+            agree: 0.002
+          - set: { BAT: 9, RV1: 1k, RV2: 1k }  # a divider that draws about 4 mA, near the op amp's own current
+            claim: BAT - DP.n*VT*ln(0.004/DP.is) - RFP*0.004
+            sim: dc("vcc")
+            agree: 0.01
+        sources: [shockley, njm4558]
+      - title: The other way to do it
+        text: >
+          The RAT puts its protection diode across the supply instead, a 1N4002 after a 47 ohm resistor. The right way round, the
+          diode does nothing and costs nothing. The wrong way round, it conducts and holds the pedal's supply to
+          under a volt, and the resistor takes the rest: up to 9 V ÷ 47 ohms, {9/47|ma}, and {9^2/47|n} W of heat until
+          somebody pulls the plug. The series diode here simply blocks. onsemi rates the 1N914 for 100 V backwards, so a wrong
+          9 V or 18 V adapter doesn't trouble it.
+        sources: [electrosmash-rat, onsemi-1n914]
 
   - id: eighteen
     nav: 18 V
@@ -128,6 +202,32 @@ steps:
         (18 − 0.6) ÷ 2 = {answer|volts}, and the simulated output rests at {check|volts}. Take 1.3 V off for the op amp's limit
         and it can swing {(18 - 0.6) / 2 - 1.3|volts} each way, against {(9 - 0.6) / 2 - 1.3|volts} on 9 V.
 
+    deeper:
+      - title: 18 volts from a 9-volt adapter
+        text: >
+          Some pedals make their own higher supply with a charge pump: a chip with switches inside and two capacitors outside.
+          First it charges one capacitor from the 9 V supply. Then it lifts that capacitor's bottom end up to 9 V, so its top
+          stands at nearly 18 V, and tips the charge into the second capacitor. It does this thousands of times a second.
+
+          Two diodes steer the charge, and each takes its drop. The ICL7660's datasheet gives the result as
+
+          = Vout = 2 × V − 2 × V<sub>diode</sub>
+
+          From {9|n} V with 0.6 V diodes that's {2*9 - 2*0.6|volts}, before any load. The pump also acts as if it had a resistor
+          in its output, about 60 ohms in the sheet's example at 5 V and 10 mA. A 4558's 3.2 mA or so would lose
+          {60*0.0032|volts} in it.
+        sources: [renesas-icl7660, njm4558]
+      - title: The whine, and the pin that cures it
+        text: >
+          The ICL7660's oscillator runs at about 10 kHz on a 5 V supply, and it pumps once every two ticks: {10e3/2|hz}, well inside
+          what you can hear. Any ripple that leaks into the audio is a whistle. Microchip's TC1044S adds a boost pin that raises the
+          oscillator to 45 kHz, so the pump runs at {45e3/2|hz}, above hearing.
+
+          Check the ratings too. The ICL7660 is specified up to 10 V, and 10.5 V is its absolute maximum. The ICL7660A
+          and the TC1044S are specified to 12 V, with 13 V the maximum. Feed any of them 18 V and you're far past that. The 4558
+          itself is rated to ±18 V, 36 V in all, so on 18 V it's comfortable.
+        sources: [renesas-icl7660, microchip-tc1044s, njm4558]
+
   - id: filter
     nav: Hum filter
     title: Keeping hum out
@@ -166,6 +266,40 @@ steps:
         {answer|pct}. The simulation lets {check|pct} through. Leave out the diode and you'd say
         {1 / sqrt(1 + (2 * pi * 120 * RFP * CFP) ^ 2)|pct}, twice as much.
 
+    deeper:
+      - title: Where the 45 millivolts comes from
+        text: >
+          Take the diode law and ask how much the voltage changes for a small change in current. The answer is a resistance:
+
+          = r = n × VT ÷ I
+
+          For this diode n is {DP.n|n} and VT is {VT*1000|n} mV, so n × VT is {DP.n*VT*1000|n} mV. At {((dc("d") - dc("vcc")) / RFP)|ma} that makes
+          {DP.n*VT/((dc("d") - dc("vcc")) / RFP)|ohms}, against the filter resistor's {RFP|ohms}. The filter's corner is
+
+          = f = 1 ÷ (2π × (RFP + r) × CFP)
+
+          {1/(2*pi*(RFP+DP.n*VT/((dc("d") - dc("vcc")) / RFP))*CFP)|hz}.
+        checks:
+          - claim: 1/sqrt(1+(2*pi*120*(RFP+DP.n*VT/((dc("d") - dc("vcc")) / RFP))*CFP)^2)
+            sim: ratio(120, "vcc") / ratio(120, "a")
+            agree: 0.02
+        sources: [shockley]
+      - title: The diode helps less when the pedal works harder
+        text: >
+          That free resistance shrinks as the current grows. Add the 3 mA or so a real 4558 draws, and at
+          {0.003 + ((dc("d") - dc("vcc")) / RFP)|ma} the diode is only {DP.n*VT/(0.003 + ((dc("d") - dc("vcc")) / RFP))|ohms}. The filter's corner moves up to
+          {1/(2*pi*(RFP+DP.n*VT/(0.003 + ((dc("d") - dc("vcc")) / RFP)))*CFP)|hz}, and
+          {1/sqrt(1+(2*pi*120*(RFP+DP.n*VT/(0.003 + ((dc("d") - dc("vcc")) / RFP)))*CFP)^2)|pct} of the 120 Hz wobble gets through instead of {1/sqrt(1+(2*pi*120*(RFP+DP.n*VT/((dc("d") - dc("vcc")) / RFP))*CFP)^2)|pct}.
+
+          So the simulation flatters this filter. The resistor and capacitor do the dependable part of the work; the diode's
+          help comes and goes with the current.
+        checks:
+          - set: { RV1: 1k, RV2: 1k }  # about 4 mA again
+            claim: 1/sqrt(1+(2*pi*120*(RFP+DP.n*VT/0.004)*CFP)^2)
+            sim: ratio(120, "vcc") / ratio(120, "a")
+            agree: 0.02
+        sources: [shockley, njm4558]
+
   - id: reference
     nav: Reference
     title: A quiet place to stand
@@ -197,6 +331,48 @@ steps:
       explain: >
         Half of 1 ÷ (2π × 120 × {par(RV1, RV2)|ohms} × {CV|farads}) is {answer|pct}. The simulation gives {check|pct}.
 
+    deeper:
+      - title: Three pedals, three references
+        text: >
+          The capacitor sees the divider's two resistors side by side, so the corner is 1 ÷ (2π × R × CV), where R is half of one of them. Bigger
+          resistors save battery, and let a smaller capacitor do the same job:
+        table:
+          head: [Pedal, Divider, Capacitor, Corner, "Divider's draw from 9 V"]
+          rows:
+            - ["This one", "2 × {RV1|ohms}", "{CV|farads}", "{1/(2*pi*par(RV1, RV2)*CV)|hz}", "{9/(RV1 + RV2)*1e6|n} µA"]
+            - ["RAT", "2 × 100k", "1 µF", "{1/(2*pi*50e3*1e-6)|hz}", "{9/200e3*1e6|n} µA"]
+            - ["Tube Screamer", "2 × 10k", "47 µF", "{1/(2*pi*5e3*47e-6)|hz}", "{9/20e3*1e6|n} µA"]
+        checks:  # each pedal's reference values, fitted here
+          - set: { RV1: 100k, RV2: 100k, CV: 1u }
+            claim: 0.5 / (2*pi*120*50e3*1e-6)
+            sim: ratio(120, "vref") / ratio(120, "vcc")
+            agree: 0.08
+          - set: { RV1: 10k, RV2: 10k, CV: 47u }
+            claim: 0.5 / (2*pi*120*5e3*47e-6)
+            sim: ratio(120, "vref") / ratio(120, "vcc")
+            agree: 0.02
+        sources: [electrosmash-rat, ts808]
+      - title: Hum on the reference gets the full boost
+        text: >
+          The reference isn't only a resting place. The gain resistor stands on it too. With a guitar plugged in, the input capacitor
+          holds the op amp's plus input to the guitar, which is quiet, while the foot of {RG|ohms} moves with the reference. To the op amp
+          that's a signal, and it boosts it:
+
+          = hum out = hum on the reference × (Gain ÷ RG)
+
+          On {GAIN|knob} that's {below("GAIN")|ohms} ÷ {RG|ohms}, {below("GAIN")/RG|times}. The simulation says
+          {ratio(120) / ratio(120, "vref")|times}. So every bit of filtering on the reference counts that many times over, and a
+          high-gain pedal needs it most.
+
+          The op amp does better by itself. Hum on its own power pin is another matter: the NJM4558's datasheet gives a supply
+          rejection of 90 dB, typically. A path that quiet leaves the reference as the main way in. The simulated op amp doesn't
+          include the supply path at all.
+        checks:
+          - claim: below("GAIN") / RG
+            sim: ratio(120) / ratio(120, "vref")
+            agree: 0.02
+        sources: [njm4558]
+
   - id: design
     nav: Design
     title: Power a pedal properly
@@ -207,6 +383,15 @@ steps:
     now: >
       The op amp gets {dc("vcc")|volts}, so it can swing about {dc("vcc") / 2 - 1.3|volts} each way, and the boost is {gain(1000)|db}.
     try: Find the most gain that stays clean on 9 V. Then switch to 18 V and find it again.
+
+sources:
+  njm4558: Nisshinbo Micro Devices (formerly New Japan Radio, JRC), NJM4558 dual operational amplifier datasheet, Ver. 20260723, pages 1, 2 and 4
+  onsemi-1n914: "onsemi, 1N91x, 1N4x48, FDLL914, FDLL4x48 Small Signal Diode data sheet, Rev. 6 (September 2024), page 2"
+  shockley: W. Shockley, "The Theory of p-n Junctions in Semiconductors and p-n Junction Transistors", Bell System Technical Journal, 1949
+  renesas-icl7660: "Renesas (Intersil), ICL7660, ICL7660A CMOS Voltage Converters data sheet, FN3072 Rev. 7.00 (October 2010), pages 1, 3, 8 and Positive Voltage Doubling"
+  microchip-tc1044s: "Microchip, TC1044S Charge Pump DC-to-DC Voltage Converter data sheet, DS21348A (2001), page 2"
+  electrosmash-rat: "ElectroSmash, Pro Co Rat Analysis, schematic and text: an independent analysis, not the maker's own (electrosmash.com/proco-rat, from the Internet Archive's 2020 copy)"
+  ts808: S. Cerutti, "Tube Screamer TS-808" schematic, drawn from the Ibanez TS808 (generalguitargadgets.com/wp-content/uploads/ts-808.jpg)
 
 drawing:
   size: [800, 530]

@@ -48,6 +48,26 @@ steps:
           how the gain is shaped, how hard the clipping is and where the filter sits. You've met each block separately:
           gain in lesson 3, filters in lesson 4, clipping in lesson 8.
 
+    deeper:
+      - title: What the real pedal has that this one leaves out
+        text: >
+          This is the RAT's core, not the whole box. ElectroSmash's schematic adds a 1M resistor from the input jack to
+          ground, which stops the pedal popping when it's switched on. To your guitar it sits beside the {RIN|ohms} bias
+          resistor, so the real pedal loads your pickups with about {par(RIN, 1e6)|ohms}. Then come a 1k resistor and a 1 nF
+          capacitor in front of the op amp. Their corner is {1/(2*pi*1e3*1e-9)|hz}, so they're there for radio, not treble.
+
+          After the filter there's a 2N5458 JFET wired as a buffer, with a 1M resistor to ground at its input (the {RBUF|ohms}
+          drawn here), and then a 100k Volume knob.
+
+          The half-battery reference is two 100k resistors across the battery with a 1 µF capacitor on the middle. The
+          capacitor sees the two side by side, so the reference only moves below
+
+          = f = 1 ÷ (2π × 50k × 1 µF)
+
+          {1/(2*pi*50e3*1e-6)|hz}. Here it's drawn as a perfect {BIAS|volts} source, which is what that capacitor makes it at
+          any pitch you can hear.
+        sources: [electrosmash-rat]
+
   - id: gain
     nav: Gain
     title: A lot of gain, shaped
@@ -86,6 +106,46 @@ steps:
       explain: >
         1 + {below("DIST")|ohms} ÷ {par(RA, RB)|ohms} is {answer|times}. The simulated op amp boosts 5 kHz by {check|times}.
 
+    deeper:
+      - title: The gain at any pitch
+        text: >
+          Each branch under the op amp is a resistor in series with a capacitor, and the two branches sit side by side. The
+          capacitor's opposition, its reactance, is X = 1 ÷ (2π × f × C). It doesn't add to the resistor directly, because its
+          current runs a quarter-cycle ahead, so each branch splits into two parts: how much current it passes in step with
+          the voltage, and how much a quarter-cycle ahead.
+
+          = in step = R ÷ (R² + X²)
+
+          = ahead = X ÷ (R² + X²)
+
+          Add up the in-step parts of the two branches, add up the ahead parts, and combine them as √(in step² + ahead²). One
+          over that is Z. The gain follows from 1 + R<sub>dist</sub> ÷ Z, with the same care about what's in step. With the
+          Distortion knob on {DIST|knob}, adding {below("DIST")|ohms}, it works out like this:
+        table:
+          head: [Pitch, Z, Textbook gain, Simulated]
+          rows:
+            - ['82 Hz (low E)', '{1/sqrt((RA/(RA^2+(1/((2*pi*82)*CA))^2)+RB/(RB^2+(1/((2*pi*82)*CB))^2))^2+((1/((2*pi*82)*CA))/(RA^2+(1/((2*pi*82)*CA))^2)+(1/((2*pi*82)*CB))/(RB^2+(1/((2*pi*82)*CB))^2))^2)|ohms}', '{sqrt(((1/below("DIST")+(RA/(RA^2+(1/((2*pi*82)*CA))^2)+RB/(RB^2+(1/((2*pi*82)*CB))^2)))^2+((2*pi*82)*CF+((1/((2*pi*82)*CA))/(RA^2+(1/((2*pi*82)*CA))^2)+(1/((2*pi*82)*CB))/(RB^2+(1/((2*pi*82)*CB))^2)))^2)/((1/below("DIST"))^2+((2*pi*82)*CF)^2))|times}', '{ratio(82, "o")|times}']
+            - ['200 Hz', '{1/sqrt((RA/(RA^2+(1/((2*pi*200)*CA))^2)+RB/(RB^2+(1/((2*pi*200)*CB))^2))^2+((1/((2*pi*200)*CA))/(RA^2+(1/((2*pi*200)*CA))^2)+(1/((2*pi*200)*CB))/(RB^2+(1/((2*pi*200)*CB))^2))^2)|ohms}', '{sqrt(((1/below("DIST")+(RA/(RA^2+(1/((2*pi*200)*CA))^2)+RB/(RB^2+(1/((2*pi*200)*CB))^2)))^2+((2*pi*200)*CF+((1/((2*pi*200)*CA))/(RA^2+(1/((2*pi*200)*CA))^2)+(1/((2*pi*200)*CB))/(RB^2+(1/((2*pi*200)*CB))^2)))^2)/((1/below("DIST"))^2+((2*pi*200)*CF)^2))|times}', '{ratio(200, "o")|times}']
+            - ['500 Hz', '{1/sqrt((RA/(RA^2+(1/((2*pi*500)*CA))^2)+RB/(RB^2+(1/((2*pi*500)*CB))^2))^2+((1/((2*pi*500)*CA))/(RA^2+(1/((2*pi*500)*CA))^2)+(1/((2*pi*500)*CB))/(RB^2+(1/((2*pi*500)*CB))^2))^2)|ohms}', '{sqrt(((1/below("DIST")+(RA/(RA^2+(1/((2*pi*500)*CA))^2)+RB/(RB^2+(1/((2*pi*500)*CB))^2)))^2+((2*pi*500)*CF+((1/((2*pi*500)*CA))/(RA^2+(1/((2*pi*500)*CA))^2)+(1/((2*pi*500)*CB))/(RB^2+(1/((2*pi*500)*CB))^2)))^2)/((1/below("DIST"))^2+((2*pi*500)*CF)^2))|times}', '{ratio(500, "o")|times}']
+            - ['2 kHz', '{1/sqrt((RA/(RA^2+(1/((2*pi*2000)*CA))^2)+RB/(RB^2+(1/((2*pi*2000)*CB))^2))^2+((1/((2*pi*2000)*CA))/(RA^2+(1/((2*pi*2000)*CA))^2)+(1/((2*pi*2000)*CB))/(RB^2+(1/((2*pi*2000)*CB))^2))^2)|ohms}', '{sqrt(((1/below("DIST")+(RA/(RA^2+(1/((2*pi*2000)*CA))^2)+RB/(RB^2+(1/((2*pi*2000)*CB))^2)))^2+((2*pi*2000)*CF+((1/((2*pi*2000)*CA))/(RA^2+(1/((2*pi*2000)*CA))^2)+(1/((2*pi*2000)*CB))/(RB^2+(1/((2*pi*2000)*CB))^2)))^2)/((1/below("DIST"))^2+((2*pi*2000)*CF)^2))|times}', '{ratio(2000, "o")|times}']
+        checks:
+          - claim: sqrt(((1/below("DIST")+(RA/(RA^2+(1/((2*pi*82)*CA))^2)+RB/(RB^2+(1/((2*pi*82)*CB))^2)))^2+((2*pi*82)*CF+((1/((2*pi*82)*CA))/(RA^2+(1/((2*pi*82)*CA))^2)+(1/((2*pi*82)*CB))/(RB^2+(1/((2*pi*82)*CB))^2)))^2)/((1/below("DIST"))^2+((2*pi*82)*CF)^2))
+            sim: ratio(82, "o")
+            agree: 0.02
+          - claim: sqrt(((1/below("DIST")+(RA/(RA^2+(1/((2*pi*500)*CA))^2)+RB/(RB^2+(1/((2*pi*500)*CB))^2)))^2+((2*pi*500)*CF+((1/((2*pi*500)*CA))/(RA^2+(1/((2*pi*500)*CA))^2)+(1/((2*pi*500)*CB))/(RB^2+(1/((2*pi*500)*CB))^2)))^2)/((1/below("DIST"))^2+((2*pi*500)*CF)^2))
+            sim: ratio(500, "o")
+            agree: 0.05
+        sources: [electrosmash-rat, adi-ch1]
+      - title: The small capacitor across the knob
+        text: >
+          The {CF|farads} capacitor sits across the Distortion knob, so the more the knob adds, the lower its treble cut starts:
+
+          = f = 1 ÷ (2π × R<sub>dist</sub> × CF)
+
+          On {DIST|knob} that's {1/(2*pi*below("DIST")*CF)|hz}, far above hearing. On 10 it's {1/(2*pi*DIST.track*CF)|hz}. So this
+          capacitor isn't what dulls a RAT on 10. The op amp gets there first, as the next step shows.
+        sources: [electrosmash-rat]
+
   - id: speed
     nav: Too slow
     depth: engineer
@@ -120,6 +180,73 @@ steps:
       explain: >
         1 MHz ÷ 5 kHz = {answer|times}. The simulated op amp gives {check|times} at 5 kHz, far short of the
         {1 + below("DIST") / par(RA, RB)|times} the parts ask for.
+
+    deeper:
+      - title: Thirty picofarads set the speed
+        text: >
+          Most op amps have a small capacitor inside that slows them down on purpose, so that feedback can't turn them into
+          oscillators. The LM308 leaves it to you: its datasheet's standard circuit has a 30 pF capacitor between two of
+          its pins, and the RAT uses exactly that. The sheet adds that bandwidth and slew rate are both proportional to
+          1 ÷ C, so a smaller capacitor makes the chip faster in both ways, and less stable.
+
+          The sheet's curves show how slow 30 pF makes it. With no feedback the gain reads about 53 dB at 1 kHz, 33 dB at
+          10 kHz and 14 dB at 100 kHz, falling ten times for every ten times in pitch. Multiply gain by pitch at 1 kHz and
+          you get about {10^(53/20)*1000|hz}. Higher up the curve flattens a little, and the gain only reaches 1× at
+          about 1 MHz.
+
+          The {U1.bandwidth_hz/1e6|n} MHz used in this lesson is that last figure, with a straight line drawn back from it.
+          So in the guitar's range a typical LM308 has only about {10^(53/20)*1000/U1.bandwidth_hz|pct} of the gain the
+          simulation gives it. With the knob on 10, the formula in the next section
+          gives 5 kHz {sqrt(((1/DIST.track+(RA/(RA^2+(1/((2*pi*5000)*CA))^2)+RB/(RB^2+(1/((2*pi*5000)*CB))^2)))^2+((2*pi*5000)*CF+((1/((2*pi*5000)*CA))/(RA^2+(1/((2*pi*5000)*CA))^2)+(1/((2*pi*5000)*CB))/(RB^2+(1/((2*pi*5000)*CB))^2)))^2)/((1/DIST.track-(5000/U1.bandwidth_hz)*((2*pi*5000)*CF+((1/((2*pi*5000)*CA))/(RA^2+(1/((2*pi*5000)*CA))^2)+(1/((2*pi*5000)*CB))/(RB^2+(1/((2*pi*5000)*CB))^2))))^2+((2*pi*5000)*CF+(5000/U1.bandwidth_hz)*(1/DIST.track+(RA/(RA^2+(1/((2*pi*5000)*CA))^2)+RB/(RB^2+(1/((2*pi*5000)*CB))^2))))^2))|times} with the simulation's figure and {sqrt(((1/DIST.track+(RA/(RA^2+(1/((2*pi*5000)*CA))^2)+RB/(RB^2+(1/((2*pi*5000)*CB))^2)))^2+((2*pi*5000)*CF+((1/((2*pi*5000)*CA))/(RA^2+(1/((2*pi*5000)*CA))^2)+(1/((2*pi*5000)*CB))/(RB^2+(1/((2*pi*5000)*CB))^2)))^2)/((1/DIST.track-(5000/(10^(53/20)*1000))*((2*pi*5000)*CF+((1/((2*pi*5000)*CA))/(RA^2+(1/((2*pi*5000)*CA))^2)+(1/((2*pi*5000)*CB))/(RB^2+(1/((2*pi*5000)*CB))^2))))^2+((2*pi*5000)*CF+(5000/(10^(53/20)*1000))*(1/DIST.track+(RA/(RA^2+(1/((2*pi*5000)*CA))^2)+RB/(RB^2+(1/((2*pi*5000)*CB))^2))))^2))|times} with the
+          sheet's: a real RAT on 10 is darker still.
+        sources: [ti-lm308, electrosmash-rat]
+      - title: Why 1 kHz beats the budget
+        text: >
+          With {U1.bandwidth_hz/1e6|n} MHz to spend, the op amp should give 1 kHz no more than
+          {U1.bandwidth_hz/1000|times}. Turn the knob to 10 and the curve goes well past that. The budget is what the op amp
+          does alone. With feedback, if A is its own gain and β the share of its output sent back to the minus input, the stage
+          gives
+
+          = A ÷ (1 + A × β)
+
+          and both A and β have timing as well as size. The op amp's output runs a quarter-cycle late. The capacitors under it
+          push what it hears back out of step too, in a way that partly cancels the 1. The bottom of the fraction gets smaller than
+          A × β alone, and the gain goes past A. It's a resonance, like the pickup and cable in lesson 2, with no coil anywhere.
+
+          Working that out in full, with the knob on 10, gives {sqrt(((1/DIST.track+(RA/(RA^2+(1/((2*pi*1000)*CA))^2)+RB/(RB^2+(1/((2*pi*1000)*CB))^2)))^2+((2*pi*1000)*CF+((1/((2*pi*1000)*CA))/(RA^2+(1/((2*pi*1000)*CA))^2)+(1/((2*pi*1000)*CB))/(RB^2+(1/((2*pi*1000)*CB))^2)))^2)/((1/DIST.track-(1000/U1.bandwidth_hz)*((2*pi*1000)*CF+((1/((2*pi*1000)*CA))/(RA^2+(1/((2*pi*1000)*CA))^2)+(1/((2*pi*1000)*CB))/(RB^2+(1/((2*pi*1000)*CB))^2))))^2+((2*pi*1000)*CF+(1000/U1.bandwidth_hz)*(1/DIST.track+(RA/(RA^2+(1/((2*pi*1000)*CA))^2)+RB/(RB^2+(1/((2*pi*1000)*CB))^2))))^2))|times} at 1 kHz and {sqrt(((1/DIST.track+(RA/(RA^2+(1/((2*pi*5000)*CA))^2)+RB/(RB^2+(1/((2*pi*5000)*CB))^2)))^2+((2*pi*5000)*CF+((1/((2*pi*5000)*CA))/(RA^2+(1/((2*pi*5000)*CA))^2)+(1/((2*pi*5000)*CB))/(RB^2+(1/((2*pi*5000)*CB))^2)))^2)/((1/DIST.track-(5000/U1.bandwidth_hz)*((2*pi*5000)*CF+((1/((2*pi*5000)*CA))/(RA^2+(1/((2*pi*5000)*CA))^2)+(1/((2*pi*5000)*CB))/(RB^2+(1/((2*pi*5000)*CB))^2))))^2+((2*pi*5000)*CF+(5000/U1.bandwidth_hz)*(1/DIST.track+(RA/(RA^2+(1/((2*pi*5000)*CA))^2)+RB/(RB^2+(1/((2*pi*5000)*CB))^2))))^2))|times} at
+          5 kHz, where the op amp's budget is all that matters.
+        checks:
+          - set: { DIST: 1 }
+            claim: sqrt(((1/DIST.track+(RA/(RA^2+(1/((2*pi*1000)*CA))^2)+RB/(RB^2+(1/((2*pi*1000)*CB))^2)))^2+((2*pi*1000)*CF+((1/((2*pi*1000)*CA))/(RA^2+(1/((2*pi*1000)*CA))^2)+(1/((2*pi*1000)*CB))/(RB^2+(1/((2*pi*1000)*CB))^2)))^2)/((1/DIST.track-(1000/U1.bandwidth_hz)*((2*pi*1000)*CF+((1/((2*pi*1000)*CA))/(RA^2+(1/((2*pi*1000)*CA))^2)+(1/((2*pi*1000)*CB))/(RB^2+(1/((2*pi*1000)*CB))^2))))^2+((2*pi*1000)*CF+(1000/U1.bandwidth_hz)*(1/DIST.track+(RA/(RA^2+(1/((2*pi*1000)*CA))^2)+RB/(RB^2+(1/((2*pi*1000)*CB))^2))))^2))
+            sim: ratio(1000, "o")
+            agree: 0.02
+          - set: { DIST: 1 }
+            claim: sqrt(((1/DIST.track+(RA/(RA^2+(1/((2*pi*5000)*CA))^2)+RB/(RB^2+(1/((2*pi*5000)*CB))^2)))^2+((2*pi*5000)*CF+((1/((2*pi*5000)*CA))/(RA^2+(1/((2*pi*5000)*CA))^2)+(1/((2*pi*5000)*CB))/(RB^2+(1/((2*pi*5000)*CB))^2)))^2)/((1/DIST.track-(5000/U1.bandwidth_hz)*((2*pi*5000)*CF+((1/((2*pi*5000)*CA))/(RA^2+(1/((2*pi*5000)*CA))^2)+(1/((2*pi*5000)*CB))/(RB^2+(1/((2*pi*5000)*CB))^2))))^2+((2*pi*5000)*CF+(5000/U1.bandwidth_hz)*(1/DIST.track+(RA/(RA^2+(1/((2*pi*5000)*CA))^2)+RB/(RB^2+(1/((2*pi*5000)*CB))^2))))^2))
+            sim: ratio(5000, "o")
+            agree: 0.02
+        sources: [ti-lm308, adi-ch1]
+      - title: The slew rate, off the datasheet's own picture
+        text: >
+          The sheet has no slew rate in its table. It has a picture: a chip with 30 pF asked to jump 10 V. Going down takes about
+          35 µs, {10/35|n} V/µs. Going up is slower, about 9 V in 45 µs, {9/45|n} V/µs. The simulation uses
+          {U1.slew_v_per_us|n} V/µs both ways.
+
+          For a clean tone, the steepest part of a wave V volts high at pitch f climbs at 2π × f × V. So the highest pitch
+          the chip can swing right across a 9 V battery, {4.5 - U1.headroom|volts} each way, is
+
+          = f = slew rate ÷ (2π × V)
+
+          {U1.slew_v_per_us*1e6/(2*pi*(4.5 - U1.headroom))|hz}. The 4558 in a Tube Screamer, at 1 V/µs, would reach
+          {1e6/(2*pi*(4.5 - U1.headroom))|hz}.
+
+          The diodes hide some of this. They only let about 0.6 V through each way, so of the op amp's long
+          {2*(4.5 - U1.headroom)|n} V slope they pass the middle 1.2 V. That part takes {1.2/U1.slew_v_per_us|n} µs, against
+          {2*(4.5 - U1.headroom)/U1.slew_v_per_us|n} µs for the whole trip. Take the diodes out and you hear all of it.
+        checks:  # the model against the sheet's falling edge
+          - claim: 10 / 35
+            sim: U1.slew_v_per_us
+            agree: 0.06
+        sources: [ti-lm308, njm4558]
 
   - id: clip
     nav: Clipping
@@ -159,6 +286,63 @@ steps:
         4.5 − 1 = {answer|volts}. The simulated wave tops out at {check|volts}, about six times higher than with silicon diodes,
         which is why a RAT with its diodes removed is so much louder.
 
+    deeper:
+      - title: Where the flat top comes from
+        text: >
+          While the op amp is up against its limit, {4.5 - U1.headroom|volts} from the middle, the {RCLIP|ohms} resistor has
+          whatever the diode doesn't take. That sets the current, and the current sets the diode's voltage:
+
+          = I = (Vmax − V) ÷ R
+
+          = V = n × VT × ln(I ÷ Is)
+
+          Each depends on the other, so guess 0.6 V, work out I, and go round again. It settles almost at once, because the
+          logarithm barely moves. Twice round, for the diodes fitted now, gives {(4.5 - U1.headroom - D1.n*VT*ln((4.5 - U1.headroom - D1.n*VT*ln((4.5 - U1.headroom - 0.6)/RCLIP/D1.is))/RCLIP/D1.is))/RCLIP|ma} and
+          {D1.n*VT*ln((4.5 - U1.headroom - D1.n*VT*ln((4.5 - U1.headroom - 0.6)/RCLIP/D1.is))/RCLIP/D1.is)|volts}.
+
+          The current also shows what the resistor is for. The LM308's datasheet curves show its output giving up at about
+          5.5 mA at room temperature. The resistor keeps the diodes from asking for that much.
+        checks:
+          - claim: D1.n*VT*ln((4.5 - U1.headroom - D1.n*VT*ln((4.5 - U1.headroom - 0.6)/RCLIP/D1.is))/RCLIP/D1.is)
+            sim: top()
+            agree: 0.02
+            set: { D1.model: 1N914, D2.model: 1N914 }
+          - claim: D1.n*VT*ln((4.5 - U1.headroom - D1.n*VT*ln((4.5 - U1.headroom - 0.6)/RCLIP/D1.is))/RCLIP/D1.is)
+            sim: top()
+            agree: 0.03
+            set: { D1.model: red-led, D2.model: red-led }
+          - claim: D1.n*VT*ln((4.5 - U1.headroom - D1.n*VT*ln((4.5 - U1.headroom - 0.6)/RCLIP/D1.is))/RCLIP/D1.is)
+            sim: top()
+            agree: 0.02
+            set: { D1.model: germanium, D2.model: germanium }
+        sources: [shockley, ti-lm308]
+      - title: Why "0.6 volts" is only roughly true
+        text: >
+          Nothing in a diode switches on at 0.6 V. The voltage creeps up with the logarithm of the current, and onsemi's
+          1N914 datasheet draws it as a straight line on a logarithmic scale. From 10 µA to 10 mA is a thousand times the
+          current, for less than twice the voltage. The model the simulator uses sits a little under the sheet's typical part.
+
+          That slow creep is why "hard" clipping still has rounded shoulders, and why a quiet note is clipped lower than a
+          loud one: as it fades, less current flows and the ceiling comes down with it.
+        table:
+          head: [Current, "1N914 datasheet", "Simulator's 1N914"]
+          rows:
+            - ["10 µA", "0.39 V", "{1.752*VT*ln(1e-5/2.52e-9)|volts}"]
+            - ["0.1 mA", "0.50 V", "{1.752*VT*ln(1e-4/2.52e-9)|volts}"]
+            - ["1 mA", "0.62 V", "{1.752*VT*ln(1e-3/2.52e-9)|volts}"]
+            - ["10 mA", "0.74 V", "{1.752*VT*ln(1e-2/2.52e-9) + 1e-2*0.568|volts}"]
+        checks:  # the model against readings from the sheet's figures 3 and 4
+          - claim: 0.39
+            sim: D1.n*VT*ln(1e-5/D1.is)
+            agree: 0.07
+          - claim: 0.62
+            sim: D1.n*VT*ln(1e-3/D1.is)
+            agree: 0.07
+          - claim: 0.74
+            sim: D1.n*VT*ln(1e-2/D1.is) + 1e-2*D1.rs
+            agree: 0.07
+        sources: [onsemi-1n914, shockley]
+
   - id: filter
     nav: Filter
     title: A tone knob that works backwards
@@ -190,6 +374,30 @@ steps:
         {check|hz}. Leave out the buffer and you'd say {1 / (2 * pi * (RF + below("FILTER")) * CFILT)|hz}: even a million
         ohms matters when the filter's own resistance is tens of thousands.
 
+    deeper:
+      - title: How far the knob reaches
+        text: >
+          At one end the filter's resistance is just {RF|ohms}, and the corner is {1/(2*pi*par(RF, RBUF)*CFILT)|hz}, above
+          anything you can hear. At the other it's {RF + FILTER.track|ohms}, and the corner drops to
+          {1/(2*pi*par(RF + FILTER.track, RBUF)*CFILT)|hz}, the pitch of the high E string at the 8th fret. That's a range
+          of {par(RF + FILTER.track, RBUF)/par(RF, RBUF)|n} to 1 from one knob.
+
+          Past the corner, a first-order filter passes
+
+          = 1 ÷ √(1 + (f ÷ corner)²)
+
+          On {FILTER|knob}, with the corner at {1/(2*pi*par(RF + below("FILTER"), RBUF)*CFILT)|hz}, a 1 kHz harmonic keeps
+          {RBUF/(RBUF+RF+below("FILTER"))/sqrt(1+(2*pi*1000*par(RF+below("FILTER"),RBUF)*CFILT)^2)|pct} of its strength, one at 3 kHz {RBUF/(RBUF+RF+below("FILTER"))/sqrt(1+(2*pi*3000*par(RF+below("FILTER"),RBUF)*CFILT)^2)|pct} and one at 9 kHz only {RBUF/(RBUF+RF+below("FILTER"))/sqrt(1+(2*pi*9000*par(RF+below("FILTER"),RBUF)*CFILT)^2)|pct}.
+        checks:
+          - claim: RBUF/(RBUF+RF+below("FILTER"))/sqrt(1+(2*pi*3000*par(RF+below("FILTER"),RBUF)*CFILT)^2)
+            sim: ratio(3000, "f") / ratio(3000, "k")
+            agree: 0.02
+          - set: { FILTER: 1 }
+            claim: 1/(2*pi*par(RF + FILTER.track, RBUF)*CFILT)
+            sim: corner("k")
+            agree: 0.05
+        sources: [electrosmash-rat, adi-ch1]
+
   - id: design
     nav: Design
     title: Dial in your RAT
@@ -200,6 +408,14 @@ steps:
       Light overdrive, thick distortion or near-fuzz: it's all in where you set these.
     now: The upper mids are boosted {gain(2000, "o")|db} and the filter starts cutting at {corner("k")|hz}.
     try: Find a light crunch with the Distortion low and the Filter low. Then go full fuzz with both up and no diodes.
+
+sources:
+  ti-lm308: "Texas Instruments, LM108/LM208/LM308 Operational Amplifiers data sheet, SNOSBS5B (April 2013), figures 1, 23, 28 and 30. The part is obsolete and the sheet is off TI's site; read from the Internet Archive's copy"
+  electrosmash-rat: "ElectroSmash, Pro Co Rat Analysis, schematic and text: an independent analysis, not the maker's own (electrosmash.com/proco-rat, from the Internet Archive's 2020 copy)"
+  onsemi-1n914: "onsemi, 1N91x, 1N4x48, FDLL914, FDLL4x48 Small Signal Diode data sheet, Rev. 6 (September 2024), figures 3 and 4"
+  njm4558: Nisshinbo Micro Devices (formerly New Japan Radio, JRC), NJM4558 dual operational amplifier datasheet, Ver. 20260723
+  shockley: W. Shockley, "The Theory of p-n Junctions in Semiconductors and p-n Junction Transistors", Bell System Technical Journal, 1949
+  adi-ch1: "Analog Devices Wiki, Electronics I text, Chapter 1, section 1.5: Review of Thévenin's theorem, impedances at one frequency (wiki.analog.com)"
 
 drawing:
   size: [1000, 520]
