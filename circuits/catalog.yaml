@@ -361,3 +361,9 @@ transformer:
   290DX:
     model: 290DX
     description: "Power transformer: 650 V centre tapped at 230 mA, 50 V bias, 6.3 V and 5 V (Fender 5F6-A Bassman)"
+  1750M:
+    model: 1750M
+    description: Output transformer, 4.2k centre tapped to 2, 4 or 8 ohms, 50/60 W (a pair of 6L6s)
+  194B:
+    model: 194B
+    description: Filter choke, 4 H at 90 mA

@@ -480,4 +480,25 @@ transformer:
     coupling: 1                   # one winding: nothing to couple
     windings:
       choke: { turns: 1, ohms: 150 }
-
+  1750M:
+    about: >
+      Hammond's output transformer for a pair of 6L6s: 4200 ohms plate to plate, centre tapped, to 2, 4 or 8 ohms,
+      50/60 W. This is the 2 ohm tap, black to white. From Hammond's sheet: 68 ohms across the whole primary, 0.235 ohms
+      secondary, 5.60 H primary inductance and 8.03 mH leakage (1 kHz, 1 V). As with the 1750H, the turns follow the
+      4200 to 2 rating (45.83 to 1). The sheet's open-circuit secondary inductances would imply a much lower ratio, but
+      its secondary rows disagree with themselves (8.53 mH is about 54 ohms at 1 kHz, not the 88.34 listed), as on the
+      1750H's sheet (issue #53).
+    henries: 5.6
+    coupling: 0.999283            # sqrt(1 - 8.03 mH / 5.60 H)
+    windings:
+      plate1: { turns: 0.5, ohms: 34 }
+      plate2: { turns: 0.5, ohms: 34 }
+      speaker: { turns: 0.0218218, ohms: 0.235 }   # 1 / 45.83
+  194B:
+    about: >
+      Hammond's 4 H, 90 mA filter choke, one winding: 108 ohms, from Hammond's drawing. The tweed Bassman's own choke
+      (14684) has no published figures; Fender marks a 2 volt drop across it.
+    henries: 4
+    coupling: 1                   # one winding: nothing to couple
+    windings:
+      choke: { turns: 1, ohms: 108 }
