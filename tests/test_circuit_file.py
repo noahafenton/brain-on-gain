@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 from scipy.signal import resample_poly
 
-from engine import circuit
+from engine import circuit, lesson
 from engine.render import OVER, RATE, dry, render
 from engine.sim import CIRCUITS, ROOT, WORK, run_text
 
@@ -261,6 +261,14 @@ def test_transistor_rests_where_ngspice_says():
                                     input=json.dumps(circuit.for_browser(BOOST)), text=True, capture_output=True, check=True, cwd=ROOT).stdout)
     for n in "bce":
         assert got[n] == pytest.approx(want[n], abs=2e-3), n
+
+
+def test_the_boost_control_leaves_the_collector_room():
+    """The emitter resistor sets the bias as well as the gain: too small, and the transistor sits fully on (#60)."""
+    lowest = circuit.number(lesson.load("clean-boost")[0]["controls"]["RE"]["min"])
+    rest = json.loads(subprocess.run(["node", "-e", "const C=require('./site/circuit.js');let t='';process.stdin.on('data',d=>t+=d).on('end',()=>{const j=JSON.parse(t);process.stdout.write(JSON.stringify(C.operating(j.doc,j.settings)))})"],
+                                     input=json.dumps({"doc": circuit.for_browser(BOOST), "settings": {"RE": lowest}}), text=True, capture_output=True, check=True, cwd=ROOT).stdout)
+    assert rest["c"] - rest["e"] > 2, rest
 
 
 @pytest.mark.parametrize("settings", [{}, {"RE": 100, "RC": 22e3}, {"R1": 220e3}])
