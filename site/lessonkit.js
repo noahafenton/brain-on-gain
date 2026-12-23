@@ -269,6 +269,27 @@
     };
     return { vars, funcs };
   }
+  /* On the bench (editor.js: a meter task that's done, or a fault that's fixed) a formula can also use the meter:
+       ohms("b", "gnd"), diode("b", "e")   what it reads with the power off, red lead first (meter.js)
+       loaded("b", 10e6)                   DC volts at a point with that many ohms from it to ground: a real meter's own
+     and on a repair bench, broken. in front of any name reads the circuit with the fault still in it:
+       broken.dc("c"), broken.ohms("d", "n1"), broken.RE                                                    */
+  function bench(doc, settings, fault, compare) {
+    const M = root.Meter || require("./meter.js"), F = root.Faults || require("./faults.js");
+    const one = (d) => {
+      const e = env(d, settings, compare);
+      e.funcs.ohms = (a, b) => M.ohms(d, settings, a, b);
+      e.funcs.diode = (a, b) => M.diode(d, settings, a, b);
+      e.funcs.loaded = (n, ohms) => C.operating({ ...d, parts: { ...d.parts, "meter.load": { kind: "resistor", value: ohms, pins: [n, "gnd"] } } }, settings)[n];
+      return e;
+    };
+    const e = one(doc);
+    if (fault) {
+      const bad = one({ ...doc, parts: F.apply(doc.parts, fault) });
+      for (const kind of ["vars", "funcs"]) for (const [k, v] of Object.entries(bad[kind])) e[kind]["broken." + k] = v;
+    }
+    return e;
+  }
   const calc = (text, e) => evaluate(parse(String(text)), e);
 
   // ---- how numbers read on the page ----
@@ -307,6 +328,6 @@
     return v;
   }
 
-  const api = { parse, evaluate, env, calc, fill, FORMAT, readAnswer, SWEEP, spectrum, TONE_RATE, trace, SCOPE_RATE, OPEN };
+  const api = { parse, evaluate, env, bench, calc, fill, FORMAT, readAnswer, SWEEP, spectrum, TONE_RATE, trace, SCOPE_RATE, OPEN };
   if (typeof module !== "undefined") module.exports = api; else root.LessonKit = api;
 })(typeof self !== "undefined" ? self : this);

@@ -7,7 +7,7 @@
        drawing: { size, wires, grounds, labels, dots, text, boxes, parts: { R1: { from, to } } } }
    The drawing is the same format the lessons use, so any course circuit opens here unchanged. */
 {
-const $ = (id) => document.getElementById(id), F = self.Faults, M = self.Meter, C = self.Circuit, S = self.Sound, D = self.Draw, P = self.Parts, X = self.Schematic, A = self.Account;
+const $ = (id) => document.getElementById(id), F = self.Faults, M = self.Meter, C = self.Circuit, S = self.Sound, D = self.Draw, P = self.Parts, K = self.LessonKit, X = self.Schematic, A = self.Account;
 const GRID = 10, DRAFT = "brainongain.editor", Y = "#ffe14d", RED = "#ff7a6e", L = "#fff", SOFT = "#ffd9d6";
 const FREQS = Array.from({ length: 120 }, (_, i) => 30 * Math.pow(16000 / 30, i / 119));
 const esc = D.esc;
@@ -234,6 +234,15 @@ function taskMet(t) {
   const [a, b] = leads.map((p) => model.nodeAt(p)), [x, y] = t.across.map(pinNode);
   return (a === x && b === y) || (t.mode !== "diode" && a === y && b === x); // the diode test cares which way round
 }
+// "Dig deeper" (deeper.js), once a task is done or a fault fixed: never before, since a section can name the fault.
+const deepOnes = () => (bench?.done || bench?.fixed ? (bench.data.tasks || bench.data.faults)[bench.index].deeper || [] : []);
+function deepFill() { // its formulas read the course's own copy of the circuit, with the knobs where they are now
+  const knobs = {};
+  for (const [pid, p] of Object.entries(design.parts)) if (p.kind === "pot") knobs[pid] = p.position;
+  const e = K.bench(bench.circuit, knobs, bench.data.faults?.[bench.index]);
+  return (text) => { try { return K.fill(text, e); } catch { return text; } };
+}
+const deeper = () => (deepOnes().length ? self.Deeper.html(deepOnes(), bench.data.sources, bench.index, deepFill()) : "");
 const doneBefore = (id) => new Set(Object.keys(self.Progress.read().lessons[id]?.answered || {}));
 function practicePanel(el) {
   const d = bench.data, t = d.tasks[bench.index], n = d.tasks.length, did = doneBefore("practice:" + bench.name).size;
@@ -241,7 +250,7 @@ function practicePanel(el) {
   if (bench.index === 0 && !bench.done) h += `<p>${esc(d.intro)}</p>`;
   h += `<p class="ticket">${esc(t.ask)}</p>`;
   if (bench.done) {
-    h += `<div class="verdict good" role="status"><p><b>✓ You read ${esc(bench.reading)}.</b></p><p>${esc(t.explain)}</p></div>`;
+    h += `<div class="verdict good" role="status"><p><b>✓ You read ${esc(bench.reading)}.</b></p><p>${esc(t.explain)}</p></div>` + deeper();
     h += bench.index + 1 < n ? `<p><button class="go" data-nexttask="1">Next measurement</button></p>`
       : `<p><b>All ${n} measured.</b> That's every setting on the meter, and when to use each. Next, put it to work: <a href="editor.html?repair=${encodeURIComponent(bench.name)}">fix a broken one</a>, or go <a href="course.html">back to the course map</a>.</p>`;
   } else h += `<p class="small">Setting: <b>${MODES[t.mode].name}</b>${MODES[t.mode].on ? ", power on" : ", power off"}.</p>`;
@@ -309,7 +318,7 @@ function benchPanel() {
   let h = `<h2>Repair bench <span class="kind">${esc(noun)} ${bench.index + 1} of ${n}${fixed ? ` · ${fixed} fixed` : ""}</span></h2>
     <p class="ticket"><b>The customer says:</b> “${esc(f.complaint)}”</p>`;
   if (bench.fixed) {
-    h += `<div class="verdict good" role="status"><p><b>Fixed.</b> ${bench.tries ? `It took ${bench.tries + 1} replacements.` : "First time, no parts wasted."}</p><p>${esc(f.explain)}</p></div>`;
+    h += `<div class="verdict good" role="status"><p><b>Fixed.</b> ${bench.tries ? `It took ${bench.tries + 1} replacements.` : "First time, no parts wasted."}</p><p>${esc(f.explain)}</p></div>` + deeper();
     h += bench.index + 1 < n ? `<p><button class="go" data-next="1">Next ${esc(d.noun)}</button></p>` : `<p><b>All ${n} fixed.</b> That's the core of every repair: check the power, check the bias against a working one, then follow the signal. <a href="course.html">Back to the course map</a></p>`;
   } else {
     if (bench.index === 0) h += `<p>${esc(d.intro)}</p>`;
@@ -348,7 +357,7 @@ async function openRepair(name) {
   } catch { return status("The repair bench couldn't load. Check your connection and reload the page."); }
   await self.Progress.sync().catch(() => false); // signed in: pick up what you fixed on another device
   const before = fixedBefore(name), next = data.faults.findIndex((_, i) => !before.has(String(i)));
-  bench = { kind: "repair", name, data, index: next < 0 ? 0 : next, tries: 0, fixed: false, hint: false, verdict: null };
+  bench = { kind: "repair", name, data, circuit: lesson.circuit, index: next < 0 ? 0 : next, tries: 0, fixed: false, hint: false, verdict: null };
   document.body.classList.add("repairing");
   courseLine(course.find((l) => l.repair === name), data.title);
   const welcome = !before.size ? "" : next < 0 ? `You've fixed all ${data.faults.length} before. Here they are again.` : `Welcome back: you've fixed ${before.size} of ${data.faults.length}. Picking up at ${data.noun} ${next + 1}.`;
@@ -363,7 +372,7 @@ async function openPractice(name) {
   } catch { return status("The practice couldn't load. Check your connection and reload the page."); }
   await self.Progress.sync().catch(() => false);
   const id = "practice:" + name, before = doneBefore(id), next = data.tasks.findIndex((_, i) => !before.has(String(i)));
-  bench = { kind: "practice", name, data, index: next < 0 ? 0 : next, done: false, reading: null };
+  bench = { kind: "practice", name, data, circuit: lesson.circuit, index: next < 0 ? 0 : next, done: false, reading: null };
   document.body.classList.add("repairing");
   courseLine(course.find((l) => l.practice === name), data.title);
   document.title = `${data.title} · Your Brain on Gain`;
@@ -985,6 +994,7 @@ document.addEventListener("input", (e) => {
   p.position = e.target.value / 1000;
   $("ko-" + pid).textContent = at; e.target.setAttribute("aria-valuetext", `${at} of 10`);
   analyse(); draw(); curve(); readout(); sound();
+  if (deepOnes().length) self.Deeper.update($("repair"), deepOnes(), deepFill());
 });
 document.addEventListener("keydown", (e) => {
   if (e.target.closest("input,select,textarea,dialog")) return;
