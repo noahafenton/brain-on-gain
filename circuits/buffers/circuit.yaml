@@ -45,7 +45,7 @@ parts:
     value: 300p
     pins: [hot, gnd]
     name: Guitar cable
-    why: A 10-foot cable from the guitar to the first pedal, about 30 pF per foot.
+    why: About 8 feet of cable from the guitar to the first pedal, at about 40 pF per foot.
 
   RBY:
     kind: resistor

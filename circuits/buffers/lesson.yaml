@@ -12,7 +12,7 @@ input_volts: 0.3
 
 controls:
   LOAD: { label: Next input, min: 5k, max: 2M, log: true, show: ohms, low: Heavier load, high: Lighter load }
-  CABLE2: { label: Cable after, min: 90p, max: 3n, log: true, show: ft, scale: 33333333333, low: Short, high: Long }
+  CABLE2: { label: Cable after, min: 90p, max: 3n, log: true, show: ft, scale: 25000000000, low: Short, high: Long }
   BUFFER:
     label: Switching
     choices:
@@ -130,7 +130,7 @@ steps:
     lead: >
       True bypass means a switched pedal is just wire. But every pedal's wiring, every patch cable and the long run to
       the amp all add capacitance, and with true bypass the pickup drives all of it.
-    now: The sparkle peak sits at {peak()|hz}, with {CABLE1 * 33333333333|ft} of guitar cable plus {CABLE2 * 33333333333|ft} after it.
+    now: The sparkle peak sits at {peak()|hz}, with {CABLE1 * 25000000000|ft} of guitar cable plus {CABLE2 * 25000000000|ft} after it.
     try: Lengthen the cable after and hear the peak slide down into a dull honk.
     engineer:
       - title: It's lesson 2 again
@@ -157,7 +157,7 @@ steps:
     lead: >
       A <b>buffer</b> has a very high input impedance and a very low output impedance. The pickup only has to drive
       the buffer, and the buffer drives everything after it with ease.
-    now: The sparkle peak is back up at {peak()|hz}, even with {CABLE2 * 33333333333|ft} of cable after the buffer.
+    now: The sparkle peak is back up at {peak()|hz}, even with {CABLE2 * 25000000000|ft} of cable after the buffer.
     try: Switch between buffered and true bypass with the long cable still in place.
     engineer:
       - title: The emitter follower
@@ -165,7 +165,8 @@ steps:
           The emitter follows the base, about 0.6 V below it, so the gain is just under one. But the transistor
           multiplies current by its gain, about {Q1.bf|n}, so a load on the emitter looks about {Q1.bf|n} times bigger
           from the base. Its input impedance is set mostly by the bias resistors, R1 in parallel with R2, or
-          {par(R1, R2)|ohms}. Its output impedance is tiny: a few ohms from the transistor itself.
+          {par(R1, R2)|ohms}. Its output impedance is tiny beside that: {par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (Q1.bf + 1))|ohms}, most of
+          it the transistor's own.
       - title: Why put one first
         text: >
           Many players put one buffer at the start of a board, or use a pedal that has one, and leave the rest true
@@ -211,7 +212,7 @@ steps:
           The cable after the buffer is a capacitor across R<sub>out</sub>, a treble cut at
           f = 1 ÷ (2π × R<sub>out</sub> × C). With this step's {CABLE2|farads}, that's {1 / (2 * pi * par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (Q1.bf + 1)) * CABLE2)|hz}, far above
           hearing. Bringing it down to 20 kHz would take {1 / (2 * pi * 20000 * par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (Q1.bf + 1)))|farads}, about
-          {1 / (2 * pi * 20000 * par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (Q1.bf + 1))) * 33333333333|ft} of cable at this lesson's rate. On true bypass, the same cable
+          {1 / (2 * pi * 20000 * par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (Q1.bf + 1))) * 25000000000|ft} of cable at this lesson's rate. On true bypass, the same cable
           hangs on the pickup itself.
 
           The 2N5088's data sheet guarantees a small-signal current gain, h<sub>fe</sub>, of 350 to 1400 at 1 mA and
