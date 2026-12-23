@@ -266,9 +266,9 @@ steps:
         sources: [adi-ch8, adi-ch9]
     predict:
       ask: >
-        The emitter current is {dc("e") / RE|ma}, so the transistor adds about {0.025865 / (dc("e") / RE)|ohms}
+        The emitter current is {dc("e") / RE|ma}, so the transistor adds about {VT / (dc("e") / RE)|ohms}
         of its own. With R<sub>C</sub> = {RC|ohms} and R<sub>E</sub> = {RE|ohms}, what's the gain?
-      answer: RC / (RE + 0.025865 / (dc("e") / RE))
+      answer: RC / (RE + VT / (dc("e") / RE))
       unit: times
       check: ratio(1000, "c")
       agree: 0.15
@@ -293,14 +293,14 @@ steps:
       - title: What the capacitor sees
         text: >
           Looking in from the capacitor, R1, R2 and the transistor's base all lead to ground side by side. The
-          base looks like about {Q1.bf|n} × (R<sub>E</sub> + the transistor's own resistance), because the base
+          base looks like {Q1.bf + 1|n} × (R<sub>E</sub> + the transistor's own resistance), because the base
           current is that many times smaller than the emitter current.
     predict:
       ask: >
-        R1 ({R1|ohms}), R2 ({R2|ohms}) and the base (about {Q1.bf * (RE + 0.025865 / (dc("e") / RE))|ohms}) side by
-        side make {par(R1, R2, Q1.bf * (RE + 0.025865 / (dc("e") / RE)))|ohms}. With the {CIN|farads} input
+        R1 ({R1|ohms}), R2 ({R2|ohms}) and the base (about {(Q1.bf + 1) * (RE + VT / (dc("e") / RE))|ohms}) side by
+        side make {par(R1, R2, (Q1.bf + 1) * (RE + VT / (dc("e") / RE)))|ohms}. With the {CIN|farads} input
         capacitor, where does the bass start to drop? Use f = 1 ÷ (2π × R × C).
-      answer: 1 / (2 * pi * par(R1, R2, Q1.bf * (RE + 0.025865 / (dc("e") / RE))) * CIN)
+      answer: 1 / (2 * pi * par(R1, R2, (Q1.bf + 1) * (RE + VT / (dc("e") / RE))) * CIN)
       unit: hz
       check: bass()
       agree: 0.2
