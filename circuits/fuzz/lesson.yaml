@@ -230,8 +230,8 @@ steps:
         text: >
           Most vintage fuzzes used germanium PNP transistors, with the battery connected the other way round
           (positive ground). It's the same circuit with every voltage flipped. This lesson uses NPN transistors so
-          the voltages read the usual way. The germanium model here also leaves out leakage current, the main
-          reason real germanium transistors vary so much from one to the next.
+          the voltages read the usual way. The germanium model here also has only a trace of leakage current.
+          Real germanium has far more, and it's the main reason those transistors vary so much from one to the next.
     deeper:
       - title: Leakage, and why a warm fuzz changes
         text: >
@@ -306,9 +306,11 @@ steps:
     after:
       - title: A fuzz is a heavy load
         text: >
-          This fuzz's input looks like only a few thousand ohms, far less than an amp's million. On 10, the pickup
-          connects straight to it. Turn the knob down, and the top part of its track, tens of thousands of ohms, sits
-          in between. Only a small slice gets through: not enough to clip much.
+          This fuzz's input looks like ten thousand ohms at most, and only a few hundred with the fuzz knob right
+          down. An amp's is a million. With the guitar on 10, the pickup connects straight to it. Turn the guitar down,
+          and the top part of its knob's track, tens of thousands of ohms or more, sits in between, so only a small slice
+          gets through. With the fuzz knob halfway, that's too little to clip much. With it on 10, loud notes still clip,
+          but they come clean much sooner as they fade.
       - title: Why it gets brighter
         text: >
           On 10, the fuzz's low input also drags down the pickup's treble. Turn down, and the knob's resistance
@@ -317,7 +319,7 @@ steps:
       - title: A divider again
         text: >
           The guitar's volume knob and the fuzz's input form a divider, just like the volume knob and the amp in
-          lesson 1. The difference is the bottom of the divider: a million ohms there, a few thousand here. This is
+          lesson 1. The difference is the bottom of the divider: a million ohms there, ten thousand at most here. This is
           why some players put a fuzz first in their chain, and it's the subject of the impedance and buffers lesson.
     deeper:
       - title: What your guitar is plugged into

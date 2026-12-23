@@ -79,8 +79,8 @@ transistor:
     short: germanium
     about: >
       A germanium NPN. It turns on at a much lower voltage than silicon, around 0.2 V, with a softer
-      knee. Most vintage fuzzes used germanium PNPs; this simplified model leaves out the leakage
-      current that makes real germanium so variable.
+      knee. Most vintage fuzzes used germanium PNPs; this simplified model has only a trace
+      (about 0.26 µA) of the leakage current that makes real germanium so variable.
     type: npn
     is: 1.0e-6
     nf: 1.2
