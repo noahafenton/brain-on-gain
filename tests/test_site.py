@@ -259,6 +259,12 @@ def test_engineer_questions_are_checked_by_the_simulator(page, site):
     assert "Right." in reply and "610 Hz" in reply  # the textbook answer, and what the simulated guitar does
 
 
+def test_the_answer_box_suggests_an_answer_in_volts(page, site):
+    page.goto(site + "learn.html?lesson=power", wait_until="domcontentloaded")
+    page.wait_for_selector("#guess")
+    assert page.get_attribute("#guess", "placeholder") == "e.g. 1.5 V"
+
+
 def test_player_depth_hides_the_maths_and_offers_it(page, site):
     page.goto(site + "learn.html?lesson=guitar-knobs", wait_until="domcontentloaded")
     page.click("#depth-player")

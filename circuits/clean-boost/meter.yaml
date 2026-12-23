@@ -246,9 +246,10 @@ tasks:
     reads: OL
     ask: Now swap the leads, so the red is on the emitter and the black on the base.
     explain: >
-      OL: a junction conducts one way only, so backwards the meter can't push any current through.
-      One way a reading, the other way OL: that's what a good diode or junction looks like. Both
-      ways a reading means it's leaky or shorted; both ways OL means it's open.
+      OL: a junction conducts one way only, and backwards this one blocks. A trickle still gets round
+      it through RE and R2, but pushing it that way takes more volts than the meter can show. One way
+      a reading, the other way OL: that's what a good diode or junction looks like. Both ways a
+      reading means it's leaky or shorted; both ways OL means it's open.
     deeper:
       - title: OL doesn't mean nothing is flowing
         text: >

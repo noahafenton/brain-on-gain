@@ -479,6 +479,31 @@ def test_a_battery_straight_to_the_op_amp_isnt_moved_by_its_supply_current():
         assert json.loads(done.stdout) == (1 if name == "power" else 0), name
 
 
+@pytest.mark.parametrize("model,halves,chips", [("4558", 1, 1), ("4558", 2, 1), ("4558", 3, 2), ("LM308", 2, 2)])
+def test_op_amps_in_one_chip_draw_its_supply_current_once(model, halves, chips):
+    """Two halves of a 4558 are one chip, on 3 mA. A lone half still runs the whole chip, and an LM308 is one to a chip."""
+    supply_a = float(circuit.models()["opamp"][model]["supply_a"])
+    doc = {"title": "op amps behind a supply resistor", "output": "o1", "parts": {
+        "BAT": {"kind": "battery", "value": 9, "pins": ["vb", "gnd"]},
+        "IN": {"kind": "input", "pins": ["in", "gnd"]}, "CIN": {"kind": "capacitor", "value": 1e-7, "pins": ["in", "ref"]},
+        "RS": {"kind": "resistor", "value": 100, "pins": ["vb", "vcc"]},
+        "RA": {"kind": "resistor", "value": 1e4, "pins": ["vcc", "ref"]}, "RB": {"kind": "resistor", "value": 1e4, "pins": ["ref", "gnd"]}}}
+    for i in range(1, halves + 1):  # each a follower, resting at half the supply with nothing to drive
+        doc["parts"][f"U{i}"] = {"kind": "opamp", "model": model, "pins": {"plus": "ref", "minus": f"o{i}", "out": f"o{i}", "power": "vcc"}}
+    text = circuit.netlist(doc) + ".control\nop\nprint v(vcc)\n.endc\n.end\n"
+    WORK.mkdir(exist_ok=True)
+    path = WORK / f"chips_{model}_{halves}.cir"
+    path.write_text(text)
+    out = subprocess.run(["ngspice", "-b", str(path)], capture_output=True, text=True).stdout
+    want = float(next(l for l in out.splitlines() if l.strip().startswith("v(vcc)")).split("=")[1])
+    script = ("const C=require('./site/circuit.js');let t='';process.stdin.on('data',d=>t+=d).on('end',()=>"
+              "process.stdout.write(JSON.stringify(C.operating(JSON.parse(t),{}).vcc)))")
+    got = json.loads(subprocess.run(["node", "-e", script], input=json.dumps(circuit.for_browser(doc)), text=True,
+                                    capture_output=True, check=True, cwd=ROOT).stdout)
+    assert got == pytest.approx(want, abs=1e-4)
+    assert (9 - got) / 100 - got / 20e3 == pytest.approx(chips * supply_a, rel=5e-3)
+
+
 @pytest.mark.parametrize("supply", (9, 18))
 def test_power_sound_matches_ngspice(supply):
     """The same hot boost: clipping at the op amp's limits on 9 V, clean on 18 V."""

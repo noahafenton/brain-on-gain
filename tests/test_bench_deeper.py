@@ -65,3 +65,25 @@ def test_a_mistake_in_a_section_is_refused(kind, items):
     assert "never cited: spare" in refused(kind, lambda d: d["sources"].update(spare="A book"))
     # a section on the bench itself would be on show before the fault is found
     assert "deeper" in refused(kind, lambda d: d.update(deeper=d[items][0]["deeper"]))
+
+
+def test_what_a_fault_says_holds_wherever_its_knob_is():
+    """Fixed words about a reading that a knob moves: true all along it, or the text says where."""
+    ask = """const K = require('./site/lessonkit.js'); let t = '';
+process.stdin.on('data', (d) => (t += d)).on('end', () => { const j = JSON.parse(t);
+  process.stdout.write(JSON.stringify(j.at.map((x) => { const e = K.bench(j.doc, { [j.knob]: x }, j.fault); return j.formulas.map((f) => K.calc(f, e)); }))); });"""
+    def along(name, part, knob, formulas, at):
+        fault = next(f for f in repair.for_browser(name)["faults"] if f["part"] == part)
+        data = {"doc": circuit.for_browser(circuit.load(name)), "fault": fault, "knob": knob, "formulas": formulas, "at": at}
+        return json.loads(subprocess.run(["node", "-e", ask], input=json.dumps(data), text=True, capture_output=True, check=True, cwd=ROOT).stdout)
+
+    turns = [0, .1, .25, .5, .75, .9, 1]
+    # R11: thousands of times with Tone up, not once or twice; only right at the bottom is it tame
+    stage = along("tube-screamer", "R11", "TONE", ['broken.ratio(1000, "o") / broken.ratio(1000, "a")', 'ratio(1000, "o") / ratio(1000, "a")'], turns)
+    assert stage[0][0] < 5 and all(bad > 2000 for bad, _ in stage[1:]) and all(.99 < good < 2 for _, good in stage)
+    # RF: the broken one reads higher than a working one, which never passes 51k; both fall as Drive comes down
+    rf = along("tube-screamer", "RF", "DRIVE", ['broken.ohms("n1", "d")', 'ohms("n1", "d")'], turns)
+    assert all(bad > good and good < 51e3 for bad, good in rf) and rf == sorted(rf)
+    # C2: only with Fuzz all the way up (and the guitar too, as it starts) is Q2's emitter over three times too loud
+    c2 = along("fuzz", "C2", "FUZZ", ['broken.ratio(1000, "e2") / ratio(1000, "e2")'], turns)
+    assert c2[-1][0] > 3 and all(1 <= x < 1.3 for (x,) in c2[:-1])

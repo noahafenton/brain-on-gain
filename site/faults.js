@@ -5,7 +5,7 @@
      open      the part no longer conducts: a cracked resistor, a dried-out or broken capacitor,
                a transistor with a blown junction, a dead op amp
      short     the part conducts straight through: a punctured capacitor, a transistor shorted
-               collector to emitter
+               collector to emitter (its two junctions are still there, so the diode test still finds them)
      value     the wrong value was fitted (a misread colour band): `value` says what's there instead
      low       a tired battery: `value` is what it still gives                                    */
 (function (root) {
@@ -22,7 +22,7 @@
       else throw Error(`a ${k} can't go open here`);
     } else if (f.fault === "short") {
       if (k === "capacitor" || k === "diode") out[f.part] = { kind: "resistor", name: p.name, value: SHORT, pins: p.pins };
-      else if (k === "transistor") out[f.part] = { kind: "resistor", name: p.name, value: SHORT, pins: [p.pins.collector, p.pins.emitter] };
+      else if (k === "transistor") out[f.part + ".short"] = { kind: "resistor", name: p.name, value: SHORT, pins: [p.pins.collector, p.pins.emitter] };
       else throw Error(`a ${k} can't short here`);
     } else if (f.fault === "value" || f.fault === "low") {
       if (!(f.value > 0)) throw Error(`${f.part} needs the value it has instead`);

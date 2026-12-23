@@ -124,3 +124,15 @@ def test_the_display_reads_like_a_meter():
               "M.show('continuity',true),M.show('ohms',null)]))")
     got = json.loads(subprocess.run(["node", "-e", script], text=True, capture_output=True, check=True, cwd=ROOT).stdout)
     assert got == ["390 Ω", "42.8 kΩ", "4.70 MΩ", "OL", "12.3 Ω", "0.575 V", "OL", "4.50 V", "42 mV", "0.00 V", "beep", "–"]
+
+
+def test_a_transistor_shorted_collector_to_emitter_still_has_its_junctions():
+    """0 V from collector to emitter both ways, and a working junction from the base to each: the usual blown transistor."""
+    doc = circuit.for_browser(circuit.load("clean-boost"))
+    script = ("const F=require('./site/faults.js'),M=require('./site/meter.js');let t='';process.stdin.on('data',d=>t+=d).on('end',()=>{"
+              "const doc=JSON.parse(t),bad={...doc,parts:F.apply(doc.parts,{part:'Q1',fault:'short'})};"
+              "process.stdout.write(JSON.stringify(['ce','ec','be','bc','eb','cb'].map(([r,b])=>{const v=M.diode(bad,{},r,b);return v===Infinity?'OL':v})))})")
+    done = subprocess.run(["node", "-e", script], input=json.dumps(doc), text=True, capture_output=True, check=True, cwd=ROOT)
+    ce, ec, be, bc, eb, cb = json.loads(done.stdout)
+    assert max(ce, ec) < .001 and eb == cb == "OL"
+    assert .6 < be < .7 and be == pytest.approx(bc, abs=.001)

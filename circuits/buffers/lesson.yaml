@@ -192,7 +192,7 @@ steps:
             sim: ratio(1000, "b")
             agree: 0.01
           - set: { PUL: 1e-6, PUC: 1e-15, CABLE1: 1e-15, PUR: 1M, Q1.model: silicon-npn }
-            claim: par(R1, R2, (150 + 1) * (VT / (dc("e") / RE) + par(RE, LOAD))) / (PUR + par(R1, R2, (150 + 1) * (VT / (dc("e") / RE) + par(RE, LOAD))))
+            claim: par(R1, R2, (Q1.bf + 1) * (VT / (dc("e") / RE) + par(RE, LOAD))) / (PUR + par(R1, R2, (Q1.bf + 1) * (VT / (dc("e") / RE) + par(RE, LOAD))))
             sim: ratio(1000, "b")
             agree: 0.01
         sources: [adi-ch9]
@@ -240,7 +240,7 @@ steps:
           - set: { PUL: 1e-6, PUC: 1e-15, CABLE1: 1e-15, CB: 1, CO: 1, CABLE2: 1u, Q1.model: silicon-npn }
             compare: { CABLE2: 1e-15 }
             claim: 1 / sqrt(2)
-            sim: ratio(1 / (2 * pi * par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (150 + 1)) * CABLE2)) / compared(1 / (2 * pi * par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (150 + 1)) * CABLE2))
+            sim: ratio(1 / (2 * pi * par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (Q1.bf + 1)) * CABLE2)) / compared(1 / (2 * pi * par(RE, VT / (dc("e") / RE) + (par(PUR, R1, R2) + Q1.rb) / (Q1.bf + 1)) * CABLE2))
             agree: 0.01
         sources: [adi-ch9, fairchild-2n5088]
     predict:

@@ -295,7 +295,7 @@ function question(s) {
     h += `<p class="reply">${a.right ? "<b>Right.</b> " : ""}${K.fill(q.explain, e)}</p>`;
   } else {
     h += `<form id="answer" class="answer"><label for="guess" class="visually-hidden">Your answer</label>
-      <input id="guess" inputmode="decimal" autocomplete="off" placeholder="${{ hz: "e.g. 1200 Hz", pct: "e.g. 25%", ohms: "e.g. 47k", farads: "e.g. 22n", db: "e.g. -6", n: "a number" }[q.unit]}">
+      <input id="guess" inputmode="decimal" autocomplete="off" placeholder="${K.EXAMPLE[q.unit]}">
       <button class="go">Check</button></form>`;
     if (a?.tries) h += `<p class="reply">${a.text} <button id="reveal">Show me the answer</button></p>`;
   }
