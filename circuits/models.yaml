@@ -13,9 +13,12 @@ opamp:
   LM308:
     about: >
       The RAT's op amp. An old, slow design: with the 30 pF compensation capacitor the RAT gives it, it slews
-      at about a third of a volt per microsecond, a third of a 4558's speed.
+      at about a third of a volt per microsecond, a third of a 4558's speed. The bandwidth is TI's open-loop curve
+      for 30 pF in the guitar's range (SNOSBS5B, figure 28): about 53 dB at 1 kHz and 33 dB at 10 kHz, 450 kHz of gain
+      times pitch. The curve flattens near the top and only reaches a gain of 1 at about 1 MHz, but one straight line can't
+      fit both ends, and 1 MHz would give the chip over twice its real gain at any pitch you can hear.
     gain_db: 106
-    bandwidth_hz: 1.0e+6
+    bandwidth_hz: 4.5e+5
     input_ohms: 4.0e+7
     output_ohms: 75
     headroom_v: 1.0

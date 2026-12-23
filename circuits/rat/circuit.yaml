@@ -59,7 +59,7 @@ parts:
     name: Distortion knob
     why: >
       A resistor you can vary, from the output back to the minus input. More resistance, more gain: up to
-      a couple of thousand times.
+      well over a thousand times.
     knob: { label: Distortion, low: "0", high: "10" }
     group: gain
 

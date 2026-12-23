@@ -77,9 +77,9 @@ steps:
     compare: { labels: [Your setting, Distortion on 0], settings: { DIST: 0 } }
     lead: >
       The op amp copies its plus input to its minus input, and the Distortion knob and the parts below it decide how far
-      it must swing its output to do that. Turn the knob up and the gain goes from nothing to over two thousand times.
+      it must swing its output to do that. Turn the knob up and the gain goes from nothing to well over a thousand times.
     now: >
-      On {DIST|knob}, the upper mids are boosted {gain(2000, "o")|db} and the low E string's 82 Hz only
+      On {DIST|knob}, the mids at 1 kHz are boosted {gain(1000, "o")|db} and the low E string's 82 Hz only
       {gain(82, "o")|db}.
     try: Sweep the knob from 0 to 10 and watch the curve rise, more in the mids than the bass.
     after:
@@ -93,7 +93,7 @@ steps:
           The gain is 1 + R<sub>dist</sub> ÷ Z, where Z is what the minus input sees to ground. Below about
           1 ÷ (2π × {RA|ohms} × {CA|farads}), around 60 Hz, both capacitors block and Z is huge, so the gain falls toward 1.
           Above it the {RA|ohms} branch opens. Above 1 ÷ (2π × {RB|ohms} × {CB|farads}), around 1.5 kHz, the {RB|ohms} branch
-          opens as well and Z drops to the two in parallel, so the upper mids get the most.
+          opens as well and Z drops to the two in parallel, so the upper mids get the most, as long as the op amp can keep up.
     predict:
       set: { DIST: 0.2 }
       ask: >
@@ -120,7 +120,9 @@ steps:
 
           Add up the in-step parts of the two branches, add up the ahead parts, and combine them as √(in step² + ahead²). One
           over that is Z. The gain follows from 1 + R<sub>dist</sub> ÷ Z, with the same care about what's in step. With the
-          Distortion knob on {DIST|knob}, adding {below("DIST")|ohms}, it works out like this:
+          Distortion knob on {DIST|knob}, adding {below("DIST")|ohms}, it works out like the table below. The textbook column
+          assumes an op amp with speed to spare. Wherever the simulated column parts from it, up or down, that's the LM308's
+          limited speed, which is the next step's story.
         table:
           head: [Pitch, Z, Textbook gain, Simulated]
           rows:
@@ -132,9 +134,9 @@ steps:
           - claim: sqrt(((1/below("DIST")+(RA/(RA^2+(1/((2*pi*82)*CA))^2)+RB/(RB^2+(1/((2*pi*82)*CB))^2)))^2+((2*pi*82)*CF+((1/((2*pi*82)*CA))/(RA^2+(1/((2*pi*82)*CA))^2)+(1/((2*pi*82)*CB))/(RB^2+(1/((2*pi*82)*CB))^2)))^2)/((1/below("DIST"))^2+((2*pi*82)*CF)^2))
             sim: ratio(82, "o")
             agree: 0.02
-          - claim: sqrt(((1/below("DIST")+(RA/(RA^2+(1/((2*pi*500)*CA))^2)+RB/(RB^2+(1/((2*pi*500)*CB))^2)))^2+((2*pi*500)*CF+((1/((2*pi*500)*CA))/(RA^2+(1/((2*pi*500)*CA))^2)+(1/((2*pi*500)*CB))/(RB^2+(1/((2*pi*500)*CB))^2)))^2)/((1/below("DIST"))^2+((2*pi*500)*CF)^2))
-            sim: ratio(500, "o")
-            agree: 0.05
+          - claim: sqrt(((1/below("DIST")+(RA/(RA^2+(1/((2*pi*200)*CA))^2)+RB/(RB^2+(1/((2*pi*200)*CB))^2)))^2+((2*pi*200)*CF+((1/((2*pi*200)*CA))/(RA^2+(1/((2*pi*200)*CA))^2)+(1/((2*pi*200)*CB))/(RB^2+(1/((2*pi*200)*CB))^2)))^2)/((1/below("DIST"))^2+((2*pi*200)*CF)^2))
+            sim: ratio(200, "o")
+            agree: 0.02
         sources: [electrosmash-rat, adi-ch1]
       - title: The small capacitor across the knob
         text: >
@@ -156,14 +158,16 @@ steps:
     compare: { labels: [Full distortion, Halfway], settings: { DIST: 0.5 } }
     lead: >
       With the knob all the way up, the formula from the last step promises
-      {1 + below("DIST") / par(RA, RB)|times}. The curve doesn't get there: above a few hundred hertz it bends down. The op amp
+      {1 + DIST.track / par(RA, RB)|times}. The curve doesn't get there: above about 500 Hz it bends down. The op amp
       can't keep up.
-    now: At full distortion, 1 kHz gets {ratio(1000, "o")|times}, but 5 kHz only {ratio(5000, "o")|times}.
+    now: >
+      On {DIST|knob}, 500 Hz gets {ratio(500, "o")|times}, 1 kHz gets {ratio(1000, "o")|times} and 5 kHz gets
+      {ratio(5000, "o")|times}.
     engineer:
       - title: Gain times bandwidth
         text: >
-          An op amp has a fixed budget, its <b>gain-bandwidth product</b>. The RAT's LM308 has about 1 MHz: it can give 1,000×
-          up to 1 kHz, or 100× up to 10 kHz, but not both. At full distortion the RAT asks for more than the chip can give, so
+          An op amp has a fixed budget, its <b>gain-bandwidth product</b>. The RAT's LM308 has about {U1.bandwidth_hz|hz}: it can give
+          {U1.bandwidth_hz/1000|times} up to 1 kHz, or {U1.bandwidth_hz/10000|times} up to 10 kHz, but not both. At full distortion the RAT asks for more than the chip can give, so
           the treble gets less. That smoothing is part of why a RAT on 10 isn't harsher than it is.
       - title: Slew rate
         text: >
@@ -171,15 +175,16 @@ steps:
           flip from one rail to the other takes over 20 µs, so the square edges come out sloped. Swap in a faster op amp and
           a RAT gets noticeably brighter and harsher, which is why players argue about which chip is in theirs.
     predict:
+      set: { DIST: 1 }
       ask: >
-        The LM308's gain-bandwidth product is about 1 MHz. At 5 kHz, what's the most gain it can give?
-      answer: 1000000 / 5000
+        The LM308's gain-bandwidth product is about {U1.bandwidth_hz|hz}. At 5 kHz, what's the most gain it can give?
+      answer: U1.bandwidth_hz / 5000
       unit: times
       check: ratio(5000, "o")
       agree: 0.05
       explain: >
-        1 MHz ÷ 5 kHz = {answer|times}. The simulated op amp gives {check|times} at 5 kHz, far short of the
-        {1 + below("DIST") / par(RA, RB)|times} the parts ask for.
+        {U1.bandwidth_hz|hz} ÷ 5 kHz = {answer|times}. With the knob on 10, the simulated op amp gives {check|times} at 5 kHz, far
+        short of the {1 + below("DIST") / par(RA, RB)|times} the parts ask for.
 
     deeper:
       - title: Thirty picofarads set the speed
@@ -194,16 +199,22 @@ steps:
           you get about {10^(53/20)*1000|hz}. Higher up the curve flattens a little, and the gain only reaches 1× at
           about 1 MHz.
 
-          The {U1.bandwidth_hz/1e6|n} MHz used in this lesson is that last figure, with a straight line drawn back from it.
-          So in the guitar's range a typical LM308 has only about {10^(53/20)*1000/U1.bandwidth_hz|pct} of the gain the
-          simulation gives it. With the knob on 10, the formula in the next section
-          gives 5 kHz {sqrt(((1/DIST.track+(RA/(RA^2+(1/((2*pi*5000)*CA))^2)+RB/(RB^2+(1/((2*pi*5000)*CB))^2)))^2+((2*pi*5000)*CF+((1/((2*pi*5000)*CA))/(RA^2+(1/((2*pi*5000)*CA))^2)+(1/((2*pi*5000)*CB))/(RB^2+(1/((2*pi*5000)*CB))^2)))^2)/((1/DIST.track-(5000/U1.bandwidth_hz)*((2*pi*5000)*CF+((1/((2*pi*5000)*CA))/(RA^2+(1/((2*pi*5000)*CA))^2)+(1/((2*pi*5000)*CB))/(RB^2+(1/((2*pi*5000)*CB))^2))))^2+((2*pi*5000)*CF+(5000/U1.bandwidth_hz)*(1/DIST.track+(RA/(RA^2+(1/((2*pi*5000)*CA))^2)+RB/(RB^2+(1/((2*pi*5000)*CB))^2))))^2))|times} with the simulation's figure and {sqrt(((1/DIST.track+(RA/(RA^2+(1/((2*pi*5000)*CA))^2)+RB/(RB^2+(1/((2*pi*5000)*CB))^2)))^2+((2*pi*5000)*CF+((1/((2*pi*5000)*CA))/(RA^2+(1/((2*pi*5000)*CA))^2)+(1/((2*pi*5000)*CB))/(RB^2+(1/((2*pi*5000)*CB))^2)))^2)/((1/DIST.track-(5000/(10^(53/20)*1000))*((2*pi*5000)*CF+((1/((2*pi*5000)*CA))/(RA^2+(1/((2*pi*5000)*CA))^2)+(1/((2*pi*5000)*CB))/(RB^2+(1/((2*pi*5000)*CB))^2))))^2+((2*pi*5000)*CF+(5000/(10^(53/20)*1000))*(1/DIST.track+(RA/(RA^2+(1/((2*pi*5000)*CA))^2)+RB/(RB^2+(1/((2*pi*5000)*CB))^2))))^2))|times} with the
-          sheet's: a real RAT on 10 is darker still.
+          So one chip has two figures, and this lesson uses the first, {U1.bandwidth_hz|hz}, because it's the one that holds
+          where a guitar lives. A straight line drawn back from 1 MHz would promise {1e6/1000|times} at 1 kHz, over twice what the
+          sheet shows. The price is at the far end: above 100 kHz or so the simulated chip has a little less gain than a
+          real one, where nobody can hear it.
+        checks:  # the model against the sheet's curve, at 1 kHz and 10 kHz
+          - claim: 10^(53/20) * 1000
+            sim: U1.bandwidth_hz
+            agree: 0.02
+          - claim: 10^(33/20) * 10000
+            sim: U1.bandwidth_hz
+            agree: 0.02
         sources: [ti-lm308, electrosmash-rat]
-      - title: Why 1 kHz beats the budget
+      - title: Why 500 Hz beats the budget
         text: >
-          With {U1.bandwidth_hz/1e6|n} MHz to spend, the op amp should give 1 kHz no more than
-          {U1.bandwidth_hz/1000|times}. Turn the knob to 10 and the curve goes well past that. The budget is what the op amp
+          With {U1.bandwidth_hz|hz} to spend, the op amp should give 500 Hz no more than
+          {U1.bandwidth_hz/500|times}. Turn the knob to 10 and the curve goes well past that. The budget is what the op amp
           does alone. With feedback, if A is its own gain and β the share of its output sent back to the minus input, the stage
           gives
 
@@ -213,9 +224,13 @@ steps:
           push what it hears back out of step too, in a way that partly cancels the 1. The bottom of the fraction gets smaller than
           A × β alone, and the gain goes past A. It's a resonance, like the pickup and cable in lesson 2, with no coil anywhere.
 
-          Working that out in full, with the knob on 10, gives {sqrt(((1/DIST.track+(RA/(RA^2+(1/((2*pi*1000)*CA))^2)+RB/(RB^2+(1/((2*pi*1000)*CB))^2)))^2+((2*pi*1000)*CF+((1/((2*pi*1000)*CA))/(RA^2+(1/((2*pi*1000)*CA))^2)+(1/((2*pi*1000)*CB))/(RB^2+(1/((2*pi*1000)*CB))^2)))^2)/((1/DIST.track-(1000/U1.bandwidth_hz)*((2*pi*1000)*CF+((1/((2*pi*1000)*CA))/(RA^2+(1/((2*pi*1000)*CA))^2)+(1/((2*pi*1000)*CB))/(RB^2+(1/((2*pi*1000)*CB))^2))))^2+((2*pi*1000)*CF+(1000/U1.bandwidth_hz)*(1/DIST.track+(RA/(RA^2+(1/((2*pi*1000)*CA))^2)+RB/(RB^2+(1/((2*pi*1000)*CB))^2))))^2))|times} at 1 kHz and {sqrt(((1/DIST.track+(RA/(RA^2+(1/((2*pi*5000)*CA))^2)+RB/(RB^2+(1/((2*pi*5000)*CB))^2)))^2+((2*pi*5000)*CF+((1/((2*pi*5000)*CA))/(RA^2+(1/((2*pi*5000)*CA))^2)+(1/((2*pi*5000)*CB))/(RB^2+(1/((2*pi*5000)*CB))^2)))^2)/((1/DIST.track-(5000/U1.bandwidth_hz)*((2*pi*5000)*CF+((1/((2*pi*5000)*CA))/(RA^2+(1/((2*pi*5000)*CA))^2)+(1/((2*pi*5000)*CB))/(RB^2+(1/((2*pi*5000)*CB))^2))))^2+((2*pi*5000)*CF+(5000/U1.bandwidth_hz)*(1/DIST.track+(RA/(RA^2+(1/((2*pi*5000)*CA))^2)+RB/(RB^2+(1/((2*pi*5000)*CB))^2))))^2))|times} at
+          Working that out in full, with the knob on 10, gives {sqrt(((1/DIST.track+(RA/(RA^2+(1/((2*pi*500)*CA))^2)+RB/(RB^2+(1/((2*pi*500)*CB))^2)))^2+((2*pi*500)*CF+((1/((2*pi*500)*CA))/(RA^2+(1/((2*pi*500)*CA))^2)+(1/((2*pi*500)*CB))/(RB^2+(1/((2*pi*500)*CB))^2)))^2)/((1/DIST.track-(500/U1.bandwidth_hz)*((2*pi*500)*CF+((1/((2*pi*500)*CA))/(RA^2+(1/((2*pi*500)*CA))^2)+(1/((2*pi*500)*CB))/(RB^2+(1/((2*pi*500)*CB))^2))))^2+((2*pi*500)*CF+(500/U1.bandwidth_hz)*(1/DIST.track+(RA/(RA^2+(1/((2*pi*500)*CA))^2)+RB/(RB^2+(1/((2*pi*500)*CB))^2))))^2))|times} at 500 Hz, {sqrt(((1/DIST.track+(RA/(RA^2+(1/((2*pi*1000)*CA))^2)+RB/(RB^2+(1/((2*pi*1000)*CB))^2)))^2+((2*pi*1000)*CF+((1/((2*pi*1000)*CA))/(RA^2+(1/((2*pi*1000)*CA))^2)+(1/((2*pi*1000)*CB))/(RB^2+(1/((2*pi*1000)*CB))^2)))^2)/((1/DIST.track-(1000/U1.bandwidth_hz)*((2*pi*1000)*CF+((1/((2*pi*1000)*CA))/(RA^2+(1/((2*pi*1000)*CA))^2)+(1/((2*pi*1000)*CB))/(RB^2+(1/((2*pi*1000)*CB))^2))))^2+((2*pi*1000)*CF+(1000/U1.bandwidth_hz)*(1/DIST.track+(RA/(RA^2+(1/((2*pi*1000)*CA))^2)+RB/(RB^2+(1/((2*pi*1000)*CB))^2))))^2))|times} at 1 kHz and {sqrt(((1/DIST.track+(RA/(RA^2+(1/((2*pi*5000)*CA))^2)+RB/(RB^2+(1/((2*pi*5000)*CB))^2)))^2+((2*pi*5000)*CF+((1/((2*pi*5000)*CA))/(RA^2+(1/((2*pi*5000)*CA))^2)+(1/((2*pi*5000)*CB))/(RB^2+(1/((2*pi*5000)*CB))^2)))^2)/((1/DIST.track-(5000/U1.bandwidth_hz)*((2*pi*5000)*CF+((1/((2*pi*5000)*CA))/(RA^2+(1/((2*pi*5000)*CA))^2)+(1/((2*pi*5000)*CB))/(RB^2+(1/((2*pi*5000)*CB))^2))))^2+((2*pi*5000)*CF+(5000/U1.bandwidth_hz)*(1/DIST.track+(RA/(RA^2+(1/((2*pi*5000)*CA))^2)+RB/(RB^2+(1/((2*pi*5000)*CB))^2))))^2))|times} at
           5 kHz, where the op amp's budget is all that matters.
         checks:
+          - set: { DIST: 1 }
+            claim: sqrt(((1/DIST.track+(RA/(RA^2+(1/((2*pi*500)*CA))^2)+RB/(RB^2+(1/((2*pi*500)*CB))^2)))^2+((2*pi*500)*CF+((1/((2*pi*500)*CA))/(RA^2+(1/((2*pi*500)*CA))^2)+(1/((2*pi*500)*CB))/(RB^2+(1/((2*pi*500)*CB))^2)))^2)/((1/DIST.track-(500/U1.bandwidth_hz)*((2*pi*500)*CF+((1/((2*pi*500)*CA))/(RA^2+(1/((2*pi*500)*CA))^2)+(1/((2*pi*500)*CB))/(RB^2+(1/((2*pi*500)*CB))^2))))^2+((2*pi*500)*CF+(500/U1.bandwidth_hz)*(1/DIST.track+(RA/(RA^2+(1/((2*pi*500)*CA))^2)+RB/(RB^2+(1/((2*pi*500)*CB))^2))))^2))
+            sim: ratio(500, "o")
+            agree: 0.02
           - set: { DIST: 1 }
             claim: sqrt(((1/DIST.track+(RA/(RA^2+(1/((2*pi*1000)*CA))^2)+RB/(RB^2+(1/((2*pi*1000)*CB))^2)))^2+((2*pi*1000)*CF+((1/((2*pi*1000)*CA))/(RA^2+(1/((2*pi*1000)*CA))^2)+(1/((2*pi*1000)*CB))/(RB^2+(1/((2*pi*1000)*CB))^2)))^2)/((1/DIST.track-(1000/U1.bandwidth_hz)*((2*pi*1000)*CF+((1/((2*pi*1000)*CA))/(RA^2+(1/((2*pi*1000)*CA))^2)+(1/((2*pi*1000)*CB))/(RB^2+(1/((2*pi*1000)*CB))^2))))^2+((2*pi*1000)*CF+(1000/U1.bandwidth_hz)*(1/DIST.track+(RA/(RA^2+(1/((2*pi*1000)*CA))^2)+RB/(RB^2+(1/((2*pi*1000)*CB))^2))))^2))
             sim: ratio(1000, "o")
