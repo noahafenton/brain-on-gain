@@ -22,10 +22,8 @@
       return { done: !!r.done, started: did > 0, ticks: tick };
     }
     if (!l.lesson) return { done: false, started: false, ticks: "" };
-    const done = p.lessons[l.lesson] || {}, depths = l.engineer_only ? ["engineer"] : ["player", "engineer"];
-    const ticks = depths.map((d) => `<span class="tick${done[d] ? " on" : ""}" title="${d === "player" ? "Player" : "Engineer"} depth ${done[d] ? "done" : "not done yet"}">${done[d] ? "✓" : ""} ${d === "player" ? "Player" : "Engineer"}</span>`).join("");
-    const started = Object.keys(done.answered || {}).length > 0;
-    return { done: depths.some((d) => done[d]), started: started || depths.some((d) => done[d]), ticks };
+    const mine = p.lessons[l.lesson] || {}, done = !!mine.done;
+    return { done, started: done || Object.keys(mine.answered || {}).length > 0, ticks: done ? `<span class="tick on">✓ Done</span>` : "" };
   }
 
   // Is this stop the page we're on? Its link's page, and every setting in its link, must match.
@@ -60,7 +58,7 @@
       const built = m.lessons.filter((l) => l.lesson || l.repair || l.practice), done = built.filter((l) => status(l, p).done).length;
       const items = m.lessons.map((l) => {
         const s = status(l, p), mark = s.done ? `<span class="mark done" title="Done">✓</span>` : s.started ? `<span class="mark started" title="Started">•</span>` : `<span class="mark"></span>`;
-        const inner = `<span class="n">${l.number}</span><span class="t">${l.title}${l.kind === "analysis" ? ` <small>Engineer</small>` : ""}</span>`;
+        const inner = `<span class="n">${l.number}</span><span class="t">${l.title}</span>`;
         return l.href ? `<li><a href="${l.href}"${here(l.href) ? ' aria-current="page"' : ""}>${inner}${mark}</a></li>`
                       : `<li class="later" title="Coming soon">${inner}<span class="mark"><small>Soon</small></span></li>`;
       }).join("");

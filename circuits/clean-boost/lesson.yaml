@@ -40,15 +40,15 @@ steps:
         text: >
           Making your guitar louder without changing its character much. Into an amp that's already close to
           breaking up, a boost pushes it over the edge. Into a clean amp, it's just louder.
-    engineer:
+
+    deeper:
       - title: Why it isn't 400 times
         text: >
           The transistor alone would amplify enormously, and unpredictably: its current gain varies a lot from
           one part to the next and with temperature. The resistors around it give most of that up in exchange
           for a gain that's steady and set by their values. Trading raw gain for predictability like this is
           called <b>negative feedback</b>, and nearly every amplifier does it.
-
-    deeper:
+        sources: none
       - title: The 2N5088 on paper
         text: >
           This lesson's transistor is modelled on a 2N5088, a small NPN sold for low-noise, high-gain work. Its data
@@ -63,6 +63,7 @@ steps:
           The sheet also prints a SPICE model of its own, with a saturation current I<sub>S</sub> of 5.911 fA and a
           10 Ω base resistance. This course's model uses {Q1.is * 1e15|n} fA and {Q1.rb|ohms}.
         sources: [fairchild-2n5088]
+
   - id: bias
     nav: Bias
     title: Setting the resting point
@@ -80,13 +81,25 @@ steps:
         text: >
           That resting point is called the <b>bias</b>. Park the collector too close to 9 V or too close to
           0 V, and one half of the wave hits a limit sooner than the other, so the boost distorts early.
-    engineer:
+
+    deeper:
       - title: Two rules of thumb
         text: >
           The base voltage comes from the divider: 9 V × R2 ÷ (R1 + R2). The emitter sits about 0.65 V below
           the base, because that's what it takes to turn a silicon junction on. The emitter resistor then sets
           the current, and that current through the collector resistor sets how far the collector drops from 9 V.
-    deeper:
+        question:
+          ask: >
+            R1 is {R1|ohms} and R2 is {R2|ohms}, across a {BAT|volts} battery. What voltage does that divider put on
+            the base? (Ignore the tiny current the base draws.)
+          answer: BAT * R2 / (R1 + R2)
+          unit: volts
+          check: dc("b")
+          agree: 0.1
+          explain: >
+            The divider gives {answer|volts}. The simulated circuit sits at {check|volts}: the base draws a little
+            current through R1, which pulls it down slightly.
+        sources: none
       - title: Why the divider shrugs off hFE
         text: >
           Seen from the base, R1 and R2 are a {(BAT * R2 / (R1 + R2))|volts} source behind R1 ∥ R2 = {par(R1, R2)|ohms}. The base current
@@ -138,33 +151,34 @@ steps:
           {VT * ln(Q1.is / 5.911e-15) * 1000|n} mV and cut the current by about
           {VT * ln(Q1.is / 5.911e-15) / ((BAT * R2 / (R1 + R2)) - (dc("b") - dc("e")))|pct}.
         sources: [adi-ch9, fairchild-2n5088]
-    predict:
-      ask: >
-        R1 is {R1|ohms} and R2 is {R2|ohms}, across a {BAT|volts} battery. What voltage does that divider put on
-        the base? (Ignore the tiny current the base draws.)
-      answer: BAT * R2 / (R1 + R2)
-      unit: volts
-      check: dc("b")
-      agree: 0.1
-      explain: >
-        The divider gives {answer|volts}. The simulated circuit sits at {check|volts}: the base draws a little
-        current through R1, which pulls it down slightly.
 
   - id: collector
     nav: Collector
-    depth: engineer
     title: Where the collector rests
     parts: [RE, RC]
     lead: >
       Engineers check the resting point by hand before building anything. Follow the current from the base
       to the collector, one rule of thumb at a time.
     now: "Collector at rest: {dc(\"c\")|volts}. Room to rise before it hits the battery: {BAT - dc(\"c\")|volts}."
-    engineer:
+
+    deeper:
       - title: Base, emitter, current, collector
         text: >
           Emitter voltage = base voltage − 0.65 V. Emitter current = emitter voltage ÷ R<sub>E</sub>. Nearly all
           of it comes through the collector, so the collector sits at 9 V − R<sub>C</sub> × that current.
-    deeper:
+        question:
+          ask: >
+            The base is at {dc("b")|volts}. Using a 0.65 V drop to the emitter, a {RE|ohms} emitter resistor and a
+            {RC|ohms} collector resistor, where does the collector rest?
+          answer: BAT - RC * (dc("b") - 0.65) / RE
+          unit: volts
+          check: dc("c")
+          agree: 0.1
+          explain: >
+            The rules of thumb give {answer|volts}. The simulation says {check|volts}. The real drop from base to
+            emitter here is {dc("b") - dc("e")|volts}, not 0.65 V, and a small difference at the emitter is
+            multiplied by R<sub>C</sub> ÷ R<sub>E</sub> at the collector.
+        sources: none
       - title: Where the 0.65 V comes from
         text: >
           The simulator runs the <b>Ebers–Moll</b> model: the base–emitter junction is a diode, and whatever current
@@ -192,18 +206,6 @@ steps:
             sim: (BAT - dc("b")) / R1 - dc("b") / R2
             agree: 0.01
         sources: [adi-ch8]
-    predict:
-      ask: >
-        The base is at {dc("b")|volts}. Using a 0.65 V drop to the emitter, a {RE|ohms} emitter resistor and a
-        {RC|ohms} collector resistor, where does the collector rest?
-      answer: BAT - RC * (dc("b") - 0.65) / RE
-      unit: volts
-      check: dc("c")
-      agree: 0.1
-      explain: >
-        The rules of thumb give {answer|volts}. The simulation says {check|volts}. The real drop from base to
-        emitter here is {dc("b") - dc("e")|volts}, not 0.65 V, and a small difference at the emitter is
-        multiplied by R<sub>C</sub> ÷ R<sub>E</sub> at the collector.
 
   - id: gain
     nav: Gain
@@ -228,13 +230,26 @@ steps:
           The emitter resistor also sets how much current the transistor passes at rest. Make it smaller and the
           collector rests lower: it's at {dc("c")|volts} now. Go far enough and it has no room left to swing down, so
           the control stops before that.
-    engineer:
+
+    deeper:
       - title: Three answers, each closer
         text: >
           The rule of thumb is R<sub>C</sub> ÷ R<sub>E</sub>. A better answer adds the transistor's own emitter
           resistance, about 26 mV ÷ the emitter current, to R<sub>E</sub>. The best answer also notices that the
           Boost knob and the amp hang off the collector too, alongside R<sub>C</sub>.
-    deeper:
+        question:
+          ask: >
+            The emitter current is {dc("e") / RE|ma}, so the transistor adds about {VT / (dc("e") / RE)|ohms}
+            of its own. With R<sub>C</sub> = {RC|ohms} and R<sub>E</sub> = {RE|ohms}, what's the gain?
+          answer: RC / (RE + VT / (dc("e") / RE))
+          unit: times
+          check: ratio(1000, "c")
+          agree: 0.15
+          explain: >
+            That gives {answer|times}, closer than the {RC / RE|times} from R<sub>C</sub> ÷ R<sub>E</sub> alone. The
+            simulation says {check|times}: the Boost knob and the amp's input sit alongside the collector resistor
+            and take a little more.
+        sources: none
       - title: gm and re
         text: >
           Ebers–Moll says the collector current grows by the factor e for every V<sub>T</sub> on the base. Its slope,
@@ -270,22 +285,9 @@ steps:
             sim: ratio(1000, "c")
             agree: 0.02
         sources: [adi-ch8, adi-ch9]
-    predict:
-      ask: >
-        The emitter current is {dc("e") / RE|ma}, so the transistor adds about {VT / (dc("e") / RE)|ohms}
-        of its own. With R<sub>C</sub> = {RC|ohms} and R<sub>E</sub> = {RE|ohms}, what's the gain?
-      answer: RC / (RE + VT / (dc("e") / RE))
-      unit: times
-      check: ratio(1000, "c")
-      agree: 0.15
-      explain: >
-        That gives {answer|times}, closer than the {RC / RE|times} from R<sub>C</sub> ÷ R<sub>E</sub> alone. The
-        simulation says {check|times}: the Boost knob and the amp's input sit alongside the collector resistor
-        and take a little more.
 
   - id: bass
     nav: Bass
-    depth: engineer
     title: Why the lowest notes get less
     parts: [CIN, R1, R2]
     controls: [CIN]
@@ -295,24 +297,26 @@ steps:
       Look at the left end of the curve: the lowest notes get less boost. The input capacitor and everything
       behind it form a filter that lets bass through less easily.
     now: The bass starts dropping around {bass()|hz}.
-    engineer:
+
+    deeper:
       - title: What the capacitor sees
         text: >
           Looking in from the capacitor, R1, R2 and the transistor's base all lead to ground side by side. The
           base looks like {Q1.bf + 1|n} × (R<sub>E</sub> + the transistor's own resistance), because the base
           current is that many times smaller than the emitter current.
-    predict:
-      ask: >
-        R1 ({R1|ohms}), R2 ({R2|ohms}) and the base (about {(Q1.bf + 1) * (RE + VT / (dc("e") / RE))|ohms}) side by
-        side make {par(R1, R2, (Q1.bf + 1) * (RE + VT / (dc("e") / RE)))|ohms}. With the {CIN|farads} input
-        capacitor, where does the bass start to drop? Use f = 1 ÷ (2π × R × C).
-      answer: 1 / (2 * pi * par(R1, R2, (Q1.bf + 1) * (RE + VT / (dc("e") / RE))) * CIN)
-      unit: hz
-      check: bass()
-      agree: 0.2
-      explain: >
-        The formula gives {answer|hz}. The simulation is 3 dB down at {check|hz}. The output capacitor and the
-        Boost knob make a second, lower filter of their own, which takes a little more bass.
+        question:
+          ask: >
+            R1 ({R1|ohms}), R2 ({R2|ohms}) and the base (about {(Q1.bf + 1) * (RE + VT / (dc("e") / RE))|ohms}) side by
+            side make {par(R1, R2, (Q1.bf + 1) * (RE + VT / (dc("e") / RE)))|ohms}. With the {CIN|farads} input
+            capacitor, where does the bass start to drop? Use f = 1 ÷ (2π × R × C).
+          answer: 1 / (2 * pi * par(R1, R2, (Q1.bf + 1) * (RE + VT / (dc("e") / RE))) * CIN)
+          unit: hz
+          check: bass()
+          agree: 0.2
+          explain: >
+            The formula gives {answer|hz}. The simulation is 3 dB down at {check|hz}. The output capacitor and the
+            Boost knob make a second, lower filter of their own, which takes a little more bass.
+        sources: none
 
   - id: headroom
     nav: Headroom
@@ -336,13 +340,15 @@ steps:
         text: >
           The room between where a circuit rests and where it hits a limit is called <b>headroom</b>. More
           battery voltage means more headroom, which is why some pedals run on 18 V.
-    engineer:
+
+    deeper:
       - title: Headroom in numbers
         text: >
           The collector rests at {dc("c")|volts}. It can rise to the battery, {BAT - dc("c")|volts} away, before
           the transistor switches fully off, and fall until it's fully on, a little above the emitter. The smaller
           of those two is the biggest clean swing. Divide it by the gain to get the biggest clean input:
           about {(BAT - dc("c")) / ratio(1000, "c")|volts} here.
+        sources: none
 
   - id: design
     nav: Design

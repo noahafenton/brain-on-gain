@@ -3,7 +3,6 @@
 
 id: cable
 circuit: guitar-knobs
-engineer_only: true
 number: 2
 title: Why long cables sound dull
 summary: Your pickup is a filter that wants to ring. What damps it, what moves it, and why humbucker guitars use 500k pots.
@@ -41,30 +40,31 @@ steps:
       Alone, the pickup and cable peak at {peak()|hz}, {peakgain()|db} above the low notes. With the guitar's knobs
       back in, the peak is only {peakgain("compare")|db}.
     try: Switch between the two. Without the knobs, the guitar sounds glassy and harsh.
-    engineer:
+
+    deeper:
       - title: A filter you can't switch off
         text: >
           A coil in series and a capacitance across the output make a <b>second-order low-pass filter</b>: flat for
           low notes, a peak at f = 1 ÷ (2π√(LC)), then falling fast, about 12 dB for every doubling of pitch. How tall
           the peak is depends on how much the circuit loses each time energy swaps between the coil and the capacitance.
           That's measured by <b>Q</b>: the height of the peak, compared with the low notes, is roughly Q.
+        sources: none
       - title: Two things soak up the ringing
         text: >
           The coil's own resistance, in series, and the amp's input, across the output. In series, smaller is better
           for ringing. Across the output, bigger is better. Q = 1 ÷ (R<sub>coil</sub> × √(C ÷ L) + √(L ÷ C) ÷ R<sub>across</sub>).
-    predict:
-      ask: >
-        The coil is {PUL|henries} with {PUR|ohms} of wire. The cable and the pickup's own capacitance add up to
-        {CABLE + PUC|farads}, and the amp puts {AMP|ohms} across the output. Using the formula above, what's Q?
-      answer: 1 / (PUR * sqrt((CABLE + PUC) / PUL) + sqrt(PUL / (CABLE + PUC)) / AMP)
-      unit: n
-      check: 10 ^ (peakgain() / 20)
-      agree: 0.1
-      explain: >
-        Q comes out at {answer|n}, and the simulated peak is {check|n} times the level of the low notes. That's a
-        lot of ringing: nearly {peakgain()|db}.
-
-    deeper:
+        question:
+          ask: >
+            The coil is {PUL|henries} with {PUR|ohms} of wire. The cable and the pickup's own capacitance add up to
+            {CABLE + PUC|farads}, and the amp puts {AMP|ohms} across the output. Using the formula above, what's Q?
+          answer: 1 / (PUR * sqrt((CABLE + PUC) / PUL) + sqrt(PUL / (CABLE + PUC)) / AMP)
+          unit: n
+          check: 10 ^ (peakgain() / 20)
+          agree: 0.1
+          explain: >
+            Q comes out at {answer|n}, and the simulated peak is {check|n} times the level of the low notes. That's a
+            lot of ringing: nearly {peakgain()|db}.
+        sources: none
       - title: The cable that rings hardest
         text: >
           Lesson 1 worked out this pickup's Q with the Handbook's equation 22. Its section 5 gives another way to see the
@@ -119,23 +119,25 @@ steps:
       with the amp, that's a much heavier load than the amp alone, and it soaks up most of the ringing.
     now: The peak is {peakgain()|db} at {peak()|hz}.
     try: Switch between the two again. The knobs are part of your guitar's sound even when you never touch them.
-    engineer:
+
+    deeper:
       - title: Resistors across the output add up side by side
         text: >
           The volume track, the tone track (its capacitor barely counts at these pitches) and the amp all sit across
           the output, in parallel. Together they're less than any one of them, which makes the √(L ÷ C) ÷ R part of
           the Q formula much bigger, and Q much smaller.
-    predict:
-      ask: >
-        The two {VOL.track|ohms} tracks and the {AMP|ohms} amp side by side make {par(VOL.track, TONE.track, AMP)|ohms}.
-        Using the same Q formula with that across the output, what's Q now?
-      answer: 1 / (PUR * sqrt((CABLE + PUC) / PUL) + sqrt(PUL / (CABLE + PUC)) / par(VOL.track, TONE.track, AMP))
-      unit: n
-      check: 10 ^ (peakgain() / 20)
-      agree: 0.1
-      explain: >
-        Q drops to {answer|n}, and the simulated peak is {check|n} times the low notes. The formula is close but a
-        little low: with this much damping the peak is broad, and its top sits slightly above Q.
+        question:
+          ask: >
+            The two {VOL.track|ohms} tracks and the {AMP|ohms} amp side by side make {par(VOL.track, TONE.track, AMP)|ohms}.
+            Using the same Q formula with that across the output, what's Q now?
+          answer: 1 / (PUR * sqrt((CABLE + PUC) / PUL) + sqrt(PUL / (CABLE + PUC)) / par(VOL.track, TONE.track, AMP))
+          unit: n
+          check: 10 ^ (peakgain() / 20)
+          agree: 0.1
+          explain: >
+            Q drops to {answer|n}, and the simulated peak is {check|n} times the low notes. The formula is close but a
+            little low: with this much damping the peak is broad, and its top sits slightly above Q.
+        sources: none
 
   - id: cable
     nav: Cable
@@ -157,7 +159,8 @@ steps:
           More capacitance moves the peak lower and, surprisingly, makes it a little taller. Above the peak the treble
           falls away fast. So a long cable doesn't turn the treble down evenly: it moves the sparkle down into the
           middle, where it sounds darker and a bit honky.
-    engineer:
+
+    deeper:
       - title: Why taller
         text: >
           In the Q formula, more C makes the coil-resistance part bigger but the √(L ÷ C) ÷ R part smaller. With the
@@ -165,17 +168,16 @@ steps:
           the knobs. With the {AMP|ohms} amp alone, as in the first step, Q tops out at
           {PUL / (PUR * AMP) - PUC|farads} of cable, about {(PUL / (PUR * AMP) - PUC) * 25000000000|ft}, and past that a
           longer cable lowers Q.
-    predict:
-      ask: >
-        With {CABLE|farads} of cable plus the pickup's {PUC|farads}, and a {PUL|henries} coil, where should the peak be?
-      answer: 1 / (2 * pi * sqrt(PUL * (CABLE + PUC)))
-      unit: hz
-      check: peak()
-      agree: 0.15
-      explain: >
-        The formula gives {answer|hz}; the simulated guitar peaks at {check|hz}, pulled down slightly by the damping.
-
-    deeper:
+        question:
+          ask: >
+            With {CABLE|farads} of cable plus the pickup's {PUC|farads}, and a {PUL|henries} coil, where should the peak be?
+          answer: 1 / (2 * pi * sqrt(PUL * (CABLE + PUC)))
+          unit: hz
+          check: peak()
+          agree: 0.15
+          explain: >
+            The formula gives {answer|hz}; the simulated guitar peaks at {check|hz}, pulled down slightly by the damping.
+        sources: none
       - title: A cable on paper
         text: >
           Cable makers list capacitance by length. Mogami's sheet for its guitar cables gives 155 pF/m (47.3 pF/ft) for
@@ -254,13 +256,13 @@ steps:
       500k pots, which damp less.
     now: The peak is at {peak()|hz}, {peakgain()|db} high. 5 kHz comes out {gain(5000)|db}.
     try: Start with a humbucker and 250k pots, then switch to 500k pots. Then try a single coil with 500k pots.
-    engineer:
+
+    deeper:
       - title: Two separate dials
         text: >
           The coil and capacitance set where the peak is. The resistances set how tall it is. Swapping 250k pots for 500k
           leaves the peak where it is and makes it taller, so the guitar gets more sparkle without moving it.
-
-    deeper:
+        sources: none
       - title: A ceiling set by two resistances
         text: >
           The tallest a peak can get, Q<sub>max</sub> = ½√(R ÷ r), has no inductance in it. The coil only decides how much

@@ -40,13 +40,13 @@ steps:
         text: >
           Players use it two ways: on its own for a warm crunch, or with the Drive low and the Level high, to push an amp
           that's already breaking up. Either way it tightens the bass and pushes the mids, which helps a guitar cut through a band.
-    engineer:
+
+    deeper:
       - title: The same recipe, gentler
         text: >
           Gain, clipping, filter, like the RAT in lesson 9, but arranged differently: the clipping happens inside the first op
           amp's feedback loop instead of after it, and the filtering is split between that loop and a separate tone stage.
-
-    deeper:
+        sources: none
       - title: What the real pedal has that this one leaves out
         text: >
           This is the heart of the circuit, not the whole box. The TS808 schematic puts a transistor buffer in front of
@@ -107,27 +107,27 @@ steps:
         text: >
           The Drive pot is an audio-taper ("A") pot, like the original's. The first half of its turn adds only a tenth of its
           resistance; most of the boost arrives in the last third. That makes the low settings easy to set finely.
-    engineer:
+
+    deeper:
       - title: Non-inverting gain
         text: >
           Gain = 1 + R<sub>feedback</sub> ÷ R<sub>ground</sub>. The feedback is {RF|ohms} plus whatever the Drive knob adds, up
           to {DRIVE.track|ohms}; the ground leg is {RG|ohms}. That's 12× to about 120×. On {DRIVE|knob} the knob adds
           {below("DRIVE")|ohms}: it's an audio-taper pot, so halfway round is only about a tenth of its track. In the very top, the {CF|farads} capacitor
           across the feedback lets treble skip the boost.
-    predict:
-      set: { DRIVE: 0 }
-      ask: >
-        With Drive on 0, the feedback is just {RF|ohms} and the ground leg {RG|ohms}. How many times does the first op amp
-        boost the upper mids?
-      answer: 1 + (RF + below("DRIVE")) / RG
-      unit: times
-      check: ratio(5000, "o1")
-      agree: 0.05
-      explain: >
-        1 + {RF|ohms} ÷ {RG|ohms} is {answer|times}. The simulated op amp boosts 5 kHz by {check|times}; the bass capacitor and
-        the feedback capacitor each take a little.
-
-    deeper:
+        question:
+          set: { DRIVE: 0 }
+          ask: >
+            With Drive on 0, the feedback is just {RF|ohms} and the ground leg {RG|ohms}. How many times does the first op amp
+            boost the upper mids?
+          answer: 1 + (RF + below("DRIVE")) / RG
+          unit: times
+          check: ratio(5000, "o1")
+          agree: 0.05
+          explain: >
+            1 + {RF|ohms} ÷ {RG|ohms} is {answer|times}. The simulated op amp boosts 5 kHz by {check|times}; the bass capacitor and
+            the feedback capacitor each take a little.
+        sources: none
       - title: The op amp's real gain, and why feedback tames it
         text: >
           On its own, the 4558 amplifies the difference between its two inputs about {10^(U1.gain_db/20)|n} times.
@@ -175,27 +175,27 @@ steps:
         text: >
           The capacitor under the first op amp lets only middle and high notes get the full boost. Low notes get little, so
           the low strings stay tight when you dig in, instead of turning to mush.
-    engineer:
+
+    deeper:
       - title: Two corners
         text: >
           The ground leg's {RG|ohms} and {CG|farads} make a bass cut with its corner at 1 ÷ (2π × R × C). After the clipping, the
           tone stage's {R7|ohms} and {C5|farads} make a treble cut with almost the same corner. A bass cut and a treble cut
           meeting near the same pitch make a hump.
-    predict:
-      ask: >
-        A hump made by a bass cut and a treble cut peaks at roughly the geometric mean of their corners, √(f<sub>1</sub> ×
-        f<sub>2</sub>). With the bass cut from {RG|ohms} and {CG|farads}, and the treble cut from {R7|ohms} and {C5|farads},
-        where does the hump peak?
-      answer: sqrt(1 / (2 * pi * RG * CG) * 1 / (2 * pi * R7 * C5))
-      unit: hz
-      check: peak()
-      agree: 0.12
-      explain: >
-        Both corners are about 720 Hz, so the textbook says {answer|hz}. The simulated hump peaks at {check|hz}, a little
-        higher. The gain stage never cuts the bass below the guitar's own level, because its gain is 1 + something and can't
-        drop under 1. That flattens the hump's low side and tips its peak upward.
-
-    deeper:
+        question:
+          ask: >
+            A hump made by a bass cut and a treble cut peaks at roughly the geometric mean of their corners, √(f<sub>1</sub> ×
+            f<sub>2</sub>). With the bass cut from {RG|ohms} and {CG|farads}, and the treble cut from {R7|ohms} and {C5|farads},
+            where does the hump peak?
+          answer: sqrt(1 / (2 * pi * RG * CG) * 1 / (2 * pi * R7 * C5))
+          unit: hz
+          check: peak()
+          agree: 0.12
+          explain: >
+            Both corners are about 720 Hz, so the textbook says {answer|hz}. The simulated hump peaks at {check|hz}, a little
+            higher. The gain stage never cuts the bass below the guitar's own level, because its gain is 1 + something and can't
+            drop under 1. That flattens the hump's low side and tips its peak upward.
+        sources: none
       - title: Two time constants, matched
         text: >
           A resistor and a capacitor together have a time constant, R × C, and their corner is 1 ÷ (2π × R × C). The bass
@@ -236,14 +236,14 @@ steps:
         text: >
           Swapping the clipping diodes is the classic Tube Screamer mod. LEDs clip later, so the pedal gets louder and more open.
           Germanium clips sooner and softer.
-    engineer:
+
+    deeper:
       - title: Why feedback clipping is soft
         text: >
           The gain is 1 + R<sub>feedback</sub> ÷ R<sub>ground</sub>. Once the diodes open, the feedback part collapses, but the "1"
           is still there. So the output is always the guitar itself plus at most about half a volt of boosted signal. The dry signal
           rides through clean, and the clipped part sits on top of it, which keeps notes clear even when they're driven hard.
-
-    deeper:
+        sources: none
       - title: The diode law
         text: >
           A diode's current grows exponentially with the voltage across it. This is the Shockley diode equation:
@@ -299,25 +299,25 @@ steps:
       back.
     now: On {TONE|knob}, the tone stage passes 5 kHz at {gain(5000) - gain(5000, "o1")|db} compared with its input.
     try: Sweep the Tone knob from dark to bright and listen to the fizz come and go.
-    engineer:
+
+    deeper:
       - title: Going deeper
         text: >
           The knob slides a treble drain, {R9|ohms} and {C6|farads}, from the op amp's plus input (darker) to its minus input
           (brighter). There's a whole page on how that works: <a href="tone.html">Inside its tone knob</a>.
-    predict:
-      ask: >
-        The fixed filter is {R7|ohms} feeding {C5|farads} to ground. But the {R8|ohms} bias resistor also connects to the
-        capacitor's top, so the capacitor sees {R7|ohms} and {R8|ohms} in parallel. With the Tone knob in the middle, where's
-        the corner?
-      answer: 1 / (2 * pi * par(R7, R8) * C5)
-      unit: hz
-      check: corner("o1", "a")
-      agree: 0.05
-      explain: >
-        {par(R7, R8)|ohms} and {C5|farads} give {answer|hz}. The simulated filter, from the first op amp's output to the second's
-        input, is 3 dB down at {check|hz}. With R7 alone you'd say {1 / (2 * pi * R7 * C5)|hz}, the figure usually quoted.
-
-    deeper:
+        question:
+          ask: >
+            The fixed filter is {R7|ohms} feeding {C5|farads} to ground. But the {R8|ohms} bias resistor also connects to the
+            capacitor's top, so the capacitor sees {R7|ohms} and {R8|ohms} in parallel. With the Tone knob in the middle, where's
+            the corner?
+          answer: 1 / (2 * pi * par(R7, R8) * C5)
+          unit: hz
+          check: corner("o1", "a")
+          agree: 0.05
+          explain: >
+            {par(R7, R8)|ohms} and {C5|farads} give {answer|hz}. The simulated filter, from the first op amp's output to the second's
+            input, is 3 dB down at {check|hz}. With R7 alone you'd say {1 / (2 * pi * R7 * C5)|hz}, the figure usually quoted.
+        sources: none
       - title: How far the knob can lift the treble
         text: >
           Turned fully bright, the treble drain hangs off the second op amp's minus input. To keep that input following

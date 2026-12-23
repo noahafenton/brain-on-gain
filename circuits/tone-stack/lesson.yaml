@@ -41,14 +41,14 @@ steps:
           These are the values in Fender's AB763 Twin Reverb: a 250 pF treble capacitor, 0.1 µF for the bass,
           0.047 µF for the middle, a 100k slope resistor, 250k treble and bass pots and a 10k middle pot. The Deluxe
           Reverb has no middle knob: a fixed 6.8k resistor sits where the pot is.
-    engineer:
+
+    deeper:
       - title: Why it's called a stack
         text: >
           On the schematic the three pots sit one above the other, treble at the top, bass in the middle, middle at
           the bottom, each one's bottom end feeding the next one's top. The order matters: everything that reaches
           the treble pot's bottom has passed through the bass and middle pots below it.
-
-    deeper:
+        sources: none
       - title: One circuit, many amps
         text: >
           Fender, Marshall and Vox amps nearly all use this same network with different values. When David Yeh and Julius
@@ -86,14 +86,14 @@ steps:
         text: >
           A crossfader can't give you more of one side without less of the other. The bass knob below can win some
           of it back, which is the first sign that these knobs don't work alone.
-    engineer:
+
+    deeper:
       - title: A high-pass with the pots
         text: >
           The treble capacitor and the resistance below it form a high-pass filter. With 250k of treble pot under a
           250 pF capacitor, it starts to pass at about 1 ÷ (2π × 250k × 250 pF), roughly
           {1 / (2 * pi * 250e3 * CT)|hz}. Only the highs take this path; the rest comes through the slope resistor.
-
-    deeper:
+        sources: none
       - title: The stack loads the tube, unevenly
         text: >
           The tube stage isn't a perfect voltage source. Looking back into its plate, the stack sees the plate resistor in
@@ -220,20 +220,23 @@ steps:
           The stack hangs right off the tube's plate, with no coupling capacitor in between. Its own capacitors block
           the plate's resting voltage instead, so all three see the full plate voltage across them. Fender rated them for
           hundreds of volts, and so must anyone building or repairing one.
-    predict:
-      ask: >
-        No steady current can flow through the slope resistor, because capacitors block both of its paths to ground.
-        So what steady voltage sits across the mid capacitor, between the slope resistor and the middle pot?
-      answer: dc("a")
-      unit: volts
-      check: dc("s") - dc("m")
-      agree: 0.01
-      explain: >
-        With no current through it, the slope resistor drops nothing, so its far end sits at the plate's
-        {answer|volts}, while the middle pot holds the capacitor's other side at ground. The simulation says
-        {check|volts}. A 63 V pedal capacitor here would fail.
 
     deeper:
+      - title: Work it out
+        text: TODO
+        question:
+          ask: >
+            No steady current can flow through the slope resistor, because capacitors block both of its paths to ground.
+            So what steady voltage sits across the mid capacitor, between the slope resistor and the middle pot?
+          answer: dc("a")
+          unit: volts
+          check: dc("s") - dc("m")
+          agree: 0.01
+          explain: >
+            With no current through it, the slope resistor drops nothing, so its far end sits at the plate's
+            {answer|volts}, while the middle pot holds the capacitor's other side at ground. The simulation says
+            {check|volts}. A 63 V pedal capacitor here would fail.
+        sources: none
       - title: The loss, in decibels
         text: >
           With every knob on 10, the stack passes {ratio(1000) / ratio(1000, "a")|pct} of the plate's signal at 1 kHz, a loss of

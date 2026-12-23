@@ -101,14 +101,14 @@ steps:
           A class A tube draws much the same current however hard it's played, so the supply hardly sags. Here, with
           the volume on {VOLUME|knob}, it draws {avg("k3") / RK3 * 1000|n} mA, against {dc("k3") / RK3 * 1000|n} mA at
           rest.
-    engineer:
+
+    deeper:
       - title: How much power
         text: >
           The speaker gets {partial("spk", 1) ^ 2 / (2 * SPK)|n} watts of the note itself. A single-ended stage can at
           best turn half its standing power into sound, and real tubes run out of room well before that: the Champ
           is a 5 watt amp.
-
-    deeper:
+        sources: none
       - title: How the transformer makes a small speaker look big
         text: >
           The speaker winding has 1/{1 / OT.speaker.turns|n} of the primary's turns. A transformer steps voltage down by its
@@ -199,25 +199,25 @@ steps:
       The 6V6's cathode sits at {dc("k3")|volts}. The comparison takes away the bypass capacitor: the cathode then
       follows the signal and fights it, and the amp is {change(1000)|dbabs} louder with it in.
     try: Compare with and without the bypass capacitor.
-    predict:
-      ask: >
-        The 6V6's cathode sits at {dc("k3")|volts} above ground, across 470 ohms. How many mA does the tube draw?
-      answer: 1000 * dc("k3") / RK3
-      unit: n
-      check: 1000 * (dc("bplus") - dc("a3")) / OT.primary.ohms
-      agree: 0.1
-      explain: >
-        Ohm's law: {answer|n} mA through the cathode. The plate's share, worked out from the voltage it drops across
-        the transformer's primary ({OT.primary.ohms|ohms}), is {check|n} mA. The rest is the screen's current, which leaves by the
-        cathode too.
-    engineer:
+
+    deeper:
       - title: Running hot
         text: >
           The plate passes about {(dc("bplus") - dc("a3")) / OT.primary.ohms * 1000|n} mA with {dc("a3") - dc("k3")|volts}
           across the tube: {(dc("a3") - dc("k3")) * (dc("bplus") - dc("a3")) / OT.primary.ohms|n} watts, at or over the 6V6GT's
           12 watt rating, every moment it's on. Champs are famous for running their 6V6s hard and getting away with it.
-
-    deeper:
+        question:
+          ask: >
+            The 6V6's cathode sits at {dc("k3")|volts} above ground, across 470 ohms. How many mA does the tube draw?
+          answer: 1000 * dc("k3") / RK3
+          unit: n
+          check: 1000 * (dc("bplus") - dc("a3")) / OT.primary.ohms
+          agree: 0.1
+          explain: >
+            Ohm's law: {answer|n} mA through the cathode. The plate's share, worked out from the voltage it drops across
+            the transformer's primary ({OT.primary.ohms|ohms}), is {check|n} mA. The rest is the screen's current, which leaves by the
+            cathode too.
+        sources: none
       - title: The load line
         text: >
           Every triode stage is two laws meeting. The plate resistor's law, Ohm's, says the more current flows, the further
@@ -390,14 +390,14 @@ steps:
     now: >
       Taking the feedback out makes it {change(1000)|dbabs} louder.
     try: Compare with and without the feedback, and listen to the bass.
-    engineer:
+
+    deeper:
       - title: Why at the cathode
         text: >
           The second stage amplifies the difference between its grid and its cathode. Feedback that lifts the cathode
           in step with the grid shrinks that difference, so less comes out. With 1.5k to ground and 22k from the
           speaker, about {RK2 / (RK2 + RNF)|pct} of the speaker's swing reaches the cathode.
-
-    deeper:
+        sources: none
       - title: Feedback by the numbers
         text: >
           Negative feedback sends a share β of the output back against the input. If A is the gain from V1b's grid to the

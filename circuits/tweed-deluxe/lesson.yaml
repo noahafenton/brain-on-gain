@@ -100,14 +100,14 @@ steps:
     now: >
       With the Bright volume on {VOLB|knob}, the Normal channel is {change(1000)|db} against the Bright volume on 2.
     try: Leave the Normal volume alone and sweep the Bright volume.
-    engineer:
+
+    deeper:
       - title: A divider you didn't ask for
         text: >
           The Normal volume's wiper feeds the mixing point through the {above("VOLN")|ohms} of track above it. The
           Bright volume's {below("VOLB")|ohms} below its wiper is a path to ground from the same point. Together
           they're a voltage divider, and the Bright knob sets its bottom half.
-
-    deeper:
+        sources: none
       - title: The divider, worked out
         text: >
           At 1 kHz the coupling capacitor is small beside a megohm, so the Normal plate's signal meets two resistances in
@@ -190,22 +190,27 @@ steps:
       {(high("kp") - low("kp")) / 2|volts}, in opposite directions, from a grid that swings
       {(high("gp") - low("gp")) / 2|volts}.
     try: Follow the two waves. They sit at very different voltages, but one rises exactly as the other falls, the same size.
-    predict:
-      ask: >
-        A cathodyne's outputs each swing about μR / (rp + (μ + 2) R) times its grid. With a 12AX7's μ of 100 and
-        plate resistance of 62.5k, and each load 56k with the next stage's 220k beside it, about 45k: what fraction?
-      answer: 100 * 45000 / (62500 + 102 * 45000)
-      unit: n
-      check: ratio(1000, "pa") / ratio(1000, "gp")
-      agree: 0.05
-      explain: >
-        Just under one: {answer|n}. The simulation says {check|n}. The current through the cathode load fights the
-        grid, as in a cathode follower, so the stage can't gain, but it doesn't lose much either.
     after:
       - title: Why it breaks up sweetly
         text: >
           Drive a cathodyne hard and its grid starts drawing current, and the two copies stop being equal. That
           lopsidedness is part of the 5E3's sound when it's flat out.
+
+    deeper:
+      - title: Work it out
+        text: TODO
+        question:
+          ask: >
+            A cathodyne's outputs each swing about μR / (rp + (μ + 2) R) times its grid. With a 12AX7's μ of 100 and
+            plate resistance of 62.5k, and each load 56k with the next stage's 220k beside it, about 45k: what fraction?
+          answer: 100 * 45000 / (62500 + 102 * 45000)
+          unit: n
+          check: ratio(1000, "pa") / ratio(1000, "gp")
+          agree: 0.05
+          explain: >
+            Just under one: {answer|n}. The simulation says {check|n}. The current through the cathode load fights the
+            grid, as in a cathode follower, so the stage can't gain, but it doesn't lose much either.
+        sources: none
 
   - id: sag
     nav: Cathode bias
@@ -224,14 +229,14 @@ steps:
     now: >
       Flat out, the power tubes' cathode rises to {avg("kc")|volts}, from {avg("kc", "compare")|volts} played quietly.
     try: Compare flat out with quiet, and watch the cathode line climb.
-    engineer:
+
+    deeper:
       - title: No feedback
         text: >
           The Deluxe Reverb takes a little of the speaker's signal back to its phase inverter. The 5E3 takes none, so
           its gain, its frequency response and its distortion are whatever its tubes and transformer make them. That's
           more gain, a looser low end, and a raw edge that feedback would tidy away.
-
-    deeper:
+        sources: none
       - title: Where the cathode settles
         text: >
           Everything both 6V6s draw, plates and screens, leaves through {RKC|ohms}, so the cathode's voltage is that total

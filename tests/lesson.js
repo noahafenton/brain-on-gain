@@ -38,13 +38,14 @@ process.stdin.on("data", (d) => (text += d)).on("end", () => {
     const e = K.env(doc, settings, compare, extra), r = { id: step.id, text: {} };
     try {
       for (const key of ["lead", "now", "try"]) if (step[key]) r.text[key] = K.fill(step[key], e);
-      for (const part of [...(step.after || []), ...(step.engineer || [])]) r.text[part.title] = K.fill(part.text, e);
+      for (const part of step.after || []) r.text[part.title] = K.fill(part.text, e);
       dig(step.deeper, e, (c) => {
         const set = { ...settings, ...c.set };
         return K.env(doc, set, c.compare && Object.keys(c.compare).length ? { ...set, ...c.compare } : compare, extra);
       }, r);
-      if (step.predict) {
-        const q = step.predict, qe = K.env(doc, { ...settings, ...(q.set || {}) }, null, extra);
+      for (const { question: q } of step.deeper || []) {
+        if (!q) continue;
+        const qe = K.env(doc, { ...settings, ...(q.set || {}) }, null, extra);
         const answer = K.calc(q.answer, qe), check = K.calc(q.check, qe);
         qe.vars.answer = answer; qe.vars.check = check;
         r.question = { ask: K.fill(q.ask, qe), answer, check, agree: q.agree ?? 0.15, explain: K.fill(q.explain, qe) };

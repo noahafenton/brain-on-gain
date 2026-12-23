@@ -2,8 +2,8 @@
 check that everything they mention exists, and turn them into JSON for the site.
 
 A lesson is steps of plain text plus a few kinds of instruction: which parts to highlight,
-which knobs to offer, what to compare against, and questions with a textbook answer that the
-simulator checks. tests/test_lessons.py makes sure every number a lesson states is true."""
+which knobs to offer, what to compare against, and "Dig deeper" sections (engine/deeper.py), which hold
+the theory and questions with a textbook answer that the simulator checks. tests/test_lessons.py makes sure every number a lesson states is true."""
 import functools
 import json
 
@@ -12,8 +12,7 @@ import yaml
 from engine import circuit, deeper
 from engine.circuit import CIRCUITS, CircuitError, number
 
-DEPTHS = {"both", "player", "engineer"}
-UNITS = {"hz", "pct", "db", "ohms", "farads", "n", "volts", "times"}
+RETIRED = {"depth", "engineer", "predict", "engineer_only"}  # from when lessons had two depths: all of it goes in `deeper:` now
 SCOPE_RATE = 24000  # samples a second on the page's scope (site/lessonkit.js), unless a scope says
 
 
@@ -29,9 +28,14 @@ def check(lesson, doc):
     parts = doc["parts"]
     settable, known = deeper.settings(doc)
     where = lambda step: f"step {step.get('id', '?')}"
+    for at, holder in [("lesson", lesson)] + [(where(s), s) for s in lesson["steps"]]:
+        if RETIRED & set(holder):  # or the page would leave it out without a word
+            raise CircuitError(f"{at}: {', '.join(sorted(RETIRED & set(holder)))} is gone. Put notes and questions in its deeper: sections")
     for pid, c in (lesson.get("controls") or {}).items():
         if "choices" in c:  # buttons that each set several things at once
             for label, change in c["choices"]:
+                if not isinstance(label, str):  # YAML reads a bare On or Off as true or false
+                    raise CircuitError(f"control {pid}: a choice's label must be text, not {label!r}. Put it in quotes")
                 for key in change:
                     if key not in settable:
                         raise CircuitError(f"control {pid}, choice {label}: sets {key}, which isn't in the circuit")
@@ -85,15 +89,13 @@ def check(lesson, doc):
     if len(ids) != len(set(ids)):
         raise CircuitError("two steps share an id")
     for step in lesson["steps"]:
-        if step.get("depth", "both") not in DEPTHS:
-            raise CircuitError(f"{where(step)}: depth must be one of {', '.join(sorted(DEPTHS))}")
         for pid in step.get("parts", []):
             if pid not in parts:
                 raise CircuitError(f"{where(step)}: highlights {pid}, which isn't in the circuit")
         for pid in step.get("controls", []):
             if pid not in (lesson.get("controls") or {}):
                 raise CircuitError(f"{where(step)}: offers {pid}, which has no entry under controls")
-        settings = [step.get("set", {}), (step.get("compare") or {}).get("settings", {}), (step.get("predict") or {}).get("set", {})]
+        settings = [step.get("set", {}), (step.get("compare") or {}).get("settings", {})]
         for s in settings:
             for pid in s:
                 if pid not in settable:
@@ -102,14 +104,7 @@ def check(lesson, doc):
         labels = (step.get("compare") or {}).get("labels")
         if labels is not None and len(labels) != 2:
             raise CircuitError(f"{where(step)}: a comparison needs exactly two labels; quote any label with a comma in it")
-        q = step.get("predict")
-        if q:
-            for key in ("ask", "answer", "unit", "check", "explain"):
-                if key not in q:
-                    raise CircuitError(f"{where(step)}: a question needs {key}")
-            if q["unit"] not in UNITS:
-                raise CircuitError(f"{where(step)}: unit must be one of {', '.join(sorted(UNITS))}")
-    deeper.check([(where(step), step.get("deeper")) for step in lesson["steps"]], lesson.get("sources"), doc)
+    deeper.check([(where(step), step.get("deeper")) for step in lesson["steps"]], lesson.get("sources"), doc, questions=True)
     for pid in (lesson.get("drawing") or {}).get("parts", {}):
         if pid not in parts:
             raise CircuitError(f"drawing: {pid} isn't in the circuit")
@@ -135,8 +130,6 @@ def for_browser(name):
             step["scope"] = {**lesson["scope"], **step["scope"]}
         if (step.get("compare") or {}).get("settings"):
             step["compare"] = {**step["compare"], "settings": nums(step["compare"]["settings"])}
-        if (step.get("predict") or {}).get("set"):
-            step["predict"] = {**step["predict"], "set": nums(step["predict"]["set"])}
         if step.get("deeper"):
             step["deeper"] = deeper.for_browser(step["deeper"])
         out["steps"].append(step)
@@ -165,7 +158,6 @@ def course():
                                        f"but course.yaml puts it at lesson {n} of module {m}")
                 item.setdefault("title", lesson["title"])
                 item.setdefault("summary", lesson["summary"])
-                item["engineer_only"] = bool(lesson.get("engineer_only"))
                 item["href"] = f"learn.html?lesson={item['lesson']}"
             elif item.get("practice"):  # meter practice, in the editor
                 from engine import practice

@@ -37,29 +37,29 @@ steps:
         text: >
           Thousands of turns of thin wire add up to three things at once: a <b>coil</b>, which resists quick changes,
           a few thousand ohms of <b>resistance</b>, and a little <b>capacitance</b>. Your amp hears all of that, not just the strings.
-    engineer:
+
+    deeper:
       - title: Why there's a peak
         text: >
           The coil and the cable's capacitance trade energy back and forth, like a weight on a spring. They do it most
           easily at one pitch, the <b>resonant frequency</b>: f = 1 ÷ (2π√(LC)). Well below it, the coil hardly matters.
           Above it, the capacitance shorts the treble to ground, so the sound falls away fast.
-    predict:
-      ask: >
-        The coil is {PUL|henries}. The cable ({CABLE|farads}) and the pickup's own capacitance ({PUC|farads})
-        add up to {CABLE + PUC|farads}. Using f = 1 ÷ (2π√(LC)), where should the peak be?
-      answer: 1 / (2*pi*sqrt(PUL*(CABLE + PUC)))
-      unit: hz
-      check: peak()
-      agree: 0.15
-      explain: >
-        The formula gives {answer|hz}. The simulated guitar peaks at {check|hz}. The gap is damping: whatever
-        soaks up the ringing also pulls the peak down. Most of it isn't the coil's {PUR|ohms} of wire but the
-        {par(VOL.track, TONE.track, AMP)|ohms} that the knobs and the amp hang across the output. Their share of
-        1 ÷ Q is {sqrt(PUL / (CABLE + PUC)) / par(VOL.track, TONE.track, AMP)|n}, against the wire's
-        {PUR / sqrt(PUL / (CABLE + PUC))|n}, {(sqrt(PUL / (CABLE + PUC)) / par(VOL.track, TONE.track, AMP)) / (PUR / sqrt(PUL / (CABLE + PUC)))|n}
-        times as much. Simple formulas rarely match a real circuit exactly, but they tell you where to look.
-
-    deeper:
+        question:
+          ask: >
+            The coil is {PUL|henries}. The cable ({CABLE|farads}) and the pickup's own capacitance ({PUC|farads})
+            add up to {CABLE + PUC|farads}. Using f = 1 ÷ (2π√(LC)), where should the peak be?
+          answer: 1 / (2*pi*sqrt(PUL*(CABLE + PUC)))
+          unit: hz
+          check: peak()
+          agree: 0.15
+          explain: >
+            The formula gives {answer|hz}. The simulated guitar peaks at {check|hz}. The gap is damping: whatever
+            soaks up the ringing also pulls the peak down. Most of it isn't the coil's {PUR|ohms} of wire but the
+            {par(VOL.track, TONE.track, AMP)|ohms} that the knobs and the amp hang across the output. Their share of
+            1 ÷ Q is {sqrt(PUL / (CABLE + PUC)) / par(VOL.track, TONE.track, AMP)|n}, against the wire's
+            {PUR / sqrt(PUL / (CABLE + PUC))|n}, {(sqrt(PUL / (CABLE + PUC)) / par(VOL.track, TONE.track, AMP)) / (PUR / sqrt(PUL / (CABLE + PUC)))|n}
+            times as much. Simple formulas rarely match a real circuit exactly, but they tell you where to look.
+        sources: none
       - title: A pickup on paper
         text: >
           Fender lists two figures for its pickups: DC resistance, what your meter reads across the leads, and
@@ -128,26 +128,26 @@ steps:
         text: >
           Volume knobs use an <b>audio taper</b> track, which changes slowly at first. At 5, only about a tenth of the
           track is below the wiper. We hear loudness on a stretched scale, so this feels more even than a straight track would.
-    engineer:
+
+    deeper:
       - title: The divider formula
         text: >
           Out = in × R<sub>below</sub> ÷ (R<sub>below</sub> + R<sub>above</sub>). The two always add up to the whole track,
           so the fraction is just the share below the wiper. In a real guitar, the amp's 1M input sits alongside
           R<sub>below</sub> and the pickup's resistance sits in series, so the real answer comes out a little lower.
-    predict:
-      set: { VOL: 0.5 }
-      ask: >
-        At 5, the wiper has {below("VOL")|ohms} of track below it, out of {VOL.track|ohms}. What fraction of the
-        signal should reach the amp? (A percentage is fine.)
-      answer: below("VOL") / VOL.track
-      unit: pct
-      check: ratio(100)
-      agree: 0.15
-      explain: >
-        The divider gives {answer|pct}. The simulated guitar sends {check|pct}: the amp's input and the pickup's
-        resistance take a little more, just as the formula ignored.
-
-    deeper:
+        question:
+          set: { VOL: 0.5 }
+          ask: >
+            At 5, the wiper has {below("VOL")|ohms} of track below it, out of {VOL.track|ohms}. What fraction of the
+            signal should reach the amp? (A percentage is fine.)
+          answer: below("VOL") / VOL.track
+          unit: pct
+          check: ratio(100)
+          agree: 0.15
+          explain: >
+            The divider gives {answer|pct}. The simulated guitar sends {check|pct}: the amp's input and the pickup's
+            resistance take a little more, just as the formula ignored.
+        sources: none
       - title: Why 250k, and why 500k
         text: >
           Fender's wiring diagram for its vintage Strat pickups calls for a 250K volume pot and 250K tone pots. Its
@@ -245,23 +245,25 @@ steps:
         text: >
           Some guitars add a small capacitor across the volume knob, called a <b>treble bleed</b>. It lets treble skip past
           the resistor. That's a lesson for later.
-    engineer:
+
+    deeper:
       - title: A filter made of the knob and the cable
         text: >
           From the cable's point of view, both halves of the track feed it side by side (in parallel). That resistance and
           the cable's capacitance make a treble cut that starts at f = 1 ÷ (2π × R × C).
-    predict:
-      set: { VOL: 0.7 }
-      ask: >
-        At 7, the knob has {below("VOL")|ohms} below the wiper and {above("VOL")|ohms} above it. Side by side,
-        that's {par(below("VOL"), above("VOL"))|ohms}. With {CABLE|farads} of cable, where does the treble cut start?
-      answer: 1 / (2*pi*par(below("VOL"), above("VOL"))*CABLE)
-      unit: hz
-      check: corner()
-      agree: 0.15
-      explain: >
-        The formula gives {answer|hz}. The simulated guitar is 3 dB down at {check|hz}. A longer cable has more
-        capacitance, which moves the cut lower. You can try that in the last step.
+        question:
+          set: { VOL: 0.7 }
+          ask: >
+            At 7, the knob has {below("VOL")|ohms} below the wiper and {above("VOL")|ohms} above it. Side by side,
+            that's {par(below("VOL"), above("VOL"))|ohms}. With {CABLE|farads} of cable, where does the treble cut start?
+          answer: 1 / (2*pi*par(below("VOL"), above("VOL"))*CABLE)
+          unit: hz
+          check: corner()
+          agree: 0.15
+          explain: >
+            The formula gives {answer|hz}. The simulated guitar is 3 dB down at {check|hz}. A longer cable has more
+            capacitance, which moves the cut lower. You can try that in the last step.
+        sources: none
 
   - id: tone
     nav: Tone
@@ -285,25 +287,25 @@ steps:
           At 0, the knob is nearly a wire and the capacitor connects straight to the pickup. Now the coil rings with the
           tone capacitor instead of the cable, at a much lower pitch: a honky, vocal lift. Guitarists call it the
           <b>woman tone</b>, and plenty of classic solos use it.
-    engineer:
+
+    deeper:
       - title: Same formula, bigger capacitor
         text: >
           At 0, the tone capacitor joins the cable and the pickup's own capacitance, all side by side, so they add up.
           The coil now rings against about 38 times more capacitance, so the peak moves down by about √38, roughly 6 times.
-    predict:
-      set: { TONE: 0 }
-      ask: >
-        With the tone on 0, the {PUL|henries} coil rings with the tone capacitor, the cable and the pickup's own
-        capacitance: {CT + CABLE + PUC|farads} in all. Where's the honk?
-      answer: 1 / (2*pi*sqrt(PUL*(CT + CABLE + PUC)))
-      unit: hz
-      check: peak()
-      agree: 0.15
-      explain: >
-        The formula gives {answer|hz}. The simulated guitar honks at {check|hz}, pulled down a little by the coil's
-        resistance again. Same physics as the sparkle peak, just a bigger capacitor.
-
-    deeper:
+        question:
+          set: { TONE: 0 }
+          ask: >
+            With the tone on 0, the {PUL|henries} coil rings with the tone capacitor, the cable and the pickup's own
+            capacitance: {CT + CABLE + PUC|farads} in all. Where's the honk?
+          answer: 1 / (2*pi*sqrt(PUL*(CT + CABLE + PUC)))
+          unit: hz
+          check: peak()
+          agree: 0.15
+          explain: >
+            The formula gives {answer|hz}. The simulated guitar honks at {check|hz}, pulled down a little by the coil's
+            resistance again. Same physics as the sparkle peak, just a bigger capacitor.
+        sources: none
       - title: The honk follows the coil
         text: >
           With the tone on 0, the tone capacitor is the resonance's capacitor, and f0 = 1 ÷ (2π√(LC)) puts the honk wherever

@@ -37,7 +37,8 @@ steps:
         text: >
           The wall's 120 volts is its RMS value, the steady voltage that would heat a heater just as much. The wave itself
           peaks at 1.41 times that, {high("line")|volts}. Every voltage on a transformer's label is RMS too.
-    engineer:
+
+    deeper:
       - title: Turns ratio
         text: >
           A transformer's voltages are in the ratio of its turns. With nothing connected, each half of this one's
@@ -45,8 +46,7 @@ steps:
           it gives less, because the current the diodes pull in short bursts drops voltage in the windings' own
           resistance: here each half swings to {high("ra") / high("line")|n} times the wall's peak. That's why Hammond
           rates it at 325 volts a side, {325 / 120|n} times the wall: the label is for a transformer hard at work.
-
-    deeper:
+        sources: none
       - title: RMS, peak and the transformer's label
         text: >
           A wave that swings to a peak V spends most of its time below it. What heats a resistor is the average of the
@@ -133,15 +133,15 @@ steps:
         text: >
           A huge reservoir capacitor makes the diodes pass enormous pulses of current to fill it at switch-on, which is hard
           on the transformer, the diodes and a rectifier tube. Amp designers pick the size the rectifier can take.
-    engineer:
+
+    deeper:
       - title: A rule of thumb
         text: >
           If the capacitor fed the amp for the whole time between pushes, the ripple would be the current divided by
           (120 × the capacitance): {(avg("bplus") / POWER + avg("pre") / PREAMP + avg("bplus") / RBL) / (120 * C1)|volts}.
           The real ripple, {ripple("bplus")|volts}, is less, because the diodes start refilling it before the gap is over.
           The rule is a worst case, which is the right way round for a designer.
-
-    deeper:
+        sources: none
       - title: Why the diodes work in bursts
         text: >
           A diode only conducts while its end of the winding is above B+. B+ never falls below {low("bplus")|volts}, and
@@ -220,19 +220,22 @@ steps:
         text: >
           Real amps chain several of these, one for the power tubes' screens, one for each preamp stage, so the most sensitive
           first stage gets the smoothest supply. A tech checking for hum measures each one in turn.
-    predict:
-      ask: >
-        Ripple at 120 Hz is smoothed by the dropping resistor and the capacitor after it, by about 2π × 120 × R × C. With the
-        {RD|ohms} resistor and {C2|farads} capacitor, how many times smaller is the ripple on the preamp supply?
-      answer: 2 * pi * 120 * RD * C2
-      unit: n
-      check: ripple("bplus") / ripple("pre")
-      agree: 0.2
-      explain: >
-        2π × 120 × {RD|ohms} × {C2|farads} is {answer|n}. The simulation says {check|n}. It's not exact, because the
-        ripple isn't a pure 120 Hz wave and the preamp draws current too.
 
     deeper:
+      - title: Work it out
+        text: TODO
+        question:
+          ask: >
+            Ripple at 120 Hz is smoothed by the dropping resistor and the capacitor after it, by about 2π × 120 × R × C. With the
+            {RD|ohms} resistor and {C2|farads} capacitor, how many times smaller is the ripple on the preamp supply?
+          answer: 2 * pi * 120 * RD * C2
+          unit: n
+          check: ripple("bplus") / ripple("pre")
+          agree: 0.2
+          explain: >
+            2π × 120 × {RD|ohms} × {C2|farads} is {answer|n}. The simulation says {check|n}. It's not exact, because the
+            ripple isn't a pure 120 Hz wave and the preamp draws current too.
+        sources: none
       - title: Decoupling, by Ohm's law
         text: >
           The preamp's whole current flows through {RD|ohms}, so it drops a steady voltage there as well as smoothing the
@@ -272,15 +275,15 @@ steps:
           A charge of a few hundred volts across your chest can stop your heart. Before you touch anything inside an amp,
           unplug it, drain the capacitors with a resistor and clip leads, and measure B+ with your meter until it reads
           nothing. The bleeder helps, but bleeders fail open. Then measure again. The safety lesson goes through it step by step.
-    engineer:
+
+    deeper:
       - title: How long it takes
         text: >
           The capacitors drain through the bleeder with a time constant of R × C, here about
           {RBL * (C1 + C2)|n} seconds. It takes five time constants, about {5 * RBL * (C1 + C2)|n} seconds, to drain below
           1% of the {when("bplus", 0.49)|volts} it started at. Without a working bleeder it can take hours. Either way, you
           measure before you touch.
-
-    deeper:
+        sources: none
       - title: The energy, and the bleeder's job
         text: >
           A capacitor stores ½ × C × V² of energy. With the amp switched off, the two capacitors hold

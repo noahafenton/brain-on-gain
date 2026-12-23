@@ -60,25 +60,25 @@ steps:
       after the mixer it's {ratio(1000, "ga")|times}. The phase inverter hands each power tube
       {ratio(1000, "xa")|times}, and the speaker gets {ratio(1000)|times}.
     try: Turn the treble and bass and watch where in the chain the curve changes. Only the tone stack shapes it.
-    engineer:
+
+    deeper:
       - title: Why not one big stage
         text: >
           A single triode gives about 60 times at most, and the tone stack wastes most of it on purpose. Stages in a row
           multiply: two 12AX7 stages and the phase inverter could give tens of thousands of times, far more than the power
           tubes need. That spare gain is what lets the tone stack, the volume and the mixer all take their share.
-    predict:
-      ask: >
-        The mixer is two 220k resistors: this channel's, and the silent reverb channel's, whose far end is as good as
-        ground. What fraction of the second stage's signal reaches the phase inverter's input capacitor?
-      answer: 220 / (220 + 220)
-      unit: n
-      check: ratio(1000, "mj") / ratio(1000, "mx")
-      agree: 0.1
-      explain: >
-        Half: {answer|n}. The simulation says {check|n}. It's a plain divider, and almost nothing else loads it,
-        because the phase inverter's input barely draws any current.
-
-    deeper:
+        question:
+          ask: >
+            The mixer is two 220k resistors: this channel's, and the silent reverb channel's, whose far end is as good as
+            ground. What fraction of the second stage's signal reaches the phase inverter's input capacitor?
+          answer: 220 / (220 + 220)
+          unit: n
+          check: ratio(1000, "mj") / ratio(1000, "mx")
+          agree: 0.1
+          explain: >
+            Half: {answer|n}. The simulation says {check|n}. It's a plain divider, and almost nothing else loads it,
+            because the phase inverter's input barely draws any current.
+        sources: none
       - title: The long-tailed pair, by the book
         text: >
           Each half of the 12AT7 obeys the triode's law: its current is its µ times the grid-to-cathode voltage, plus the
@@ -168,7 +168,8 @@ steps:
     try: >
       Turn the volume up to 10 and watch the phase inverter's plate: around 8 it starts to flatten too. The second
       preamp stage is the last to go.
-    engineer:
+
+    deeper:
       - title: Headroom, stage by stage
         text: >
           Each stage can only swing so far before its tube cuts off or saturates: the preamp stages about 50 volts either
@@ -176,6 +177,7 @@ steps:
           guitar to that stage, and the smallest answer is the stage that clips first. In this amp that's the power tubes,
           by a long way. Amps built to break up in the preamp, like most high-gain amps, put more gain stages in front, so
           the preamp runs out first.
+        sources: none
 
   - id: supply
     nav: The supply
@@ -192,15 +194,20 @@ steps:
       With the amp idle, A sits at {dc("bplus")|volts}, B at {dc("b2")|volts}, C at {dc("b3")|volts} and D at
       {dc("b4")|volts}. Fender's schematic marks 420, 415, 325 and 280.
     try: Tap the choke and each filter capacitor to read what it does.
-    predict:
-      ask: >
-        About 4.5 mA flows from C to D through the 10k resistor, for the preamp tubes. How many volts lower than C is D?
-      answer: 10000 * 0.0045
-      unit: n
-      check: dc("b3") - dc("b4")
-      agree: 0.1
-      explain: >
-        10k × 4.5 mA is {answer|n} volts. The simulation says {check|n}: Ohm's law, all the way down the supply.
+
+    deeper:
+      - title: Work it out
+        text: TODO
+        question:
+          ask: >
+            About 4.5 mA flows from C to D through the 10k resistor, for the preamp tubes. How many volts lower than C is D?
+          answer: 10000 * 0.0045
+          unit: n
+          check: dc("b3") - dc("b4")
+          agree: 0.1
+          explain: >
+            10k × 4.5 mA is {answer|n} volts. The simulation says {check|n}: Ohm's law, all the way down the supply.
+        sources: none
 
   - id: sag
     nav: Sag
@@ -221,13 +228,15 @@ steps:
       {when("bplus", 0.19)|volts}. The stock 5AR4 would go from {when("bplus", 0, "compare")|volts} to
       {when("bplus", 0.19, "compare")|volts}.
     try: Swap the rectifier and listen to the riff's attacks. The 5Y3GT squashes and blooms; the 5AR4 is tighter.
-    engineer:
+
+    deeper:
       - title: Why it isn't five times the sag
         text: >
           The tube's own drop is five times the 5AR4's, but the transformer's windings and the reservoir capacitor give
           way by the same amount whichever tube is in the socket. So the whole supply sags about one and a half times as
           far. It also idles lower, which takes a little off the amp's top volume, and players hear that as part of the
           5Y3GT's softness.
+        sources: none
 
   - id: feedback
     nav: Feedback
@@ -253,18 +262,21 @@ steps:
           subtracting. This amp would get about 6 dB louder and ring, and an amp with more feedback squeals on its own.
           That's the first thing to check when an amp howls after a new transformer. Swapping the speaker's own two
           wires doesn't do it: the feedback is taken from the transformer, before the speaker.
-    predict:
-      ask: >
-        The 820 ohm and 47 ohm resistors make a divider from the speaker to ground. What fraction of the speaker's
-        voltage reaches the bottom of the tail?
-      answer: 47 / (820 + 47)
-      unit: n
-      check: ratio(1000, "fb") / ratio(1000)
-      agree: 0.05
-      explain: >
-        47 ÷ 867 is {answer|n}, about a twentieth. The simulation agrees: {check|n}.
 
     deeper:
+      - title: Work it out
+        text: TODO
+        question:
+          ask: >
+            The 820 ohm and 47 ohm resistors make a divider from the speaker to ground. What fraction of the speaker's
+            voltage reaches the bottom of the tail?
+          answer: 47 / (820 + 47)
+          unit: n
+          check: ratio(1000, "fb") / ratio(1000)
+          agree: 0.05
+          explain: >
+            47 ÷ 867 is {answer|n}, about a twentieth. The simulation agrees: {check|n}.
+        sources: none
       - title: How much the loop takes back
         text: >
           Feedback is a loop: the amp's gain A forward, a fraction β of the output sent back to subtract from the input.
@@ -323,6 +335,7 @@ steps:
       The bass at 100 Hz comes out at {gain(100)|db} and the treble at 3 kHz at {gain(3000)|db}, the middle at 1 kHz at
       {gain(1000)|db}.
     try: Turn the bass up with the volume high and listen to the low notes break up first. The power tubes clip on whatever is biggest.
+
 sources:
   ab763: Fender Deluxe Reverb AB763 schematic (Fender, 1963)
   rca-12at7: RCA 12AT7 high-mu twin triode datasheet (March 1954)

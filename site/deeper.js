@@ -1,7 +1,8 @@
 /* "Dig deeper": the datasheet-level layer, folded away under a lesson's step (learn.js), and under a meter task or a
    repaired fault (editor.js). A blank line in its text starts a new paragraph, and a paragraph starting "= " is a
    formula, set on its own line. Every page passes its own `fill`, which works out the {formulas} for the circuit on
-   show. engine/deeper.py checks the sections. */
+   show. A lesson's section can end with a question, which the page draws and marks (`ask`). engine/deeper.py checks
+   the sections. */
 (function (root) {
   const opened = new Set(); // which ones are open, so redrawing the panel doesn't fold them again
   document.addEventListener("toggle", (e) => {
@@ -16,11 +17,12 @@
     return h;
   }
   root.Deeper = {
-    // the sections, folded. `id`: what they belong to on this page; `sources`: the file's list, by key.
-    html: (sections, sources, id, fill) => (sections || []).map((d, i) => {
-      const key = `${id}/${i}`, from = d.sources.map((r) => sources[r]).join("; ");
-      return `<details class="box deeper" data-key="${key}"${opened.has(key) ? " open" : ""}><summary><span><span class="tag">Dig deeper:</span> ${d.title}</span></summary>` +
-        `<div class="deep-body" data-i="${i}">${body(d, fill)}</div><p class="sources">From: ${from}</p></details>`;
+    // the sections, folded. `id`: what they belong to on this page; `sources`: the file's list, by key;
+    // `ask`: draws a section's question.
+    html: (sections, sources, id, fill, ask) => (sections || []).map((d, i) => {
+      const key = `${id}/${i}`, from = d.sources.length ? "From: " + d.sources.map((r) => sources[r]).join("; ") : "Our own explanation, worked out on this circuit. It cites no outside source.";
+      return `<details class="box deeper" data-key="${key}"${opened.has(key) ? " open" : ""}><summary><span><span class="tag">Dig deeper:</span> ${d.title}${d.question ? ` <span class="hasq">Includes a question</span>` : ""}</span></summary>` +
+        `<div class="deep-body" data-i="${i}">${body(d, fill)}</div>${d.question && ask ? ask(d.question) : ""}<p class="sources">${from}</p></details>`;
     }).join(""),
     // work the numbers out again, where they are: they follow the knobs
     update: (el, sections, fill) => el.querySelectorAll(".deep-body").forEach((b) => (b.innerHTML = body(sections[+b.dataset.i], fill))),

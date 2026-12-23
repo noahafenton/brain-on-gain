@@ -1,6 +1,6 @@
 /* Runs any lesson: lessons/<id>.json, built from circuits/<id>/lesson.yaml and circuit.yaml.
-   Player depth shows plain-words steps. Engineer depth adds the maths, extra steps, and questions
-   the simulator checks. */
+   Each step says what it does in plain words. The theory, and questions the simulator checks, are folded away under
+   "Dig deeper" (deeper.js). */
 {
 const $ = (id) => document.getElementById(id), S = self.Sound, C = self.Circuit, K = self.LessonKit, P = self.Progress;
 const Y = "#ffe14d", L = "#fff", OLD = "#ff9d94", SOFT = "#ffd9d6";
@@ -8,7 +8,7 @@ const RIFFS = { lead: "Lead riff", chords: "Chords" };
 const FREQS = Array.from({ length: 120 }, (_, i) => 30 * Math.pow(16000 / 30, i / 119));
 const id = new URLSearchParams(location.search).get("lesson") || "guitar-knobs";
 
-let lesson, doc, stock, values, steps = [], step = 0, depth = P.depth();
+let lesson, doc, stock, values, steps = [], step = 0;
 let riff = "lead", side = "with", real = false;
 const answers = {}; // step id -> what happened with its question on this visit
 
@@ -287,12 +287,20 @@ function readout() {
   if (el && n) el.innerHTML = fill(n);
   self.Deeper.update($("panel"), current().deeper, fill);
 }
-function question(s) {
-  const q = s.predict, e = K.env(doc, { ...values, ...(q.set || {}) }, null, extra()), a = answers[s.id];
-  let h = `<div class="box predict"><p class="tag">Work it out</p><p>${K.fill(q.ask, e)}</p>`;
+// A question is about the step as it opens, plus its own `set`, wherever the knobs are now: the setting the tests
+// hold its answer to. So asking or answering one never moves a knob, and moving a knob never changes the question.
+const asked = {}; // step id -> its question's view of the circuit
+const questionOf = (s) => s.deeper?.find((d) => d.question)?.question;
+function askedEnv(s) {
+  return (asked[s.id] ??= K.env(doc, Object.assign({ ...stock }, ...steps.slice(0, steps.indexOf(s) + 1).map((x) => x.set || {}), questionOf(s).set), null,
+    { input_volts: lesson.input_volts, tone: s.tone ?? lesson.tone, scope: s.scope ?? lesson.scope }));
+}
+function question(q) {
+  const s = current(), e = askedEnv(s), a = answers[s.id];
+  let h = `<div class="predict"><p class="tag">Work it out</p><p>${K.fill(q.ask, e)}</p>`;
   if (a?.right || a?.shown) {
     e.vars.answer = K.calc(q.answer, e); e.vars.check = K.calc(q.check, e);
-    h += `<p class="reply">${a.right ? "<b>Right.</b> " : ""}${K.fill(q.explain, e)}</p>`;
+    h += `<p class="reply" id="reply" tabindex="-1">${a.right ? "<b>Right.</b> " : ""}${K.fill(q.explain, e)}</p>`;
   } else {
     h += `<form id="answer" class="answer"><label for="guess" class="visually-hidden">Your answer</label>
       <input id="guess" inputmode="decimal" autocomplete="off" placeholder="${K.EXAMPLE[q.unit]}">
@@ -302,16 +310,13 @@ function question(s) {
   return h + "</div>";
 }
 function drawPanel() {
-  const s = current(), eng = depth === "engineer";
+  const s = current();
   let h = `<h1>${s.title}</h1><p class="lead">${fill(s.lead)}</p>`;
   const ctl = (s.controls || []).map(control).join("");
   h += `<div class="box${s.free ? " free" : ""}">${ctl}<p class="${ctl ? "now" : ""}" id="now"></p></div>`;
   if (s.try) h += `<p><span class="tag">Try this:</span> ${fill(s.try)}</p>`;
   for (const part of s.after || []) h += `<h2>${part.title}</h2><p>${fill(part.text)}</p>`;
-  if (eng) for (const part of s.engineer || []) h += `<div class="box engineer"><p class="tag">Engineer</p><h2>${part.title}</h2><p>${fill(part.text)}</p></div>`;
-  if (eng && s.predict) h += question(s);
-  h += self.Deeper.html(s.deeper, lesson.sources, s.id, fill);
-  if (!eng && (s.predict || s.engineer)) h += `<div class="box hook"><p>Want to see where these numbers come from, and work one out yourself? <button id="go-engineer">Switch to Engineer</button></p></div>`;
+  h += self.Deeper.html(s.deeper, lesson.sources, s.id, fill, question);
   if (s.free) h += `<p><button id="reset">Back to stock</button></p>`;
   const last = step === steps.length - 1;
   h += `<div class="next">` + (step ? `<button id="back">Back</button>` : "") +
@@ -319,7 +324,7 @@ function drawPanel() {
   $("panel").innerHTML = h;
   readout();
   onward();
-  if (last) P.finished(lesson.id, depth);
+  if (last) P.finished(lesson.id);
 }
 function onward() { // on the last step, straight on to the next lesson once the course has loaded
   const a = $("onward"), n = self.CourseNav?.after();
@@ -330,7 +335,6 @@ function onward() { // on the last step, straight on to the next lesson once the
 self.CourseNav?.ready.then(onward, () => {});
 function drawSteps() {
   $("steps").innerHTML = steps.map((s, i) => `<button id="s-${s.id}" data-step="${i}"${i === step ? ' aria-current="step"' : ""}>${i + 1}. ${s.nav}</button>`).join("");
-  for (const d of ["player", "engineer"]) $("depth-" + d)?.setAttribute("aria-pressed", depth === d);
 }
 function drawPlayer() {
   $("play").textContent = on ? "Stop" : "Play";
@@ -356,20 +360,11 @@ function go(i) {
   step = Math.max(0, Math.min(steps.length - 1, i));
   const s = current();
   Object.assign(values, s.set || {});
-  if (depth === "engineer" && s.predict?.set) Object.assign(values, s.predict.set); // show the circuit the question is about
   real = !!s.real;
   if (!hasOther()) side = "with";
   if (riff.startsWith("tone:") && riff !== toneRiff()) setRiff(toneRiff() || "lead"); // this step's tone, or back to the riffs
   drawSteps(); drawPanel(); update();
   $("tip").textContent = "Every part here is real. Tap one to read what it does.";
-}
-function setDepth(d) {
-  const at = current()?.id;
-  depth = lesson.engineer_only ? "engineer" : d;
-  if (!lesson.engineer_only) P.setDepth(d);
-  steps = lesson.steps.filter((s) => (s.depth || "both") === "both" || s.depth === d);
-  const i = steps.findIndex((s) => s.id === at);
-  go(i >= 0 ? i : 0);
 }
 
 // ---------- events ----------
@@ -378,21 +373,19 @@ document.addEventListener("click", (e) => {
   if (!t) return;
   if (t.id === "play") play();
   else if (t.dataset.step) go(+t.dataset.step);
-  else if (t.dataset.depth) setDepth(t.dataset.depth);
   else if (t.dataset.choice) { Object.assign(values, lesson.controls[t.dataset.choice].choices[+t.dataset.index][1]); drawPanel(); update(); }
-  else if (t.id === "go-engineer") { setDepth("engineer"); $("panel").scrollIntoView({ behavior: "smooth" }); }
   else if (t.dataset.riff) { setRiff(t.dataset.riff); update(); }
   else if (t.dataset.side) { side = t.dataset.side; mix(); drawPlayer(); }
   else if (t.id === "next") { go(step + 1); scrollTo({ top: 0, behavior: "smooth" }); }
   else if (t.id === "back") go(step - 1);
   else if (t.id === "reset") { Object.assign(values, stock); drawPanel(); update(); }
-  else if (t.id === "reveal") { answers[current().id].shown = true; drawPanel(); }
+  else if (t.id === "reveal") { answers[current().id].shown = true; drawPanel(); $("reply")?.focus({ preventScroll: true }); }
   else if (t.classList.contains("part")) about(t.dataset.id);
 });
 document.addEventListener("submit", (e) => {
   if (e.target.id !== "answer") return;
   e.preventDefault();
-  const s = current(), q = s.predict, ev = K.env(doc, { ...values, ...(q.set || {}) }, null, extra()), want = K.calc(q.answer, ev);
+  const s = current(), q = questionOf(s), want = K.calc(q.answer, askedEnv(s));
   const got = K.readAnswer($("guess").value, q.unit), a = (answers[s.id] ??= { tries: 0 });
   if (got == null) { a.tries = Math.max(a.tries, 1); a.text = "That doesn't look like a number. Try something like the example."; return drawPanel(); }
   a.tries++;
@@ -401,7 +394,7 @@ document.addEventListener("submit", (e) => {
   else if (Math.abs(got * 1000 - want) / want < 0.05 || Math.abs(got / 1000 - want) / want < 0.05) a.text = "Close, but out by a factor of 1,000. Check your units: k means thousand, n means billionth.";
   else a.text = off > 0 ? "Too high. Check each value in the formula." : "Too low. Check each value in the formula.";
   drawPanel();
-  $(a.right ? "panel" : "guess")?.focus?.();
+  $(a.right ? "reply" : "guess")?.focus({ preventScroll: true });
 });
 document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("part")) { e.preventDefault(); about(e.target.dataset.id); } });
 document.addEventListener("input", (e) => {
@@ -420,15 +413,12 @@ document.addEventListener("visibilitychange", () => { if (on && ctx && !document
 fetch(`lessons/${encodeURIComponent(id)}.json`).then((r) => { if (!r.ok) throw Error(r.status); return r.json(); }).then((data) => {
   lesson = data; doc = data.circuit;
   stock = stockSettings(); values = { ...stock };
-  if (lesson.engineer_only) { // an analysis lesson: the maths is the point, so there's no Player version
-    depth = "engineer";
-    document.querySelector(".lessonbar .depth").outerHTML = `<span class="tag">An Engineer lesson</span>`;
-  }
   document.title = `${lesson.title} · Your Brain on Gain`;
   $("lessontitle").innerHTML = `${lesson.module ? `Module ${lesson.module} · ` : ""}Lesson ${lesson.number}: <b>${lesson.title}</b> · <a href="course.html">Course map</a>` +
     (Object.values(doc.parts).some((p) => p.kind === "mains") ? "" : ` · <a href="editor.html?open=${encodeURIComponent(id)}">Open in the editor</a>`); // the editor can't show a circuit run from the wall yet
   everyWorker({ doc });
   if (lesson.tone != null) riff = "tone:" + [].concat(lesson.tone).join(","); // tone lessons start on the tone
-  setDepth(depth);
+  steps = lesson.steps;
+  go(0);
 }).catch(() => { $("lessontitle").textContent = "That lesson couldn't load."; say("Check the link, or go back to the course map."); });
 }

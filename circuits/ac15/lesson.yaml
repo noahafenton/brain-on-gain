@@ -18,8 +18,8 @@ controls:
   BRILL:
     label: Brilliance
     choices:
-      - [Off, { SBR: 1 }]
-      - [On, { SBR: 1G }]
+      - ["Off", { SBR: 1 }]
+      - ["On", { SBR: 1G }]
 
 curve: { min: -10, max: 80 }
 
@@ -69,14 +69,14 @@ steps:
         text: >
           All that gain makes the EF86 sensitive to everything: hum, hiss, and the tube's own parts ringing when the
           amp is knocked. A noisy or microphonic EF86 is the usual fault in these amps.
-    engineer:
+
+    deeper:
       - title: Against a triode
         text: >
           A 12AX7 with the same 220k load and the 500k volume knob beyond it would gain about
           μ R / (R + ra), {100 * par(RA1, 500000) / (par(RA1, 500000) + 62500)|n} with a 12AX7's 62.5k plate resistance.
           The EF86's plate resistance is millions of ohms, so it keeps nearly all of its gm × R.
-
-    deeper:
+        sources: none
       - title: The EF86 from its datasheet
         text: >
           Philips' 1956 sheet calls the EF86 a pentode for audio amplifiers and gives one typical point: 250 volts on the
@@ -235,11 +235,13 @@ steps:
       The plates swing {(high("pa") - low("pa")) / 2|volts} and {(high("pb") - low("pb")) / 2|volts} either way,
       in opposite directions: {ratio(1000, "pa") / ratio(1000, "pg1")|n} times the grid's swing on each side.
     try: Watch the two plates swing in opposite directions.
-    engineer:
+
+    deeper:
       - title: Why it gains, and the cathodyne doesn't
         text: >
           The tweed Deluxe's cathodyne takes one copy from its cathode, where the signal fights itself. Here both
           copies come from plates, and the cathode is shared, so each half gains about half what a lone triode would.
+        sources: none
 
   - id: class-a
     nav: Hot bias
@@ -258,24 +260,24 @@ steps:
       tube turns off. With the volume on 4, it swings down {-low("ga", "compare")|volts}, past the
       {avg("kc", "compare")|volts} of bias: now each tube turns off for part of each wave.
     try: Compare, and watch how far the grid swings against the bias.
-    predict:
-      ask: >
-        The EL84s' shared cathode sits at {dc("kc")|volts} across 130 ohms. How many mA does each tube draw?
-      answer: 1000 * dc("kc") / RKC / 2
-      unit: n
-      check: 1000 * (dc("bplus") - dc("a3")) / 144.5
-      agree: 0.2
-      explain: >
-        Half the cathode current: {answer|n} mA each. The plate's share, from the voltage it drops across its half of
-        the transformer's 289 ohm primary, is {check|n} mA. The rest is screen current.
-    engineer:
+
+    deeper:
       - title: Right at the limit
         text: >
           Each plate dissipates about {(dc("a3") - dc("kc")) * (dc("bplus") - dc("a3")) / 144.5|n} watts at rest,
           against an EL84's 12 watt rating. EL84s in AC15s and AC30s run hot and wear out faster than most power
           tubes for it.
-
-    deeper:
+        question:
+          ask: >
+            The EL84s' shared cathode sits at {dc("kc")|volts} across 130 ohms. How many mA does each tube draw?
+          answer: 1000 * dc("kc") / RKC / 2
+          unit: n
+          check: 1000 * (dc("bplus") - dc("a3")) / 144.5
+          agree: 0.2
+          explain: >
+            Half the cathode current: {answer|n} mA each. The plate's share, from the voltage it drops across its half of
+            the transformer's 289 ohm primary, is {check|n} mA. The rest is screen current.
+        sources: none
       - title: The EL84s against Philips' limits
         text: >
           Philips' sheet lists the EL84's limiting values: the most it may ever be asked for. Measured from the cathode,
@@ -335,6 +337,7 @@ steps:
       against {partial("spk", 2, "compare") / partial("spk", 1, "compare")|pct} and
       {partial("spk", 3, "compare") / partial("spk", 1, "compare")|pct} clean.
     try: Play the chords flat out, then bring the Top Cut up until the fizz goes.
+
     deeper:
       - title: Output impedance, with no feedback
         text: >

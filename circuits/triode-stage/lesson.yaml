@@ -44,13 +44,13 @@ steps:
         text: >
           It's a one-way valve for current: electrons only ever flow from the hot cathode to the plate, never back.
           The 12AX7 was introduced in 1947, and almost every guitar amp made since has one or more in its preamp.
-    engineer:
+
+    deeper:
       - title: The tube's own gain
         text: >
           A 12AX7's <b>amplification factor</b>, μ, is about {100|n}: one volt on the grid does as much to the plate
           current as 100 volts on the plate itself. The circuit around it decides how much of that you actually get.
-
-    deeper:
+        sources: none
       - title: The datasheet, and the model
         text: >
           A tube maker's datasheet describes one typical operating point. GE's sheet for the 12AX7 gives it at 250 V on
@@ -97,12 +97,14 @@ steps:
           Tube sockets are numbered from underneath, clockwise, starting after the wide gap between pins 9 and 1.
           Amp schematics print those numbers beside each lead, so you can match the drawing to the solder tags
           inside the chassis. Tap any part with three or more legs to see where each one goes.
-    engineer:
+
+    deeper:
       - title: Two heater voltages
         text: >
           The heater is two halves in series, with a tap in the middle on pin 9. Feed 12.6 V across pins 4 and 5,
           or join 4 and 5 and feed 6.3 V between them and pin 9. Guitar amps use 6.3 V, the same supply as the power
           tubes' heaters.
+        sources: none
 
   - id: plate
     nav: Plate
@@ -125,26 +127,26 @@ steps:
           unplug it. In the simulator it's safe to touch anything. On a real chassis, the plate resistors and
           everything on the supply side are the parts that can hurt you. The safety lesson covers draining an amp
           before you work on it.
-    engineer:
+
+    deeper:
       - title: Load line
         text: >
           The plate voltage is always the supply minus the plate resistor's drop: V<sub>a</sub> = V<sub>supply</sub> −
           R<sub>A</sub> × I<sub>a</sub>. Draw that straight line across the tube's plate curves and the tube can only
           ever sit on it. That's the <b>load line</b>. A bigger R<sub>A</sub> makes it flatter, which is why the gain
           climbs towards μ but never reaches it.
-    predict:
-      ask: >
-        The cathode resistor is {RK|ohms} and the cathode sits at {dc("k")|volts}, so that's the current through the
-        tube. With a {HT|volts} supply and a {RA|ohms} plate resistor, where does the plate rest?
-      answer: HT - RA * dc("k") / RK
-      unit: volts
-      check: dc("a")
-      agree: 0.02
-      explain: >
-        {HT|volts} − {RA|ohms} × {dc("k") / RK|ma} gives {answer|volts}. The simulation says {check|volts}. The
-        current through the cathode resistor is the plate current, because the grid draws almost none.
-
-    deeper:
+        question:
+          ask: >
+            The cathode resistor is {RK|ohms} and the cathode sits at {dc("k")|volts}, so that's the current through the
+            tube. With a {HT|volts} supply and a {RA|ohms} plate resistor, where does the plate rest?
+          answer: HT - RA * dc("k") / RK
+          unit: volts
+          check: dc("a")
+          agree: 0.02
+          explain: >
+            {HT|volts} − {RA|ohms} × {dc("k") / RK|ma} gives {answer|volts}. The simulation says {check|volts}. The
+            current through the cathode resistor is the plate current, because the grid draws almost none.
+        sources: none
       - title: The load line, on the plate curves
         text: >
           A datasheet's plate curves show the current the tube passes at every plate voltage, one curve for each grid
@@ -187,25 +189,25 @@ steps:
           If the tube draws more current, the cathode rises, the grid becomes more negative, and the current falls back.
           That self-correction is why cathode bias forgives worn or mismatched tubes, and why almost every preamp
           stage uses it.
-    engineer:
+
+    deeper:
       - title: Cold and hot
         text: >
           A colder bias (more negative grid) leaves the stage less headroom on the side that cuts the tube off, and a
           hotter one less on the side where the grid draws current. Some high-gain amps bias a stage very cold on
           purpose, so it clips early and unevenly. Techs call that a <b>cold clipper</b>.
-    predict:
-      ask: >
-        The cathode sits at {dc("k")|volts} above ground, across a {RK|ohms} resistor. How many milliamps flow
-        through the tube?
-      answer: 1000 * dc("k") / RK
-      unit: n
-      check: 1000 * (HT - dc("a")) / RA
-      agree: 0.05
-      explain: >
-        Ohm's law gives {answer|n} mA. Measured at the other end, the current through the plate resistor is
-        {check|n} mA: all of the cathode's current reaches the plate.
-
-    deeper:
+        question:
+          ask: >
+            The cathode sits at {dc("k")|volts} above ground, across a {RK|ohms} resistor. How many milliamps flow
+            through the tube?
+          answer: 1000 * dc("k") / RK
+          unit: n
+          check: 1000 * (HT - dc("a")) / RA
+          agree: 0.05
+          explain: >
+            Ohm's law gives {answer|n} mA. Measured at the other end, the current through the plate resistor is
+            {check|n} mA: all of the cathode's current reaches the plate.
+        sources: none
       - title: How far it can swing each way
         text: >
           Going up, the grid has {dc("k")|volts} to travel before it reaches the cathode and starts drawing current.
@@ -242,28 +244,28 @@ steps:
           A big bypass capacitor boosts everything. A small one only bypasses the higher notes, so the bass gets
           less gain than the treble. Amp designers pick its size on purpose: a big one for a full, fat preamp, a
           small one (well under a microfarad) for a tighter, brighter one.
-    engineer:
+
+    deeper:
       - title: Feedback again
         text: >
           Without the capacitor, the cathode resistor is <b>negative feedback</b>, like the emitter resistor in the
           clean boost: it trades gain for steadiness. Its effect is multiplied by μ + 1, because the cathode moves the
           grid-to-cathode voltage directly.
-    predict:
-      set: { CK: 1p }
-      ask: >
-        With no bypass capacitor, the gain is μ × R<sub>L</sub> ÷ (R<sub>L</sub> + r<sub>a</sub> + (μ + 1) × R<sub>K</sub>),
-        where R<sub>L</sub> is the plate resistor and the next stage's {RL|ohms} side by side, {par(RA, RL)|ohms}.
-        Take the datasheet's μ = 100 and r<sub>a</sub> = 62.5k. What's the gain with R<sub>K</sub> = {RK|ohms}?
-      answer: 100 * par(RA, RL) / (par(RA, RL) + 62500 + 101 * RK)
-      unit: times
-      check: ratio(1000)
-      agree: 0.15
-      explain: >
-        The formula gives {answer|times}; the simulation says {check|times}. The datasheet's r<sub>a</sub> is
-        measured at 1.2 mA. At this stage's {dc("k") / RK|ma} the tube's plate resistance is a little higher, so the
-        real gain is a little lower.
-
-    deeper:
+        question:
+          set: { CK: 1p }
+          ask: >
+            With no bypass capacitor, the gain is μ × R<sub>L</sub> ÷ (R<sub>L</sub> + r<sub>a</sub> + (μ + 1) × R<sub>K</sub>),
+            where R<sub>L</sub> is the plate resistor and the next stage's {RL|ohms} side by side, {par(RA, RL)|ohms}.
+            Take the datasheet's μ = 100 and r<sub>a</sub> = 62.5k. What's the gain with R<sub>K</sub> = {RK|ohms}?
+          answer: 100 * par(RA, RL) / (par(RA, RL) + 62500 + 101 * RK)
+          unit: times
+          check: ratio(1000)
+          agree: 0.15
+          explain: >
+            The formula gives {answer|times}; the simulation says {check|times}. The datasheet's r<sub>a</sub> is
+            measured at 1.2 mA. At this stage's {dc("k") / RK|ma} the tube's plate resistance is a little higher, so the
+            real gain is a little lower.
+        sources: none
       - title: Where the bass shelf sits
         text: >
           Looking into the cathode, the tube itself looks like a resistance of (rp + RL) ÷ (µ + 1), here
@@ -285,7 +287,6 @@ steps:
 
   - id: gain
     nav: Gain
-    depth: engineer
     title: Working out the gain
     parts: [V1, RA, RL]
     set: { RK: 1.5k, CK: 22u, RA: 100k }
@@ -293,25 +294,25 @@ steps:
       A triode behaves like a voltage source μ times the grid signal, with its own resistance r<sub>a</sub> in series.
       The plate resistor and the next stage's grid leak share what comes out with r<sub>a</sub>, like a divider.
     now: "Gain at 1 kHz: {ratio(1000)|times}, or {gain(1000)|db}."
-    engineer:
+
+    deeper:
       - title: Why not 100
         text: >
           μ is the most a triode can ever give, and only with an infinite plate resistor. A real stage gets a share of
           it, set by how R<sub>L</sub> compares with r<sub>a</sub>. The next step swaps the tube to show how much.
-    predict:
-      ask: >
-        With the cathode bypassed, the gain is μ × R<sub>L</sub> ÷ (R<sub>L</sub> + r<sub>a</sub>), where R<sub>L</sub>
-        is {par(RA, RL)|ohms}. With μ = 100 and r<sub>a</sub> = 62.5k, what's the gain?
-      answer: 100 * par(RA, RL) / (par(RA, RL) + 62500)
-      unit: times
-      check: ratio(1000)
-      agree: 0.15
-      explain: >
-        The formula gives {answer|times}; the simulation says {check|times}. Working back from the simulation,
-        r<sub>a</sub> here is about {100 * par(RA, RL) / check - par(RA, RL)|ohms}: higher than the datasheet's
-        62.5k, because the tube is running at {dc("k") / RK|ma}, not 1.2 mA.
-
-    deeper:
+        question:
+          ask: >
+            With the cathode bypassed, the gain is μ × R<sub>L</sub> ÷ (R<sub>L</sub> + r<sub>a</sub>), where R<sub>L</sub>
+            is {par(RA, RL)|ohms}. With μ = 100 and r<sub>a</sub> = 62.5k, what's the gain?
+          answer: 100 * par(RA, RL) / (par(RA, RL) + 62500)
+          unit: times
+          check: ratio(1000)
+          agree: 0.15
+          explain: >
+            The formula gives {answer|times}; the simulation says {check|times}. Working back from the simulation,
+            r<sub>a</sub> here is about {100 * par(RA, RL) / check - par(RA, RL)|ohms}: higher than the datasheet's
+            62.5k, because the tube is running at {dc("k") / RK|ma}, not 1.2 mA.
+        sources: none
       - title: µ, gm and rp where the tube actually sits
         text: >
           The question above uses the datasheet's 62.5k for rp, measured at 1.2 mA. This stage runs at
@@ -348,14 +349,14 @@ steps:
           All three are twin triodes on the same 9-pin layout, which is why the swap is safe in most amps. Not every
           lookalike is: a 6DJ8 fits the socket but uses pin 9 differently, so its heater won't light properly in a
           12AX7's socket. Check the pinout before you swap.
-    engineer:
+
+    deeper:
       - title: Plate resistance
         text: >
           A lower-μ tube also has a much lower plate resistance, r<sub>a</sub>, so it loads the plate resistor less.
           It loses gain, but it can drive a heavier load. That's why the 12AU7 turns up in a stage that has to drive
           something, like a reverb tank.
-
-    deeper:
+        sources: none
       - title: Three tubes, three datasheets
         text: >
           Each tube's datasheet gives its typical point, and they're far apart. The 12AT7 and 12AU7 are built to pass
@@ -404,13 +405,13 @@ steps:
           A tube stage clips one side first, so even harmonics come first, and they sit an octave above the note, which
           the ear hears as fullness rather than fizz. Real amps chain two or three of these stages, each one clipping
           what the last one sent it.
-    engineer:
+
+    deeper:
       - title: Grid stopper
         text: >
           The {RS|ohms} grid stopper and the grid's own capacitance form a low-pass filter that keeps radio stations and
           oscillation out. When the grid draws current, it also limits how much, which is what softens that side of the clip.
-
-    deeper:
+        sources: none
       - title: The Miller effect
         text: >
           There's a tiny capacitance between the grid and the plate inside the tube, {V1.cgp * 1e12|n} pF in this
@@ -455,14 +456,14 @@ steps:
           A coupling capacitor has the full plate voltage across it, so it must be rated well above that. This one is a
           630 V film capacitor. A 63 V pedal part would fail here, and if it failed short it would put that high
           voltage onto the next tube's grid. That's one of the first things a tech checks in a noisy or fizzy amp.
-    engineer:
+
+    deeper:
       - title: Where the bass corner is set
         text: >
           The coupling capacitor and grid leak cut the bass below 1 ÷ (2π × {RL|ohms} × {CO|farads}), about
           {1 / (2 * pi * RL * CO)|hz}. Smaller coupling capacitors between stages are another way amps tighten the low
           end before it reaches the distortion.
-
-    deeper:
+        sources: none
       - title: Blocking distortion
         text: >
           The next stage's grid draws current too when it's pushed past its cathode, and that current comes through this

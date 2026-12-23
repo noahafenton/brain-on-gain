@@ -45,11 +45,13 @@ steps:
         text: >
           The phase inverter is also the amp's last gain stage. The preamp hands it about a volt, and the power tubes
           need tens of volts on their grids before they give everything they've got.
-    engineer:
+
+    deeper:
       - title: Why the two plate resistors differ
         text: >
           The second half is driven only through the tail, so it gets a little less signal than the first. Fender gave it
           a slightly bigger plate resistor, 100k against 82k, so the two outputs come out about equal.
+        sources: none
 
   - id: pushpull
     nav: Push-pull
@@ -131,19 +133,22 @@ steps:
           Seen through the transformer, the 8 ohm speaker looks like 8 × 28.7² = 6,600 ohms between the two plates: the
           load the tubes are designed to work into. Plug in the wrong speaker and the tubes see the wrong load. Never run
           a tube amp with no speaker: with nothing to drive, the plate swings can climb until something arcs.
-    predict:
-      ask: >
-        The transformer is rated 6,600 ohms plate to plate into 8 ohms. Its turns ratio is the square root of the ratio
-        of those. How many times bigger is the swing between the two plates than the swing at the speaker?
-      answer: sqrt(6600 / 8)
-      unit: n
-      check: (high("a1") - low("a1") + high("a2") - low("a2")) / (high("spk") - low("spk"))
-      agree: 0.15
-      explain: >
-        √(6600 ÷ 8) is {answer|n}. The simulation says {check|n}: a little more, because some of the swing is lost in the
-        windings' own resistance and the magnetism that leaks out of the core.
 
     deeper:
+      - title: Work it out
+        text: TODO
+        question:
+          ask: >
+            The transformer is rated 6,600 ohms plate to plate into 8 ohms. Its turns ratio is the square root of the ratio
+            of those. How many times bigger is the swing between the two plates than the swing at the speaker?
+          answer: sqrt(6600 / 8)
+          unit: n
+          check: (high("a1") - low("a1") + high("a2") - low("a2")) / (high("spk") - low("spk"))
+          agree: 0.15
+          explain: >
+            √(6600 ÷ 8) is {answer|n}. The simulation says {check|n}: a little more, because some of the swing is lost in the
+            windings' own resistance and the magnetism that leaks out of the core.
+        sources: none
       - title: What each tube really sees
         text: >
           Across the whole primary the turns ratio is {1 / OT.speaker.turns|n}, and a transformer multiplies the impedance
@@ -201,14 +206,14 @@ steps:
           across 214 ohms, {1000 * (HT - dc("a1")) / 214|n} mA. It means meter probes on live high voltage, so it's for
           someone who's done the safety lesson and keeps one hand in a pocket. Bias probes that plug in under the tube are
           the safer way.
-    engineer:
+
+    deeper:
       - title: Fixed bias
         text: >
           This is <b>fixed bias</b>: a separate negative supply. The other way is <b>cathode bias</b>, like the preamp's
           gain stage, with a resistor under the power tubes' cathodes. Cathode bias adjusts itself and never needs setting;
           fixed bias gives more power and a firmer sound, but every new pair of tubes means biasing the amp again.
-
-    deeper:
+        sources: none
       - title: Where the 70% comes from
         text: >
           Whatever power a tube's plate takes in and doesn't pass on, it turns into heat:

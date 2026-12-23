@@ -1,13 +1,15 @@
 /* What the visitor has done. Kept in this browser, and also in their account when they're signed in.
-   { depth: "player" | "engineer", lessons: { id: { player: true, engineer: true, answered: { stepId: true } } } }
+   { lessons: { id: { done: true, answered: { stepId: true } } } }
+   Lessons once had two depths, so an older record says player and/or engineer instead of done, here or in an
+   account. Reading one counts either as done, and its old marks stay in it.
    A repair bench is kept as "repair:<name>": `answered` holds each fault fixed (by its number), and
    `done` is set once they all are. */
 (function (root) {
   const KEY = "brainongain.progress";
   let pushing = null;
   function read() {
-    try { return { depth: "player", lessons: {}, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; }
-    catch { return { depth: "player", lessons: {} }; }
+    try { return merge(JSON.parse(localStorage.getItem(KEY) || "{}")); }
+    catch { return { lessons: {} }; }
   }
   function write(p) {
     try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private browsing: just don't remember */ }
@@ -16,13 +18,13 @@
   function update(change) { const p = read(); change(p); write(p); push(); return p; }
   const lesson = (p, id) => (p.lessons[id] ??= { answered: {} });
 
-  // Two records of progress as one: anything finished in either counts. The depth comes from `mine`.
+  // Two records of progress as one: anything finished in either counts.
   function merge(mine, theirs) {
-    const out = { depth: mine.depth || theirs?.depth || "player", lessons: {} };
+    const out = { lessons: {} };
     for (const p of [theirs, mine]) {
       for (const [id, l] of Object.entries(p?.lessons || {})) {
         const o = (out.lessons[id] ??= { answered: {} });
-        for (const d of ["player", "engineer", "done"]) if (l[d]) o[d] = true;
+        for (const d of ["player", "engineer", "done"]) if (l[d]) o[d] = o.done = true;
         Object.assign(o.answered, l.answered || {});
       }
     }
@@ -50,9 +52,7 @@
 
   root.Progress = {
     read, merge, sync,
-    depth: () => read().depth,
-    setDepth: (d) => update((p) => { p.depth = d; }),
-    finished: (id, depth) => update((p) => { lesson(p, id)[depth] = true; }),
+    finished: (id) => update((p) => { lesson(p, id).done = true; }),
     answered: (id, step) => update((p) => { lesson(p, id).answered[step] = true; }),
   };
 })(typeof self !== "undefined" ? self : this);

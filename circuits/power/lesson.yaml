@@ -4,7 +4,6 @@
 # Anything in {braces} is worked out from the circuit (see site/lessonkit.js), so it's always true.
 
 id: power
-engineer_only: true
 number: 10
 title: Headroom and power
 summary: 9 V versus 18 V, and what a pedal's power section does before the signal ever arrives.
@@ -47,24 +46,24 @@ steps:
       At {gain(1000)|db} of boost, a {input_volts * IN|volts} tone would come out {input_volts * IN * ratio(1000)|volts} high.
       It only gets to {top()|volts}.
     try: Turn the Gain down until the wave stops being clipped, then up again. Listen to the riff do the same.
-    engineer:
+
+    deeper:
       - title: Clean and dirty boosts
         text: >
           Headroom is why a clean boost on a 9 V battery isn't always clean. A hot humbucker can peak at a volt or more, and
           twenty times that is far past what a 9 V op amp can swing. Some players want exactly that clipping; others want
           more headroom.
-    predict:
-      ask: >
-        After the power section, the op amp's supply is {dc("vcc")|volts}. It rests at half that and can swing to within 1.3 V
-        of either rail. How high can the wave get above its resting point?
-      answer: dc("vcc") / 2 - 1.3
-      unit: volts
-      check: top()
-      agree: 0.03
-      explain: >
-        {dc("vcc")|volts} ÷ 2 − 1.3 V is {answer|volts}, and the simulated wave flattens at {check|volts}.
-
-    deeper:
+        question:
+          ask: >
+            After the power section, the op amp's supply is {dc("vcc")|volts}. It rests at half that and can swing to within 1.3 V
+            of either rail. How high can the wave get above its resting point?
+          answer: dc("vcc") / 2 - 1.3
+          unit: volts
+          check: top()
+          agree: 0.03
+          explain: >
+            {dc("vcc")|volts} ÷ 2 − 1.3 V is {answer|volts}, and the simulated wave flattens at {check|volts}.
+        sources: none
       - title: What the datasheet promises about the swing
         text: >
           "Within about 1.3 V of either rail" is a typical figure, not a promise. Nisshinbo's NJM4558 datasheet measures the
@@ -109,27 +108,27 @@ steps:
       Plug in an adapter with the wrong polarity and current tries to flow backwards through everything, which can destroy
       the op amp. Most pedals put a diode in the way. It lets current through the right way only.
     now: The {BAT|volts} supply arrives at the op amp as {dc("vcc")|volts}.
-    engineer:
+
+    deeper:
       - title: What it costs
         text: >
           A silicon diode always takes a little over half a volt to conduct, and that comes straight off the supply, so a
           little off the headroom. The filter resistor after it takes a little more. Some designs put the diode across the supply instead, where a backwards adapter just
           shorts through it and nothing is lost the right way round; others use a transistor that drops almost nothing.
-    predict:
-      set: { BAT: 9 }
-      ask: >
-        The diode drops about 0.6 V. The filter resistor after it, {RFP|ohms}, carries everything the pedal draws:
-        {U1.supply_a|ma} for the op amp and about 0.4 mA for the reference divider. What does the op amp get from a 9 V supply?
-      answer: 9 - 0.6 - RFP * (U1.supply_a + 0.0004)
-      unit: volts
-      check: dc("vcc")
-      agree: 0.02
-      explain: >
-        The resistor takes {RFP|ohms} × {U1.supply_a + 0.0004|ma} = {RFP * (U1.supply_a + 0.0004)|volts}, and
-        9 − 0.6 − {RFP * (U1.supply_a + 0.0004)|n} = {answer|volts}. The simulated op amp gets {check|volts}, because the diode
-        really drops {dc("a") - dc("d")|volts}.
-
-    deeper:
+        question:
+          set: { BAT: 9 }
+          ask: >
+            The diode drops about 0.6 V. The filter resistor after it, {RFP|ohms}, carries everything the pedal draws:
+            {U1.supply_a|ma} for the op amp and about 0.4 mA for the reference divider. What does the op amp get from a 9 V supply?
+          answer: 9 - 0.6 - RFP * (U1.supply_a + 0.0004)
+          unit: volts
+          check: dc("vcc")
+          agree: 0.02
+          explain: >
+            The resistor takes {RFP|ohms} × {U1.supply_a + 0.0004|ma} = {RFP * (U1.supply_a + 0.0004)|volts}, and
+            9 − 0.6 − {RFP * (U1.supply_a + 0.0004)|n} = {answer|volts}. The simulated op amp gets {check|volts}, because the diode
+            really drops {dc("a") - dc("d")|volts}.
+        sources: none
       - title: The drop depends on the current
         text: >
           The diode's drop isn't a fixed 0.6 V. It follows the diode law from the Tube Screamer lesson:
@@ -184,31 +183,32 @@ steps:
     try: >
       With the Gain all the way up, switch between 18 V and 9 V on the riff. On 18 V the same boost stays clean; on 9 V it
       crunches. Then try a tired battery.
-    engineer:
+
+    deeper:
       - title: More than double
         text: >
           The headroom rule takes 1.3 V off each side, and the diode and filter resistor take about 1 V between them, so those
           fixed losses hurt a 9 V pedal more. Going to 18 V more than doubles the clean swing: about
           {db(((18 - 1) / 2 - 1.3) / ((9 - 1) / 2 - 1.3))|db} more headroom.
+        sources: none
       - title: Not every pedal benefits
         text: >
           A pedal whose sound comes from diodes, like the RAT or the Tube Screamer, clips at the diodes long before the op amp
           runs out, so 18 V changes it far less. It matters most for clean boosts, buffers, and anything meant to stay clean.
           And check the parts: some chips and capacitors are only rated for 9 V.
-    predict:
-      set: { BAT: 18 }
-      ask: >
-        On 18 V, the diode and the filter resistor take about 1 V between them. Where does the op amp's output rest? (It sits
-        halfway up its supply.)
-      answer: (18 - 1) / 2
-      unit: volts
-      check: dc("o")
-      agree: 0.02
-      explain: >
-        (18 − 1) ÷ 2 = {answer|volts}, and the simulated output rests at {check|volts}. Take 1.3 V off for the op amp's limit
-        and it can swing {(18 - 1) / 2 - 1.3|volts} each way, against {(9 - 1) / 2 - 1.3|volts} on 9 V.
-
-    deeper:
+        question:
+          set: { BAT: 18 }
+          ask: >
+            On 18 V, the diode and the filter resistor take about 1 V between them. Where does the op amp's output rest? (It sits
+            halfway up its supply.)
+          answer: (18 - 1) / 2
+          unit: volts
+          check: dc("o")
+          agree: 0.02
+          explain: >
+            (18 − 1) ÷ 2 = {answer|volts}, and the simulated output rests at {check|volts}. Take 1.3 V off for the op amp's limit
+            and it can swing {(18 - 1) / 2 - 1.3|volts} each way, against {(9 - 1) / 2 - 1.3|volts} on 9 V.
+        sources: none
       - title: 18 volts from a 9-volt adapter
         text: >
           Some pedals make their own higher supply with a charge pump: a chip with switches inside and two capacitors outside.
@@ -250,29 +250,30 @@ steps:
       At 120 Hz, {ratio(120, "vcc") / ratio(120, "a")|pct} of the wobble on the supply gets past the filter, and the output
       carries it {db(ratio(120) / ratio(120, "a"))|dbabs} quieter than the supply.
     try: Shrink the filter capacitor and watch the hum at the low end of the curve rise. On the riff, the guitar now stands in for the noise.
-    engineer:
+
+    deeper:
       - title: A filter you've met
         text: >
           The resistor and capacitor are the same first-order treble cut as lesson 4, just with nothing but noise to pass. Its
           corner is far below any pitch, so it passes the steady supply and holds back everything that wiggles.
+        sources: none
       - title: A diode is a resistor too
         text: >
           For small wiggles, a diode carrying a current I acts like a resistance of about 45 mV ÷ I. Here the op
           amp and the reference divider draw {((dc("d") - dc("vcc")) / RFP)|ma} between them, so the diode adds about
           {0.045 / ((dc("d") - dc("vcc")) / RFP)|ohms} to the filter's {RFP|ohms}.
-    predict:
-      ask: >
-        The filter is {RFP|ohms} plus the diode's {0.045 / ((dc("d") - dc("vcc")) / RFP)|ohms}, feeding {CFP|farads}. At 120 Hz, what
-        fraction of the wobble gets through? (A first-order filter passes 1 ÷ √(1 + (2π × f × R × C)²).)
-      answer: 1 / sqrt(1 + (2 * pi * 120 * (RFP + 0.045 / ((dc("d") - dc("vcc")) / RFP)) * CFP) ^ 2)
-      unit: pct
-      check: ratio(120, "vcc") / ratio(120, "a")
-      agree: 0.03
-      explain: >
-        {answer|pct}. The simulation lets {check|pct} through. Leave out the diode and you'd say
-        {1 / sqrt(1 + (2 * pi * 120 * RFP * CFP) ^ 2)|pct}: with this much current through it, the diode helps only a little.
-
-    deeper:
+        question:
+          ask: >
+            The filter is {RFP|ohms} plus the diode's {0.045 / ((dc("d") - dc("vcc")) / RFP)|ohms}, feeding {CFP|farads}. At 120 Hz, what
+            fraction of the wobble gets through? (A first-order filter passes 1 ÷ √(1 + (2π × f × R × C)²).)
+          answer: 1 / sqrt(1 + (2 * pi * 120 * (RFP + 0.045 / ((dc("d") - dc("vcc")) / RFP)) * CFP) ^ 2)
+          unit: pct
+          check: ratio(120, "vcc") / ratio(120, "a")
+          agree: 0.03
+          explain: >
+            {answer|pct}. The simulation lets {check|pct} through. Leave out the diode and you'd say
+            {1 / sqrt(1 + (2 * pi * 120 * RFP * CFP) ^ 2)|pct}: with this much current through it, the diode helps only a little.
+        sources: none
       - title: Where the 45 millivolts comes from
         text: >
           Take the diode law and ask how much the voltage changes for a small change in current. The answer is a resistance:
@@ -322,31 +323,32 @@ steps:
       At 120 Hz the reference carries {ratio(120, "vref") / ratio(120, "vcc")|pct} of the supply's wobble, and the output ends
       up {db(ratio(120) / ratio(120, "a"))|dbabs} below the noise on the adapter.
     try: Shrink the reference capacitor and watch the hum come through. This is the part that gets left out of cheap designs.
-    engineer:
+
+    deeper:
       - title: Two filters in a row
         text: >
           The divider halves the supply's wobble, and the capacitor with the divider's two resistors in parallel makes another
           treble cut. The supply filter comes first and this one second, so their effects multiply. At 120 Hz,
           {ratio(120, "vcc") / ratio(120, "a")|pct} of the adapter's wobble gets past the first and
           {ratio(120, "vref") / ratio(120, "vcc")|pct} of that past the second.
+        sources: none
       - title: And then a boost
         text: >
           What's left on the reference isn't the end of it. The gain resistor stands on the reference, so the op amp multiplies
           its hum by Gain ÷ RG, {below("GAIN") / RG|times} here. The hum at the output is the two filters and the boost multiplied together:
           {ratio(120, "vcc") / ratio(120, "a") * ratio(120, "vref") / ratio(120, "vcc") * below("GAIN") / RG|pct} of the
           adapter's.
-    predict:
-      ask: >
-        The divider halves the wobble, then {CV|farads} with {RV1|ohms} and {RV2|ohms} in parallel filters it. Well above the corner,
-        a first-order filter passes about 1 ÷ (2π × f × R × C). What fraction of the supply's 120 Hz wobble reaches the reference?
-      answer: 0.5 / (2 * pi * 120 * par(RV1, RV2) * CV)
-      unit: pct
-      check: ratio(120, "vref") / ratio(120, "vcc")
-      agree: 0.03
-      explain: >
-        Half of 1 ÷ (2π × 120 × {par(RV1, RV2)|ohms} × {CV|farads}) is {answer|pct}. The simulation gives {check|pct}.
-
-    deeper:
+        question:
+          ask: >
+            The divider halves the wobble, then {CV|farads} with {RV1|ohms} and {RV2|ohms} in parallel filters it. Well above the corner,
+            a first-order filter passes about 1 ÷ (2π × f × R × C). What fraction of the supply's 120 Hz wobble reaches the reference?
+          answer: 0.5 / (2 * pi * 120 * par(RV1, RV2) * CV)
+          unit: pct
+          check: ratio(120, "vref") / ratio(120, "vcc")
+          agree: 0.03
+          explain: >
+            Half of 1 ÷ (2π × 120 × {par(RV1, RV2)|ohms} × {CV|farads}) is {answer|pct}. The simulation gives {check|pct}.
+        sources: none
       - title: Three pedals, three references
         text: >
           The capacitor sees the divider's two resistors side by side, so the corner is 1 ÷ (2π × R × CV), where R is half of one of them. Bigger

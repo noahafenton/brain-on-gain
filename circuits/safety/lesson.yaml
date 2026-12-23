@@ -103,15 +103,15 @@ steps:
         text: >
           Only the capacitors' own leakage drains them, and in a good capacitor that's tiny. A real amp like this can
           hold a dangerous charge for hours, sometimes days. The simulated capacitors don't leak at all.
-    engineer:
+
+    deeper:
       - title: The energy waiting
         text: >
           A capacitor holds half its capacitance times the voltage squared. The two at A hold
           {0.5 * (CA1 + CA2) * when("bplus", 6) ^ 2|n} joules, and all five {0.5 * (CA1 + CA2 + CB2) * when("b2", 6) ^ 2 +
           0.5 * CC3 * when("b3", 6) ^ 2 + 0.5 * CD4 * when("b4", 6) ^ 2|n} joules. It isn't the energy that kills, it's the
           current it can push through you; but it's plenty to keep pushing while your muscles lock on.
-
-    deeper:
+        sources: none
       - title: The charge stays; the voltages share it
         text: >
           A capacitor holds a charge Q = C × V, and the energy it took to put it there:
@@ -172,28 +172,28 @@ steps:
           Check its voltage rating, not only its watts. With the tubes cold this one has {when("bplus", 0.99)|volts} across
           it, and some 2 watt resistors are only rated for 350. Use one rated for 500 volts or more, or two in series
           that share the voltage.
-    engineer:
+
+    deeper:
       - title: Its time constant
         text: >
           The bleeder and the capacitors behind it form one big RC: {RBL|ohms} times all five capacitors,
           {(CA1 + CA2 + CB2 + CC3 + CD4)|farads}, is a time constant of {RBL * (CA1 + CA2 + CB2 + CC3 + CD4)|n}
           seconds. The voltage falls to 37% in each one. While the amp is on, at the 420 volts Fender marks at A, it
           burns {420 ^ 2 / RBL|n} watts, which is why it's a 2 watt part.
-    predict:
-      set: { RBL: 220k }
-      ask: >
-        With a 220k bleeder, the supply starts at {when("bplus", 0.99)|volts} when the plug comes out. How many seconds
-        until A is below 50 volts?
-      answer: 220000 * (CA1 + CA2 + CB2 + CC3 + CD4) * log10(when("bplus", 0.99) / 50) / log10(2.718281828)
-      unit: n
-      check: fallen("bplus", 50) - 1
-      agree: 0.05
-      explain: >
-        The time constant times the natural log of how far it has to fall: {answer|n} seconds. The simulation says
-        {check|n}. Close, because the dropping resistors and choke are small next to 220k, so all five capacitors drain
-        almost as one. Over half a minute, either way: long enough to forget about.
-
-    deeper:
+        question:
+          set: { RBL: 220k }
+          ask: >
+            With a 220k bleeder, the supply starts at {when("bplus", 0.99)|volts} when the plug comes out. How many seconds
+            until A is below 50 volts?
+          answer: 220000 * (CA1 + CA2 + CB2 + CC3 + CD4) * log10(when("bplus", 0.99) / 50) / log10(2.718281828)
+          unit: n
+          check: fallen("bplus", 50) - 1
+          agree: 0.05
+          explain: >
+            The time constant times the natural log of how far it has to fall: {answer|n} seconds. The simulation says
+            {check|n}. Close, because the dropping resistors and choke are small next to 220k, so all five capacitors drain
+            almost as one. Over half a minute, either way: long enough to forget about.
+        sources: none
       - title: Five time constants
         text: >
           Through a resistor, a capacitor's current is its voltage over the resistance, so it drains fastest at the
@@ -269,15 +269,15 @@ steps:
           A to D. Then set your meter to DC volts, black lead on the chassis, and measure each one before you touch
           anything. Under a few volts is safe. Real capacitors can creep back up a few volts after they're drained, so
           measure again if you've left it a while, or leave a clip lead across the first one while you work.
-    engineer:
+
+    deeper:
       - title: Why 10k and 5 watts
         text: >
           The moment it goes on, the tool carries {when("bplus", 1.99) / RDIS * 1000|n} mA, and burns
           {when("bplus", 1.99) ^ 2 / RDIS|n} watts. That falls away within seconds, and the whole charge is only a few
           joules, so a 5 watt part shrugs it off. The screwdriver's ohm or so lets {when("bplus", 1.99, "compare")|n}
           amps flow, for a few millionths of a second: that's the bang.
-
-    deeper:
+        sources: none
       - title: Two speeds of draining
         text: >
           The tool and the capacitors at A and B make one RC: CA1 and CA2, and CB2 behind the choke's {CH.choke.ohms|ohms}.
@@ -331,16 +331,15 @@ steps:
           Learn your amp's high-voltage points before you open it: the filter capacitors, the rectifier, the power
           tubes' plates and the output transformer, and the wall's wiring at the switch and the fuse. If anything here
           is unclear, that's the sign to stop.
-    engineer:
+
+    deeper:
       - title: Why skin matters
         text: >
           Dry skin resists current; wet or broken skin resists far less. NIOSH, the US workplace safety institute, puts a dry
           body at up to 100k, which lets {avg("b4") / 100000 * 1000|n} mA through at D's voltage: enough to make you jump.
           Wet or broken skin can bring it down to 1k, and then A pushes {avg("bplus") / 1000 * 1000|n} mA: far past what it
           takes to stop a heart. Don't count on the dry figure: it's the most you can hope for.
-
-
-    deeper:
+        sources: none
       - title: What the current does
         text: >
           It's the current through you that does the harm, and OSHA's guide to electrical hazards lists what each level
