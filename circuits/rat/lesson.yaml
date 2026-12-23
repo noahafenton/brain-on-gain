@@ -114,7 +114,9 @@ steps:
           current runs a quarter-cycle ahead, so each branch splits into two parts: how much current it passes in step with
           the voltage, and how much a quarter-cycle ahead.
 
-          = in step = R ÷ (R² + X²)     ahead = X ÷ (R² + X²)
+          = in step = R ÷ (R² + X²)
+
+          = ahead = X ÷ (R² + X²)
 
           Add up the in-step parts of the two branches, add up the ahead parts, and combine them as √(in step² + ahead²). One
           over that is Z. The gain follows from 1 + R<sub>dist</sub> ÷ Z, with the same care about what's in step. With the
@@ -290,7 +292,9 @@ steps:
           While the op amp is up against its limit, {4.5 - U1.headroom|volts} from the middle, the {RCLIP|ohms} resistor has
           whatever the diode doesn't take. That sets the current, and the current sets the diode's voltage:
 
-          = I = (Vmax − V) ÷ R     V = n × VT × ln(I ÷ Is)
+          = I = (Vmax − V) ÷ R
+
+          = V = n × VT × ln(I ÷ Is)
 
           Each depends on the other, so guess 0.6 V, work out I, and go round again. It settles almost at once, because the
           logarithm barely moves. Twice round, for the diodes fitted now, gives {(4.5 - U1.headroom - D1.n*VT*ln((4.5 - U1.headroom - D1.n*VT*ln((4.5 - U1.headroom - 0.6)/RCLIP/D1.is))/RCLIP/D1.is))/RCLIP|ma} and
@@ -315,15 +319,18 @@ steps:
       - title: Why "0.6 volts" is only roughly true
         text: >
           Nothing in a diode switches on at 0.6 V. The voltage creeps up with the logarithm of the current, and onsemi's
-          1N914 datasheet draws it as a straight line on a logarithmic scale. Read off the sheet:
-
-          = 10 µA: 0.39 V     0.1 mA: 0.50 V     1 mA: 0.62 V     10 mA: 0.74 V
-
-          A thousand times the current, for less than twice the voltage. The model the simulator uses for a 1N914 puts 1 mA at
-          {1.752*VT*ln(1e-3/2.52e-9)|volts}, a little under the sheet's typical part.
+          1N914 datasheet draws it as a straight line on a logarithmic scale. From 10 µA to 10 mA is a thousand times the
+          current, for less than twice the voltage. The model the simulator uses sits a little under the sheet's typical part.
 
           That slow creep is why "hard" clipping still has rounded shoulders, and why a quiet note is clipped lower than a
           loud one: as it fades, less current flows and the ceiling comes down with it.
+        table:
+          head: [Current, "1N914 datasheet", "Simulator's 1N914"]
+          rows:
+            - ["10 µA", "0.39 V", "{1.752*VT*ln(1e-5/2.52e-9)|volts}"]
+            - ["0.1 mA", "0.50 V", "{1.752*VT*ln(1e-4/2.52e-9)|volts}"]
+            - ["1 mA", "0.62 V", "{1.752*VT*ln(1e-3/2.52e-9)|volts}"]
+            - ["10 mA", "0.74 V", "{1.752*VT*ln(1e-2/2.52e-9) + 1e-2*0.568|volts}"]
         checks:  # the model against readings from the sheet's figures 3 and 4
           - claim: 0.39
             sim: D1.n*VT*ln(1e-5/D1.is)

@@ -334,7 +334,7 @@ steps:
     deeper:
       - title: Three pedals, three references
         text: >
-          The capacitor sees the divider's two resistors side by side, so the corner is 1 ÷ (2π × (RV1 ∥ RV2) × CV). Bigger
+          The capacitor sees the divider's two resistors side by side, so the corner is 1 ÷ (2π × R × CV), where R is half of one of them. Bigger
           resistors save battery, and let a smaller capacitor do the same job:
         table:
           head: [Pedal, Divider, Capacitor, Corner, "Divider's draw from 9 V"]
