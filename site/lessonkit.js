@@ -324,6 +324,8 @@
       return fmt ? FORMAT[fmt](v) : String(v);
     });
   }
+  // What the empty answer box suggests, for each unit a question can ask for (UNITS in engine/lesson.py)
+  const EXAMPLE = { hz: "e.g. 1200 Hz", pct: "e.g. 25%", ohms: "e.g. 47k", farads: "e.g. 22n", db: "e.g. -6", volts: "e.g. 1.5 V", times: "e.g. 30×", n: "a number" };
   // How a learner's typed answer reads: "670", "670 Hz", "0.67k", "9%", "0.09"
   function readAnswer(text, unit) {
     const m = String(text).replace(/,/g, "").trim().match(/^(-?\d*\.?\d+(?:e[-+]?\d+)?)\s*([kKmMuµnp%]?)/);
@@ -336,6 +338,6 @@
     return v;
   }
 
-  const api = { parse, evaluate, env, bench, calc, fill, FORMAT, readAnswer, SWEEP, spectrum, TONE_RATE, trace, SCOPE_RATE, OPEN };
+  const api = { parse, evaluate, env, bench, calc, fill, FORMAT, EXAMPLE, readAnswer, SWEEP, spectrum, TONE_RATE, trace, SCOPE_RATE, OPEN };
   if (typeof module !== "undefined") module.exports = api; else root.LessonKit = api;
 })(typeof self !== "undefined" ? self : this);

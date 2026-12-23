@@ -1,7 +1,9 @@
 # Models for parts that are more than a single value.
 # The numbers match circuits/parts.lib, which the older ngspice files use.
-# An op amp's supply_a is counted once for each op amp drawn. That only shows where something stands between the battery
-# and the chip, like the power lesson's filter resistor.
+# An op amp's supply_a is the whole chip's, and `per_chip` op amps share one chip. A drawing doesn't say which halves
+# go together, so op amps of the same type on the same supply are paired up, as the parts list does: one or two 4558
+# halves draw one chip's current (an unused half still draws its share), three or four draw two chips'. It only shows
+# where something stands between the battery and the chip, like the power lesson's filter resistor.
 
 opamp:
   "4558":
@@ -15,6 +17,7 @@ opamp:
     headroom_v: 1.5         # the output can't get closer than this to either supply rail
     slew_v_per_us: 1        # the fastest the output can move
     supply_a: 3.0e-3        # what the chip draws from its power pin just by being on
+    per_chip: 2             # op amps in one chip
   LM308:
     about: >
       The RAT's op amp. An old, slow design: with the 30 pF compensation capacitor the RAT gives it, it slews
@@ -29,6 +32,7 @@ opamp:
     headroom_v: 1.0
     slew_v_per_us: 0.3
     supply_a: 3.0e-4        # TI's table: 0.3 mA typical, 0.8 mA at most
+    per_chip: 1
 
 # Diodes. Junction capacitance is treated as fixed in the browser; ngspice also varies it with voltage.
 diode:

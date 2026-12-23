@@ -113,7 +113,7 @@ steps:
             sim: (dc("e") / RE)
             agree: 0.01
           - set: { Q1.model: silicon-npn }
-            claim: ((BAT * R2 / (R1 + R2)) - (dc("b") - dc("e"))) / (RE + par(R1, R2) / (150 + 1))
+            claim: ((BAT * R2 / (R1 + R2)) - (dc("b") - dc("e"))) / (RE + par(R1, R2) / (Q1.bf + 1))
             sim: (dc("e") / RE)
             agree: 0.01
           - set: { R1: 9M, R2: 1e12 }

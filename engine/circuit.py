@@ -192,7 +192,7 @@ def netlist(doc, changes=None, source="", title=None):
     lib = library["opamp"]
     node = lambda n: "0" if n == GROUND else n
     lines = [f"* {title or doc.get('title', 'circuit')} (generated from circuit.yaml)"]
-    used, diodes, transistors = set(), set(), set()
+    used, diodes, transistors, fed = set(), set(), set(), {}
     for pid, p in doc["parts"].items():
         k, pins = p["kind"], p["pins"]
         if k == "resistor":
@@ -238,6 +238,11 @@ def netlist(doc, changes=None, source="", title=None):
             m = str(p["model"])
             used.add(m)
             lines.append(f"X{pid} {node(pins['plus'])} {node(pins['minus'])} {node(pins['power'])} {node(pins['out'])} OPAMP_{m}")
+            on = (m, pins["power"])  # op amps of one type on one supply share chips, and each chip's current is drawn once
+            fed[on] = fed.get(on, 0) + 1
+            if (fed[on] - 1) % int(lib[m]["per_chip"]) == 0:
+                vcc = node(pins["power"])
+                lines.append(f"B{pid}q {vcc} 0 I = {float(lib[m]['supply_a']):.9g}*tanh(V({vcc})/{SUPPLY_KNEE})")
     for m in sorted(diodes):
         lines.append(".model DTUBEGRID D(IS=1e-9 N=1)" if m == "tube-grid" else diode_model(m, library["diode"][m]))
     for m in sorted(transistors):
@@ -335,13 +340,14 @@ def tube_lines(pid, kind, pins, name):
 
 def opamp_parts(model):
     """The op amp model as plain numbers: an input resistor, a current set by the input
-    difference, one slow internal pole, an output buffer, and the steady current it runs on. Shared with the browser."""
+    difference, one slow internal pole, an output buffer, and the steady current its chip runs on. Shared with the browser."""
     gain = 10 ** (model["gain_db"] / 20)
     cc = 30e-12
     gm = 2 * 3.141592653589793 * model["bandwidth_hz"] * cc
     return {"rin": float(model["input_ohms"]), "gm": gm, "rp": gain / gm, "cc": cc,
             "ro": float(model["output_ohms"]), "headroom": float(model["headroom_v"]),
-            "imax": float(model["slew_v_per_us"]) * 1e6 * cc, "supply_a": float(model["supply_a"])}
+            "imax": float(model["slew_v_per_us"]) * 1e6 * cc, "supply_a": float(model["supply_a"]),
+            "per_chip": int(model["per_chip"])}
 
 
 def opamp_model(name, model):
@@ -352,7 +358,8 @@ def opamp_model(name, model):
 
 def opamp_subckt(name, model):
     """The same model in ngspice, and the same as OPAMP4558 in parts.lib: a speed limit on the
-    input stage, diodes that stop the output short of each supply rail, and the current the chip runs on."""
+    input stage, and diodes that stop the output short of each supply rail. The current the chip runs on is netlist()'s
+    to add, once for each chip."""
     o = opamp_parts(model)
     return [f".subckt OPAMP_{name} inp inn vcc out",
             f"Rin inp inn {o['rin']:.9g}",
@@ -365,7 +372,6 @@ def opamp_subckt(name, model):
             "Dl lo x D_RAIL",
             "Eo o1 0 x 0 1",
             f"Ro o1 out {o['ro']:.9g}",
-            f"Bq vcc 0 I = {o['supply_a']:.9g}*tanh(V(vcc)/{SUPPLY_KNEE})",
             ".ends",
             ".model D_RAIL D(Is=1e-12 N=0.5 Rs=1)"]
 

@@ -122,7 +122,7 @@
   // other side. A tube's plate current has two inputs (grid and plate), or three in a pentode.
   function pieces(doc, settings) {
     const v = (id) => (settings && id in settings ? settings[id] : doc.parts[id].kind === "pot" ? doc.parts[id].position : doc.parts[id].value);
-    const R = [], C = [], L = [], V = [], G = [], N = [], rails = [];
+    const R = [], C = [], L = [], V = [], G = [], N = [], rails = [], fed = {};
     const M = [], S = []; // coils sharing a core [coil, other coil, mutual henries]; sine sources (the wall socket)
     const junction = (p, m, outs, law, limit, id) => N.push({ ins: [[p, m]], outs, law: one(law), limits: [limit], id });
     let input = null;
@@ -197,7 +197,8 @@
         rails.push(N.length - 2, N.length - 1);
         G.push([GROUND, pin.out, x, GROUND, 1 / m.ro]); // output copies x, through the output resistor
         R.push([pin.out, GROUND, m.ro]);
-        if (m.supply_a > 0 && !held(pin.power)) { // the current it runs on: supply_a × tanh(volts ÷ SUPPLY_KNEE). Straight off a battery it changes nothing, so it's left out.
+        const chip = m.name + " " + pin.power, nth = fed[chip] = (fed[chip] ?? -1) + 1; // op amps of one type on one supply share chips, and each chip's current is drawn once
+        if (m.supply_a > 0 && nth % (m.per_chip || 1) === 0 && !held(pin.power)) { // the current it runs on: supply_a × tanh(volts ÷ SUPPLY_KNEE). Straight off a battery it changes nothing, so it's left out.
           const slope = m.supply_a / SUPPLY_KNEE;
           G.push([pin.power, GROUND, pin.power, GROUND, slope]);
           junction(pin.power, GROUND, [[pin.power, GROUND, 1]], slewLaw(slope, m.supply_a), limitTo(5), id + " supply");

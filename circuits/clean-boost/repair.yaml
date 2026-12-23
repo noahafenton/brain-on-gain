@@ -159,7 +159,7 @@ faults:
       The transistor had shorted from collector to emitter, which is how transistors often fail.
       The tell is two legs that should be volts apart reading exactly the same: collector and
       emitter both at about a third of a volt. Current flows straight through, whatever the base
-      does, so nothing the guitar does can change it.
+      does, so the guitar at the base can't control it any more.
     deeper:
       - title: What the short reads, and what didn't cause it
         text: >

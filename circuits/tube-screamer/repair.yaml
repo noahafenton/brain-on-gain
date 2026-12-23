@@ -132,15 +132,16 @@ faults:
     fault: open
     shows: { U2.out: 3.0 }
     signal: { U2.out: 82000 }
-    complaint: Suddenly much louder, really harsh and fizzy, and the Tone knob barely does anything.
+    complaint: Suddenly much louder, really harsh and fizzy. The Tone knob barely does anything until it's all the way down.
     hint: >
-      U2's output isn't at 4.5 volts, and its signal is enormous. An op amp's feedback is what
+      U2's output isn't at 4.5 volts, and its signal is far too big. An op amp's feedback is what
       keeps its gain down. Which part feeds U2's output back to its input?
     explain: >
       R11, U2's feedback resistor, had broken open. Without feedback, an op amp amplifies by as
-      much as it possibly can: tens of thousands of times instead of about once. Its output drifts
-      off 4.5 volts and slams into its limits on every note, which is the harsh, fizzy sound. Too
-      much gain from a stage that should be gentle almost always means its feedback path is broken.
+      much as it possibly can: thousands of times at 1 kHz with Tone up, where a working one only
+      ever manages a few. Its output drifts off 4.5 volts and slams into its limits, which is the harsh,
+      fizzy sound. Turning Tone all the way down tames it, but it's still about four times too loud.
+      Too much gain from a stage that should be gentle almost always means its feedback path is broken.
     deeper:
       - title: How much gain R11 was holding back
         text: >
@@ -162,6 +163,10 @@ faults:
           - claim: U2.bandwidth_hz / 1000
             sim: broken.ratio(1000, "o") / broken.ratio(1000, "a")
             set: { TONE: 1 }
+            agree: 0.03
+          - claim: "4"
+            sim: broken.ratio(1000, "o") / ratio(1000, "o")
+            set: { TONE: 0 }
             agree: 0.03
           - claim: U2.bandwidth_hz / 5000
             sim: broken.ratio(5000, "o") / broken.ratio(5000, "a")
@@ -227,7 +232,7 @@ faults:
       D1 had shorted, tying U1's output straight to its − input, so the stage could only copy its
       input: no gain, no drive. Signal tracing found the stage, but three different faults would
       look the same there. The meter settles it: across the two clipping diodes, a working pair
-      reads about 0.58 V in the diode test, either way round, since one of the two always
+      reads about 0.57 V in the diode test, either way round, since one of the two always
       conducts. This pair read 0.000 V both ways. RG read its 4.7 kΩ, so it wasn't RG.
     deeper:
       - title: What a good pair of diodes reads
@@ -250,6 +255,9 @@ faults:
           - claim: D1.n * VT * ln(1 + ((3 - diode("o1", "n1")) / 3000 - diode("o1", "n1") / (RF + DRIVE.track)) / D1.is) + ((3 - diode("o1", "n1")) / 3000 - diode("o1", "n1") / (RF + DRIVE.track)) * D1.rs
             sim: diode("o1", "n1")
             agree: 0.002
+          - claim: "0.57"
+            sim: diode("o1", "n1")
+            agree: 0.01
           - claim: "1"
             sim: broken.ratio(1000, "o1")
             agree: 0.001
@@ -263,14 +271,16 @@ faults:
     complaint: Way too much distortion, even with the Drive knob all the way down.
     hint: >
       U1 has far too much gain, so its feedback path is broken somewhere. With the power off,
-      measure the resistors in it, and compare with a working one. In circuit, a working RF reads
-      a little under its 51 kΩ.
+      measure the resistors in it, and compare with a working one. In circuit, a working RF never
+      reads more than its 51 kΩ.
     explain: >
       RF had cracked open. RF and the Drive knob set how much of U1's output is fed back to keep its
       gain down; with RF gone, the gain runs away and the knob has nothing to control. On the
-      meter, a working RF reads 47 kΩ in circuit, a little under its 51 kΩ because other parts sit
-      in parallel with it. This one read 541 kΩ. An open resistor in circuit rarely reads OL:
-      you're measuring everything else around it, so compare with what a working one reads.
+      meter, with the Drive knob where this one came in, a working RF reads 47 kΩ in circuit, a little
+      under its 51 kΩ because other parts sit in parallel with it. This one read 541 kΩ. Turn Drive
+      down and both readings fall, but the broken one stays higher. An open
+      resistor in circuit rarely reads OL: you're measuring everything else around it, so compare with
+      what a working one reads.
     deeper:
       - title: Where that reading comes from
         text: >
@@ -288,6 +298,10 @@ faults:
           A diode's resistance also depends on the meter. One that sends more current makes it look smaller, so two good meters can disagree
           here without either being wrong. They'd agree on a real resistor.
         checks:
+          - claim: "47000"
+            sim: ohms("n1", "d")
+            set: { DRIVE: 0.85163 }
+            agree: 0.01
           - claim: D1.n * VT * ln(1 + ((0.5 / (10000 + broken.ohms("n1", "d"))) - ((0.5 / (10000 + broken.ohms("n1", "d"))) * (broken.ohms("n1", "d") - below("DRIVE"))) / U1.rin) / D1.is)
             sim: ((0.5 / (10000 + broken.ohms("n1", "d"))) * (broken.ohms("n1", "d") - below("DRIVE")))
             agree: 0.03

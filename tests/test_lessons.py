@@ -167,3 +167,31 @@ def test_a_step_with_choices_opens_on_one_of_them():
                     continue  # it starts from the circuit's own values
                 assert any(all(values.get(k) == v for k, v in change.items()) for _, change in control["choices"]), \
                     f"{name}, {step['id']}: {pid}"
+
+
+def test_the_answer_box_has_an_example_for_every_unit():
+    done = subprocess.run(["node", "-p", "JSON.stringify(require('./site/lessonkit.js').EXAMPLE)"], text=True, capture_output=True, check=True, cwd=ROOT)
+    assert set(json.loads(done.stdout)) == lesson.UNITS
+
+
+def test_the_power_lessons_design_step_opens_as_the_circuit_is_drawn():
+    """After the steps that put noise on the power, back to a guitar going in, and to stock."""
+    found = lesson.for_browser("power")
+    step = next(s for s in found["steps"] if s["id"] == "design")
+    for pid, value in step["set"].items():
+        p = found["circuit"]["parts"][pid]
+        assert value == pytest.approx(1 if p["kind"] == "input" else p.get("position", p.get("value"))), pid
+
+
+def test_doubling_the_supply_tells_the_truth_at_every_setting():
+    """The step says how much room the supply gives. The wave stays inside it, and fills it only when it clips."""
+    found = lesson.for_browser("power")
+    step = next(s for s in found["steps"] if s["id"] == "eighteen")
+    script = ("const K=require('./site/lessonkit.js');let t='';process.stdin.on('data',d=>t+=d).on('end',()=>{const j=JSON.parse(t);"
+              "process.stdout.write(JSON.stringify(j.sets.map((s)=>{const e=K.env(j.doc,s,null,j.extra);"
+              "return ['top()','dc(\"vcc\") / 2 - 1.3','input_volts * ratio(200)'].map((f)=>K.calc(f,e))})))})")
+    sets = [{**step["set"], "BAT": b, "GAIN": g} for b in (7, 9, 18) for g in (0, .3, .5, .7, .85, 1)]
+    data = {"doc": found["circuit"], "sets": sets, "extra": {"tone": step["tone"], "input_volts": found["input_volts"]}}
+    done = subprocess.run(["node", "-e", script], input=json.dumps(data), text=True, capture_output=True, check=True, cwd=ROOT)
+    for s, (top, room, asked) in zip(sets, json.loads(done.stdout), strict=True):
+        assert top == pytest.approx(min(asked, room), rel=.05), s
