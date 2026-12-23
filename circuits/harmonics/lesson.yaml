@@ -53,7 +53,37 @@ steps:
           The 2nd harmonic is an octave up. The 3rd is an octave and a fifth, the 4th two octaves, the 5th two octaves
           and a major third. The low ones fit the note like a chord, which is why gentle clipping can sound musical. The
           high ones, the 7th, 9th, 11th, sit between the notes of a scale, and they're the harsh fizz.
+    deeper:
+      - title: Where a gentle tone's 3rd harmonic comes from
+        text: >
+          Even at a level where nothing seems to be clipping, the 3rd harmonic is there. A diode's current follows an
+          exponential law, and two of them back to back draw
 
+          = i = I<sub>S</sub> × (e<sup>v ÷ nV<sub>T</sub></sup> − e<sup>−v ÷ nV<sub>T</sub></sup>)
+
+          For voltages well under nV<sub>T</sub>, {(D1.n * VT)|volts} for the diode fitted, that's nearly a straight line plus a
+          small term in v³. Put a sine into the cube and trigonometry splits it:
+
+          = sin³θ = ¾ sin θ − ¼ sin 3θ
+
+          That quarter is a new note at three times the pitch. Taken from the voltage across R1, its size against the note is
+
+          = 3rd ÷ note = R1 × I<sub>S</sub> × V² ÷ (12 × (nV<sub>T</sub>)³)
+
+          for a peak of V. At 20 mV, below the Drive control's range, it comes to {R1 * D1.is * 0.02^2 / (12 * (D1.n * VT)^3) * 100|n}%. The V² means that
+          doubling the drive makes the 3rd harmonic four times bigger against the note. That short formula only holds for
+          small voltages. The simulator uses the whole exponential, and at {IN|volts} it has the 3rd harmonic at
+          {harmonic(3)|pct}.
+        checks:
+          - set: { RBOT: 1, RS3: 1, IN: 0.02 }
+            claim: R1 * D1.is * 0.02^2 / (12 * (D1.n * VT)^3)
+            sim: harmonic(3)
+            agree: 0.02
+          - set: { RBOT: 1, RS3: 1, IN: 0.04 }
+            claim: R1 * D1.is * 0.02^2 / (12 * (D1.n * VT)^3) * 4
+            sim: harmonic(3)
+            agree: 0.06
+        sources: [adi-ch8, rdh-6]
   - id: square
     nav: Squared off
     title: Clip it hard and the wave turns square
@@ -72,6 +102,30 @@ steps:
           Once a diode opens, it holds itself at about half a volt however hard it's pushed. The rest of the input
           ends up across R1, the series resistor, and goes nowhere useful. That's why clipping to ground makes a pedal
           quieter, and why such pedals need a gain stage first and a volume knob after.
+    deeper:
+      - title: Building a square from sines
+        text: >
+          Fourier's result is that any repeating wave is a sum of sines at whole-number multiples of its pitch, plus a steady
+          level. To find how much of the n-th there is, multiply the wave by a sine at n times the pitch, lined up with it, average over
+          one cycle, then double it. Every other multiple averages away to nothing. That's how this page works out its bars.
+
+          For a square of height E, the Radiotron Designer's Handbook gives (starting from the middle of a flat top)
+
+          = 4E ÷ π × (cos θ − ⅓ cos 3θ + ⅕ cos 5θ − …)
+
+          The power in a wave is the sum of the powers in its harmonics, and each goes as the square of its size. A
+          square's fundamental holds 8 ÷ π² = {8 / pi^2|pct} of the total, the 3rd harmonic a ninth of that, the
+          5th a twenty-fifth. So nearly a fifth of a square's power is in notes that weren't there before.
+        checks:
+          - set: { RBOT: 1, RS3: 1, IN: 30 }
+            claim: 4 / pi * top()
+            sim: amp(1)
+            agree: 0.03
+          - set: { RBOT: 1, RS3: 1, IN: 30 }
+            claim: 8 / pi^2
+            sim: 1 / (1 + harmonic(2)^2 + harmonic(3)^2 + harmonic(4)^2 + harmonic(5)^2 + harmonic(6)^2 + harmonic(7)^2 + harmonic(8)^2 + harmonic(9)^2 + harmonic(10)^2 + harmonic(11)^2 + harmonic(12)^2 + harmonic(13)^2 + harmonic(14)^2 + harmonic(15)^2 + harmonic(16)^2 + harmonic(17)^2 + harmonic(18)^2 + harmonic(19)^2 + harmonic(20)^2 + harmonic(21)^2 + harmonic(22)^2 + harmonic(23)^2 + harmonic(24)^2 + harmonic(25)^2 + harmonic(26)^2 + harmonic(27)^2 + harmonic(28)^2 + harmonic(29)^2 + harmonic(30)^2 + harmonic(31)^2 + harmonic(32)^2 + harmonic(33)^2 + harmonic(34)^2 + harmonic(35)^2 + harmonic(36)^2 + harmonic(37)^2 + harmonic(38)^2 + harmonic(39)^2 + harmonic(40)^2)
+            agree: 0.07
+        sources: [rdh-6]
     predict:
       ask: >
         The wave is flattened at {top()|volts}. A square wave's fundamental is 4 ÷ π times its height. How big should the
@@ -107,6 +161,80 @@ steps:
         text: >
           A perfect square is the fundamental plus 1/3 of the 3rd harmonic, 1/5 of the 5th, 1/7 of the 7th, and so on
           forever. The high ones barely fade, which is why a square sounds so bright and buzzy.
+    deeper:
+      - title: The symmetry rule, and the trace that's left
+        text: >
+          Slide the wave along by half a cycle. If both halves are clipped alike, what you get is the same wave upside down:
+
+          = v(θ + 180°) = −v(θ)
+
+          Now slide each harmonic by the same amount. Half a cycle of the note is one whole cycle of the 2nd harmonic, two of
+          the 4th, three of the 6th, so even harmonics come back exactly as they were. Odd ones come back upside down. A wave
+          that has to flip can only be made of parts that flip. The Radiotron Designer's Handbook lists this as one of the special
+          cases of the Fourier series: only odd harmonics.
+
+          The simulated 2nd harmonic isn't quite zero, and that's a real mismatch. The two closed switches put
+          {RBOT + RS3|ohms} in the bottom diode's path and none in the top's, so the bottom of the wave goes deeper by
+          the current times that much: a sliver of half a sine, up to {(RBOT + RS3) * (IN - top()) / R1|volts} high. The handbook's half-wave
+          series makes its 2nd harmonic 2 ÷ (3π) of its height. Against the note, that's {2 / (3 * pi) * (RBOT + RS3) * (IN - top()) / R1 / amp(1)|pct}, and the
+          simulator reads {harmonic(2)|pct}. Real parts are never perfectly matched either.
+        checks:
+          - set: { RBOT: 1, RS3: 1, IN: 20 }
+            claim: 2 / (3 * pi) * (RBOT + RS3) * (IN - top()) / R1 / amp(1)
+            sim: harmonic(2)
+            agree: 0.05
+          - set: { RBOT: 1, RS3: 1, IN: 30 }
+            claim: 2 / (3 * pi) * (RBOT + RS3) * (IN - top()) / R1 / amp(1)
+            sim: harmonic(2)
+            agree: 0.05
+        sources: [rdh-6]
+      - title: How the dome trims the top harmonics
+        text: >
+          The question's answer says a diode's top is domed. You can work out by how much. With the drive high, nearly
+          all of the input is across R1, so the current is a sine, and the diode's voltage is its logarithm:
+
+          = v(θ) = V<sub>top</sub> + nV<sub>T</sub> × ln(sin θ)
+
+          Fourier's average of that comes out as a perfect square's harmonic with a little taken off:
+
+          = n-th harmonic = 4 ÷ (πn) × (V<sub>top</sub> − k × nV<sub>T</sub>)
+
+          where k is {(2 * (1/1) - 1/1 - ln(2))|n} for the fundamental, {(2 * (1/1 + 1/3) - 1/3 - ln(2))|n} for the 3rd, {(2 * (1/1 + 1/3 + 1/5) - 1/5 - ln(2))|n} for the 5th and {(2 * (1/1 + 1/3 + 1/5 + 1/7) - 1/7 - ln(2))|n} for the 7th. It
+          grows with n, so the higher the harmonic, the more it loses. With nV<sub>T</sub> at {(D1.n * VT)|volts} and V<sub>top</sub> at
+          {top()|volts}, here's each harmonic against the fundamental. (This needs a few volts of drive or more. With
+          less, the diodes are off for too much of the cycle.)
+        table:
+          head: [Harmonic, Perfect square, Domed top, Simulated]
+          rows:
+            - [3rd, '{1 / 3|pct}', '{((top() - (D1.n * VT) * (2 * (1/1 + 1/3) - 1/3 - ln(2))) / 3) / ((top() - (D1.n * VT) * (2 * (1/1) - 1/1 - ln(2))) / 1)|pct}', '{harmonic(3)|pct}']
+            - [5th, '{1 / 5|pct}', '{((top() - (D1.n * VT) * (2 * (1/1 + 1/3 + 1/5) - 1/5 - ln(2))) / 5) / ((top() - (D1.n * VT) * (2 * (1/1) - 1/1 - ln(2))) / 1)|pct}', '{harmonic(5)|pct}']
+            - [7th, '{1 / 7|pct}', '{((top() - (D1.n * VT) * (2 * (1/1 + 1/3 + 1/5 + 1/7) - 1/7 - ln(2))) / 7) / ((top() - (D1.n * VT) * (2 * (1/1) - 1/1 - ln(2))) / 1)|pct}', '{harmonic(7)|pct}']
+        checks:
+          - set: { RBOT: 1, RS3: 1, IN: 20 }
+            claim: 4 / pi * (top() - (D1.n * VT) * (2 * (1/1) - 1/1 - ln(2))) / 1
+            sim: amp(1)
+            agree: 0.01
+          - set: { RBOT: 1, RS3: 1, IN: 20 }
+            claim: ((top() - (D1.n * VT) * (2 * (1/1 + 1/3) - 1/3 - ln(2))) / 3) / ((top() - (D1.n * VT) * (2 * (1/1) - 1/1 - ln(2))) / 1)
+            sim: harmonic(3)
+            agree: 0.03
+          - set: { RBOT: 1, RS3: 1, IN: 20 }
+            claim: ((top() - (D1.n * VT) * (2 * (1/1 + 1/3 + 1/5) - 1/5 - ln(2))) / 5) / ((top() - (D1.n * VT) * (2 * (1/1) - 1/1 - ln(2))) / 1)
+            sim: harmonic(5)
+            agree: 0.04
+          - set: { RBOT: 1, RS3: 1, IN: 20 }
+            claim: ((top() - (D1.n * VT) * (2 * (1/1 + 1/3 + 1/5 + 1/7) - 1/7 - ln(2))) / 7) / ((top() - (D1.n * VT) * (2 * (1/1) - 1/1 - ln(2))) / 1)
+            sim: harmonic(7)
+            agree: 0.05
+          - set: { IN: 20, D1.model: germanium, D2.model: germanium, D3.model: germanium }
+            claim: ((top() - (D1.n * VT) * (2 * (1/1 + 1/3) - 1/3 - ln(2))) / 3) / ((top() - (D1.n * VT) * (2 * (1/1) - 1/1 - ln(2))) / 1)
+            sim: harmonic(3)
+            agree: 0.03
+          - set: { IN: 20, D1.model: red-led, D2.model: red-led, D3.model: red-led }
+            claim: ((top() - (D1.n * VT) * (2 * (1/1 + 1/3) - 1/3 - ln(2))) / 3) / ((top() - (D1.n * VT) * (2 * (1/1) - 1/1 - ln(2))) / 1)
+            sim: harmonic(3)
+            agree: 0.03
+        sources: [adi-ch8, rdh-6]
     predict:
       ask: How big should the 3rd harmonic be, as a fraction of the fundamental?
       answer: 1 / 3
@@ -139,6 +267,42 @@ steps:
           A single transistor or tube stage is uneven by nature: it can swing further one way than the other before it runs out
           of room. That's part of why amps and simple fuzzes have a 2nd harmonic in them, and why players describe it as
           warm. A Tube Screamer's matched diodes don't.
+    deeper:
+      - title: The recipe for half a wave
+        text: >
+          Clip one side of a big sine almost to nothing and what's left is what a half-wave rectifier makes. The Radiotron
+          Designer's Handbook gives its series for a half of height E:
+
+          = E ÷ π × (1 + (π ÷ 2) cos θ + ⅔ cos 2θ − (2 ÷ 15) cos 4θ + (2 ÷ 35) cos 6θ − …)
+
+          Apart from the note itself there isn't an odd harmonic in it. Divide each term by the note's, π ÷ 2, and you get the
+          table's textbook column. The even harmonics fade as 1 ÷ (n² − 1), much faster than a square's 1 ÷ n, because half
+          a sine has corners but no sudden jumps.
+
+          The 1 at the front is a steady voltage: the wave's average has moved off zero, by about E ÷ π = {IN / pi|volts} at this drive. In a pedal, the
+          next capacitor blocks it.
+
+          The simulated column follows your settings, so keep Clipping on One side and the drive high to compare them.
+        table:
+          head: [Harmonic, Half a sine, Simulated]
+          rows:
+            - [2nd, '{4 / (3 * pi)|pct}', '{harmonic(2)|pct}']
+            - [4th, '{4 / (15 * pi)|pct}', '{harmonic(4)|pct}']
+            - [6th, '{4 / (35 * pi)|pct}', '{harmonic(6)|pct}']
+        checks:
+          - set: { RBOT: 1G, RS3: 1, IN: 20 }
+            claim: 4 / (15 * pi)
+            sim: harmonic(4)
+            agree: 0.07
+          - set: { RBOT: 1G, RS3: 1, IN: 20 }
+            claim: 4 / (35 * pi)
+            sim: harmonic(6)
+            agree: 0.08
+          - set: { RBOT: 1G, RS3: 1, IN: 30 }
+            claim: IN / pi
+            sim: top()
+            agree: 0.05
+        sources: [rdh-6]
     predict:
       ask: >
         With the top flattened at about half a volt and a {IN|volts} bottom left alone, the wave is close to a sine with
@@ -171,6 +335,53 @@ steps:
           harmonics that fade only as 1/n, all the way up into the fizz. That's the real difference between "soft" and
           "hard" clipping, and why the Tube Screamer clips inside its op amp's feedback, where the diodes act gently, while a
           RAT clips straight to ground.
+    deeper:
+      - title: Total harmonic distortion, and what it misses
+        text: >
+          Data sheets sum distortion up in one figure. The Radiotron Designer's Handbook defines <b>total harmonic
+          distortion</b> as all the harmonics together, added as the square root of the sum of their squares, over the
+          whole wave added the same way:
+
+          = D = √(E₂² + E₃² + E₄² + …) ÷ √(E₁² + E₂² + E₃² + …)
+
+          (Dividing by the fundamental E₁ alone is also common. The two barely differ when distortion is small.) Counting up to the 13th
+          harmonic, your setting has {sqrt((harmonic(2)^2 + harmonic(3)^2 + harmonic(4)^2 + harmonic(5)^2 + harmonic(6)^2 + harmonic(7)^2 + harmonic(8)^2 + harmonic(9)^2 + harmonic(10)^2 + harmonic(11)^2 + harmonic(12)^2 + harmonic(13)^2) / (1 + harmonic(2)^2 + harmonic(3)^2 + harmonic(4)^2 + harmonic(5)^2 + harmonic(6)^2 + harmonic(7)^2 + harmonic(8)^2 + harmonic(9)^2 + harmonic(10)^2 + harmonic(11)^2 + harmonic(12)^2 + harmonic(13)^2))|pct}. In the listening tests the handbook reports, critical
+          listeners could just notice about 0.7% to 1.5%. A distortion pedal is a different sort of machine.
+
+          But look at the table. This circuit clipped evenly and on one side only, both at 20 V, come out within a few points
+          of each other, but their spectrums are nothing alike. One has the odd harmonics of a square and the other mostly an octave.
+
+          The handbook's answer is a <b>weighted distortion factor</b>, which multiplies each harmonic by its number before
+          adding, then halves the result. It suggests counting to about the 13th. Now the even clipping, with its long tail of high
+          harmonics, comes out about twice as bad. The handbook also warns that total harmonic distortion on its own isn't a true
+          measure for comparing different types of amplifier under all conditions.
+        table:
+          head: [Clipping at 20 V, Total harmonic distortion, Weighted]
+          rows:
+            - [Even, 36%, 92%]
+            - [One side, 38%, 43%]
+        checks:
+          - set: { RBOT: 1, RS3: 1, IN: 20 }
+            claim: 0.36
+            sim: sqrt((harmonic(2)^2 + harmonic(3)^2 + harmonic(4)^2 + harmonic(5)^2 + harmonic(6)^2 + harmonic(7)^2 + harmonic(8)^2 + harmonic(9)^2 + harmonic(10)^2 + harmonic(11)^2 + harmonic(12)^2 + harmonic(13)^2) / (1 + harmonic(2)^2 + harmonic(3)^2 + harmonic(4)^2 + harmonic(5)^2 + harmonic(6)^2 + harmonic(7)^2 + harmonic(8)^2 + harmonic(9)^2 + harmonic(10)^2 + harmonic(11)^2 + harmonic(12)^2 + harmonic(13)^2))
+            agree: 0.02
+          - set: { RBOT: 1G, RS3: 1, IN: 20 }
+            claim: 0.38
+            sim: sqrt((harmonic(2)^2 + harmonic(3)^2 + harmonic(4)^2 + harmonic(5)^2 + harmonic(6)^2 + harmonic(7)^2 + harmonic(8)^2 + harmonic(9)^2 + harmonic(10)^2 + harmonic(11)^2 + harmonic(12)^2 + harmonic(13)^2) / (1 + harmonic(2)^2 + harmonic(3)^2 + harmonic(4)^2 + harmonic(5)^2 + harmonic(6)^2 + harmonic(7)^2 + harmonic(8)^2 + harmonic(9)^2 + harmonic(10)^2 + harmonic(11)^2 + harmonic(12)^2 + harmonic(13)^2))
+            agree: 0.02
+          - set: { RBOT: 1, RS3: 1, IN: 20 }
+            claim: 0.92
+            sim: (sqrt(((2 * harmonic(2))^2 + (3 * harmonic(3))^2 + (4 * harmonic(4))^2 + (5 * harmonic(5))^2 + (6 * harmonic(6))^2 + (7 * harmonic(7))^2 + (8 * harmonic(8))^2 + (9 * harmonic(9))^2 + (10 * harmonic(10))^2 + (11 * harmonic(11))^2 + (12 * harmonic(12))^2 + (13 * harmonic(13))^2) / (1 + harmonic(2)^2 + harmonic(3)^2 + harmonic(4)^2 + harmonic(5)^2 + harmonic(6)^2 + harmonic(7)^2 + harmonic(8)^2 + harmonic(9)^2 + harmonic(10)^2 + harmonic(11)^2 + harmonic(12)^2 + harmonic(13)^2)) / 2)
+            agree: 0.01
+          - set: { RBOT: 1G, RS3: 1, IN: 20 }
+            claim: 0.43
+            sim: (sqrt(((2 * harmonic(2))^2 + (3 * harmonic(3))^2 + (4 * harmonic(4))^2 + (5 * harmonic(5))^2 + (6 * harmonic(6))^2 + (7 * harmonic(7))^2 + (8 * harmonic(8))^2 + (9 * harmonic(9))^2 + (10 * harmonic(10))^2 + (11 * harmonic(11))^2 + (12 * harmonic(12))^2 + (13 * harmonic(13))^2) / (1 + harmonic(2)^2 + harmonic(3)^2 + harmonic(4)^2 + harmonic(5)^2 + harmonic(6)^2 + harmonic(7)^2 + harmonic(8)^2 + harmonic(9)^2 + harmonic(10)^2 + harmonic(11)^2 + harmonic(12)^2 + harmonic(13)^2)) / 2)
+            agree: 0.01
+          - set: { RBOT: 1, RS3: 1, IN: 30 }
+            claim: sqrt((1/3^2 + 1/5^2 + 1/7^2 + 1/9^2 + 1/11^2 + 1/13^2) / (1 + (1/3^2 + 1/5^2 + 1/7^2 + 1/9^2 + 1/11^2 + 1/13^2)))
+            sim: sqrt((harmonic(2)^2 + harmonic(3)^2 + harmonic(4)^2 + harmonic(5)^2 + harmonic(6)^2 + harmonic(7)^2 + harmonic(8)^2 + harmonic(9)^2 + harmonic(10)^2 + harmonic(11)^2 + harmonic(12)^2 + harmonic(13)^2) / (1 + harmonic(2)^2 + harmonic(3)^2 + harmonic(4)^2 + harmonic(5)^2 + harmonic(6)^2 + harmonic(7)^2 + harmonic(8)^2 + harmonic(9)^2 + harmonic(10)^2 + harmonic(11)^2 + harmonic(12)^2 + harmonic(13)^2))
+            agree: 0.15
+        sources: [rdh-14]
     predict:
       set: { IN: 30 }
       ask: At {IN|volts} the wave is close to square. How big is a square's 5th harmonic, as a fraction of its fundamental?
@@ -215,6 +426,58 @@ steps:
           A major third on a guitar is about 200 Hz and 252 Hz. Its sums and differences land at 52 Hz, 148 Hz and so on,
           notes that aren't in the chord and don't quite fit any scale. They beat against each other, and that's the mud.
           It's why heavy players leave the third out.
+    deeper:
+      - title: The arithmetic of two notes
+        text: >
+          Any bend in a circuit can be written as a straight line plus some v², some v³ and so on. Put two notes, a and b, of
+          equal size through each.
+
+          The v² part, there only when the halves are clipped differently, makes each note's 2nd harmonic, and also a + b and
+          b − a. Because (a + b)² = a² + 2ab + b², each of those comes out twice as big as a 2nd harmonic.
+
+          The v³ part makes 3rd harmonics, and also 2a − b, 2b − a, 2a + b and 2b + a. Each is three times as
+          big as a 3rd harmonic, from the 3s in (a + b)³ = a³ + 3a²b + 3ab² + b³.
+
+          So a circuit makes more intermodulation than harmonics as soon as two notes go in. The Radiotron Designer's Handbook
+          gives the same 2 and 3 for small distortion, and calls the sum and difference tones the main cause of the harsh, rough
+          sound of distorted reproduction. The simulator agrees at 20 mV, where the v² and v³ parts are nearly all there is.
+          Driven hard, higher powers join in and the sizes shift, but the pitches still follow the same sums.
+        checks:
+          - set: { RBOT: 1, RS3: 1, IN: 0.02 }
+            claim: 3
+            sim: level(100) / level(900)
+            agree: 0.03
+          - set: { RBOT: 1, RS3: 1, IN: 0.02 }
+            claim: 3
+            sim: level(700) / level(900)
+            agree: 0.03
+          - set: { RBOT: 1G, RS3: 1, IN: 0.02 }
+            claim: 2
+            sim: level(500) / level(400)
+            agree: 0.05
+        sources: [rdh-14]
+      - title: Why a fifth survives and a third doesn't
+        text: >
+          If two notes are in a simple ratio, p to q, every sum and difference is a whole-number multiple of one low pitch: the
+          lower note divided by q. For a fifth, 3:2, that's an octave below the root. For a major third, 5:4, it's two octaves below, so
+          the new notes are packed twice as close together and more of them fall outside the chord.
+
+          Then there's tuning. A guitar's frets are equally tempered: every semitone is the same step, a ratio of
+          the twelfth root of 2, or {2^(1/12)|n}. A fifth is seven of them, very nearly 3:2. A major third is four, and it's
+          sharp of 5:4. Clipping makes tones that would land on the same pitch in a perfect interval, and in a tempered
+          one they miss. They beat, this many times a second above a 200 Hz root:
+        table:
+          head: [Interval, Simple ratio, Low pitch, Tempered upper note, Beats per second]
+          rows:
+            - [Fifth, '3:2', '{200 / 2|n} Hz', '{200 * 2^(7/12)|n} Hz', '{abs(3 * 200 - 2 * 200 * 2^(7/12))|n}']
+            - [Fourth, '4:3', '{200 / 3|n} Hz', '{200 * 2^(5/12)|n} Hz', '{abs(4 * 200 - 3 * 200 * 2^(5/12))|n}']
+            - [Major third, '5:4', '{200 / 4|n} Hz', '{200 * 2^(4/12)|n} Hz', '{abs(5 * 200 - 4 * 200 * 2^(4/12))|n}']
+            - [Minor third, '6:5', '{200 / 5|n} Hz', '{200 * 2^(3/12)|n} Hz', '{abs(6 * 200 - 5 * 200 * 2^(3/12))|n}']
+        checks:
+          - claim: 200 / 2
+            sim: undertone()
+            agree: 0.01
+        sources: [rdh-14, rdh-20]
     predict:
       ask: Clipping makes a difference tone at the gap between the two notes. What pitch is it?
       answer: 300 - 200
@@ -238,6 +501,12 @@ steps:
       The 2nd harmonic is {db(harmonic(2))|db} below the note, the 3rd {db(harmonic(3))|db}, and the 7th
       {db(harmonic(7))|db}.
     try: Make the warmest sound you can with the most 2nd harmonic and the least 7th. Then switch to the riffs and listen.
+
+sources:
+  rdh-6: "Radiotron Designer's Handbook, 4th edition (1953), chapter 6 section 8, Fourier series and harmonics, pages 299 to 302"
+  rdh-14: "Radiotron Designer's Handbook, 4th edition (1953), chapter 14 sections 2 and 3, harmonic and intermodulation distortion, pages 607 to 612"
+  rdh-20: "Radiotron Designer's Handbook, 4th edition (1953), chapter 20 section 8(iv), musical scales, page 873"
+  adi-ch8: "Analog Devices Wiki, Electronics I text, Chapter 8: Transistors, section 8.3.1, for a junction's exponential law (wiki.analog.com)"
 
 drawing:
   size: [600, 320]
