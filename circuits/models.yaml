@@ -352,36 +352,37 @@ transformer:
   290DX:
     about: >
       Hammond's replacement power transformer for the tweed Fender Bassman (5F6-A, lower plate volts). Hammond
-      rates it 120 V in; 650 V centre tapped at 230 mA; a 50 V bias winding; 6.3 V centre tapped at 4 A for the
-      heaters and 5 V at 3 A for a rectifier tube. Those ratings are at full load, and Hammond doesn't publish
-      winding resistances, the primary's inductance or its leakage. So the numbers below are typical for a
-      transformer this size, not measurements: turns 5% above the rated voltages (a typical difference between
-      no load and full load), and typical resistance and coupling. Treat its sag as a fair guess, not this exact part.
-    henries: 10                   # typical, not published
+      rates it 120 V in; 650 V centre tapped at 230 mA, with a tap at 50 V for the bias; 6.3 V centre tapped at 4 A
+      for the heaters and 5 V at 3 A for a rectifier tube, all at full load. The turns and resistances are from
+      Hammond's drawing (13 May 2019), which gives the voltages with no load (each ±2%) and the windings' resistances
+      at 20 °C (each ±20%). It doesn't give the primary's inductance or its leakage, so those two are typical for a
+      transformer this size.
+    henries: 10                   # typical: the drawing only says the core draws 282 mA at most
     coupling: 0.999               # typical, not published: about 20 mH of leakage, seen from the primary
     windings:
-      primary: { turns: 1, ohms: 2 }             # 120 V
-      high1: { turns: 2.84375, ohms: 45 }        # half the high-voltage winding, to its centre tap: 325 V at full load
-      high2: { turns: 2.84375, ohms: 45 }        # the other half
-      bias: { turns: 0.4375, ohms: 60 }          # 50 V at full load
-      heater: { turns: 0.055125, ohms: 0.05 }    # 6.3 V at full load
-      rectifier: { turns: 0.04375, ohms: 0.1 }   # 5 V at full load
+      primary: { turns: 1, ohms: 1.262 }          # 120 V
+      high1: { turns: 2.9675, ohms: 35.135 }      # half the high-voltage winding, to its centre tap: 356.1 V with no load; half of 70.27 ohms
+      high2: { turns: 2.9675, ohms: 35.135 }      # the other half
+      bias: { turns: 0.44175, ohms: 5.23 }        # 53.01 V with no load; a tap on one half, so its share of that half's ohms
+      heater: { turns: 0.056225, ohms: 0.058 }    # 6.747 V with no load
+      rectifier: { turns: 0.044175, ohms: 0.071 } # 5.301 V with no load
   290BX:
     about: >
       Hammond's replacement power transformer for the blackface Deluxe Reverb (AB763). Hammond rates it 120 V in;
-      660 V centre tapped at 138 mA; a 50 V bias winding; 6.3 V at 3 A for the heaters and 5 V at 3 A for a rectifier
-      tube. As with the 290DX, Hammond publishes only those full-load ratings, so the turns are 5% above them and the
-      resistances and coupling are typical for a transformer this size: a fair guess at this part's sag, not a
-      measurement of it.
-    henries: 8                    # typical, not published
+      660 V centre tapped at 138 mA, with a tap at 50 V for the bias; 6.3 V at 3 A for the heaters and 5 V at 3 A for a
+      rectifier tube, all at full load. The turns and resistances are from Hammond's drawing (revision 2, 2009), which
+      gives the voltages with no load and the windings' resistances at 20 °C (each ±20%). It gives no unloaded voltage
+      for the bias tap, so that keeps its 50 to 330 share of the half it's on. The primary's inductance and leakage
+      aren't on it either: those two are typical for a transformer this size.
+    henries: 8                    # typical: the drawing only says the core draws 216 mA at most
     coupling: 0.998               # typical, not published
     windings:
-      primary: { turns: 1, ohms: 3 }             # 120 V
-      high1: { turns: 2.8875, ohms: 75 }         # half the high-voltage winding, to its centre tap: 330 V at full load
-      high2: { turns: 2.8875, ohms: 75 }         # the other half
-      bias: { turns: 0.4375, ohms: 100 }         # 50 V at full load
-      heater: { turns: 0.055125, ohms: 0.08 }    # 6.3 V at full load
-      rectifier: { turns: 0.04375, ohms: 0.15 }  # 5 V at full load
+      primary: { turns: 1, ohms: 3.261 }          # 120 V
+      high1: { turns: 2.92454, ohms: 56.25 }      # half the high-voltage winding, to its centre tap: 701.89 V across both with no load; half of 112.5 ohms
+      high2: { turns: 2.92454, ohms: 56.25 }      # the other half
+      bias: { turns: 0.44311, ohms: 8.52 }        # 50/330 of one half's turns and ohms
+      heater: { turns: 0.0565833, ohms: 0.073 }   # 6.79 V with no load
+      rectifier: { turns: 0.04525, ohms: 0.061 }  # 5.43 V with no load
   1750C:
     about: >
       Hammond's replacement output transformer for the Fender Champ (Fender 125A35A): one 6V6 into a 3.2 ohm speaker,
@@ -400,9 +401,9 @@ transformer:
     about: >
       Hammond's replacement power transformer for the Fender Champ (Fender 125P1B), tweed to silverface. Hammond rates
       it 120 V in; 650 V centre tapped, or 550 from a second pair of taps, at 100 mA; 6.3 V at 2.25 A for the heaters
-      and 5 V at 3 A for a rectifier tube. As with the 290BX, Hammond publishes only those full-load ratings, so the
-      turns are 5% above them and the resistances and coupling are typical for a transformer this small: a fair guess
-      at its sag, not a measurement.
+      and 5 V at 3 A for a rectifier tube. The numbers below are worked from those full-load ratings, not from
+      Hammond's drawing (which gives the no-load voltages and resistances): the turns are 5% above the ratings and the
+      resistances and coupling are typical for a transformer this small, a fair guess at its sag, not a measurement.
     henries: 6
     coupling: 0.997
     windings:
@@ -428,8 +429,9 @@ transformer:
     about: >
       Hammond's replacement power transformer for the tweed Deluxe (5E3), standing in for Fender's Triad 6452. Hammond
       rates it 120 V in; 710 V centre tapped at 115 mA; 6.3 V at 1.65 A for the heaters and 5 V at 2 A for a rectifier
-      tube. As with the 290BX, only those full-load ratings are published, so the turns are 5% above them and the
-      resistances and coupling are typical for a transformer this size: a fair guess at its sag, not a measurement.
+      tube. The numbers below are worked from those full-load ratings, not from Hammond's drawing (which gives the
+      no-load voltages and resistances): the turns are 5% above the ratings and the resistances and coupling are
+      typical for a transformer this size, a fair guess at its sag, not a measurement.
     henries: 7
     coupling: 0.997
     windings:
@@ -473,13 +475,13 @@ transformer:
       choke: { turns: 1, ohms: 300 }
   194A:
     about: >
-      Hammond's replacement filter choke for the Deluxe Reverb (Fender 125C3A): 4 H at 50 mA, one winding. Hammond's
-      part listing says 1500 ohms, which can't be its resistance: at the Deluxe Reverb's current that would drop over
-      40 V, where Fender's schematic marks about 5 V between the two ends. 150 ohms gives Fender's 5 V.
+      Hammond's replacement filter choke for the Deluxe Reverb (Fender 125C3A): 4 H at 50 mA, one winding of 167 ohms
+      (±15%, at 20 °C), from Hammond's drawing. Hammond's part listing says 1500 ohms, which can't be right: at the Deluxe
+      Reverb's current that would drop over 40 V, where Fender's schematic marks about 5 V between the two ends.
     henries: 4
     coupling: 1                   # one winding: nothing to couple
     windings:
-      choke: { turns: 1, ohms: 150 }
+      choke: { turns: 1, ohms: 167 }
   1750M:
     about: >
       Hammond's output transformer for a pair of 6L6s: 4200 ohms plate to plate, centre tapped, to 2, 4 or 8 ohms,

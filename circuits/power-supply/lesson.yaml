@@ -40,10 +40,11 @@ steps:
     engineer:
       - title: Turns ratio
         text: >
-          A transformer's voltages are in the ratio of its turns. Hammond rates this one's secondary at 650 volts with a
-          centre tap: 325 volts each side, or {325 / 120|n} times the wall. Working, it gives a little less, because the
-          current the diodes pull in short bursts drops voltage in the windings' own resistance: here each half swings to
-          {high("ra") / high("line")|n} times the wall's peak.
+          A transformer's voltages are in the ratio of its turns. With nothing connected, each half of this one's
+          secondary gives 356 volts from a 120 volt wall, so it has {PT.high1.turns|n} times the primary's turns. Working,
+          it gives less, because the current the diodes pull in short bursts drops voltage in the windings' own
+          resistance: here each half swings to {high("ra") / high("line")|n} times the wall's peak. That's why Hammond
+          rates it at 325 volts a side, {325 / 120|n} times the wall: the label is for a transformer hard at work.
 
     deeper:
       - title: RMS, peak and the transformer's label
@@ -57,13 +58,17 @@ steps:
           The wall here peaks at {high("line")|volts}, and {high("line")|volts} ÷ √2 is {high("line") / sqrt(2)|volts}.
 
           Hammond's label for this transformer, a 290DX, says 650 V centre-tapped at 230 mA: RMS, and at full load. Off
-          load it gives more. The model winds each half {PT.high1.turns|n} times the primary's turns, so with nothing
-          drawn a half would peak at 120 × √2 × {PT.high1.turns|n}, {120 * sqrt(2) * PT.high1.turns|volts}. Loaded the
+          load it gives more: Hammond's drawing says 356.1 V each side of the centre tap. So each half has 356.1 ÷ 120,
+          {PT.high1.turns|n} times the primary's turns, and with nothing drawn it would peak at 120 × √2 × {PT.high1.turns|n}, {120 * sqrt(2) * PT.high1.turns|volts}. Loaded the
           way this step loads it, it reaches {high("ra")|volts}. The difference is the transformer's <b>regulation</b>,
           and it's where sag starts.
         checks:
           - claim: WALL
             sim: high("line") / sqrt(2)
+            agree: 0.01
+          - set: { POWER: 1e9, PREAMP: 1e9, RBL: 1e12, C1: 1e-9, C2: 1e-9 }
+            claim: 356.1
+            sim: high("ra") / sqrt(2)
             agree: 0.01
         sources: [hammond-290, rdh-transformers]
 
@@ -89,8 +94,8 @@ steps:
       - title: If you build one
         text: >
           While one diode conducts, the other has to hold back B+ and its own end of the winding together:
-          {high("bplus") + high("rb")|volts} here. A 1N4007 is rated for 1000, so a high wall voltage could break it
-          down. Builders fit two in series in place of each one, so they share the voltage. This circuit keeps one of
+          {high("bplus") + high("rb")|volts} here. A 1N4007 is rated for 1000, so this supply leaves it no margin at
+          all. Builders fit two in series in place of each one, so they share the voltage. This circuit keeps one of
           each to stay simple.
 
     deeper:
@@ -101,8 +106,9 @@ steps:
           block both added together: {high("bplus") + high("rb")|volts}, about twice the peak of one half.
 
           That's the figure a rectifier's datasheet calls its peak repetitive reverse voltage. The 1N4007, the usual choice,
-          is rated for 1000 V, so here it runs at {(high("bplus") + high("rb")) / 1000|pct} of its rating, and a high wall
-          voltage or a spike on the mains would push it over. That's too close. The original Bassman used a tube rectifier,
+          is rated for 1000 V, so here it runs at {(high("bplus") + high("rb")) / 1000|pct} of its rating. With
+          nothing drawn, both ends reach the winding's full swing and it's {2 * 120 * sqrt(2) * PT.high1.turns|volts},
+          before any high wall voltage or spike on the mains. That's no margin at all. The original Bassman used a tube rectifier,
           rated far higher; techs who fit silicon to a supply this big put two 1N4007s in series in each leg, so each one
           holds off half. The 1N4001 to 1N4006 are the same family rated for lower voltages, and none of them belongs here.
         sources: [1n4007, rdh-rectification]
@@ -184,8 +190,8 @@ steps:
           B+ sits at {avg("bplus", "compare")|volts}; flat out on this setting, {avg("bplus")|volts}. Three things take the
           difference.
 
-          The windings' copper: each half of the secondary has {PT.high1.ohms|ohms}, and the primary's
-          {PT.primary.ohms|ohms} looks {PT.high1.turns^2|n} times bigger from the secondary (impedance scales with the
+          The windings' copper, from Hammond's drawing: each half of the secondary has {PT.high1.ohms|ohms}, and the primary's
+          {PT.primary.ohms|n} ohms look {PT.high1.turns^2|n} times bigger from the secondary (impedance scales with the
           turns ratio squared, as with the Champ's output transformer), so the diodes look back into about
           {PT.high1.ohms + PT.primary.ohms * PT.high1.turns^2|ohms}. They carry their current in bursts, several times
           the average, so that resistance costs far more than the average current times it would suggest.
@@ -304,7 +310,7 @@ steps:
         sources: [rdh-filtering, yageo-rsf, vishay-pr02]
 
 sources:
-  hammond-290: Hammond 290 series power transformers, 290DX listing (650 V centre-tapped at 230 mA)
+  hammond-290: Hammond 290DX power transformer drawing (13 May 2019)
   1n4007: onsemi and Vishay 1N4001–1N4007 rectifier datasheets
   rdh-transformers: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 5 (transformers and iron-cored inductors)
   rdh-rectification: F. Langford-Smith (editor), Radiotron Designer's Handbook, 4th edition (1953), chapter 30 (rectification)

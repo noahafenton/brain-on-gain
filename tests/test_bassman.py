@@ -50,9 +50,10 @@ def test_it_rests_near_the_voltages_fender_marked():
     op = resting({})
     for point, marked in (("bplus", 432), ("b2", 430), ("b3", 385), ("b4", 325), ("an", 150), ("ab", 150), ("k1", 2.5),
                           ("a2", 180), ("k2", 1.2), ("cf", 180), ("pa", 235), ("pb", 230), ("xa", -48), ("xb", -48)):
-        assert op[point] == pytest.approx(marked, rel=.15), point  # "±20%", at the drawing's 117 V
+        assert op[point] == pytest.approx(marked, rel=.15), point  # Fender's own "±20%"
+    op = resting({"WALL": 117})  # what the drawing says the wall gave
     for point, marked in (("bplus", 432), ("b2", 430), ("b3", 385), ("b4", 325)):
-        assert op[point] == pytest.approx(marked, rel=.03), point
+        assert op[point] == pytest.approx(marked, rel=.02), point
 
 
 def test_the_tail_carries_what_the_plates_draw():

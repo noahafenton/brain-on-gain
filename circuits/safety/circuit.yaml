@@ -91,7 +91,7 @@ parts:
     pins: [bplus, b2]
     name: Filter choke (Hammond 194A)
     why: >
-      Feeds point B from A. Its 150 ohms is nothing to the charge: the capacitors at B drain back through it into
+      Feeds point B from A. Its 167 ohms is nothing to the charge: the capacitors at B drain back through it into
       whatever drains A.
 
   CB2:
