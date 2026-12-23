@@ -28,7 +28,7 @@ steps:
     nav: The RAT
     title: Three jobs, one op amp
     parts: [U1, D1, D2, FILTER]
-    set: { DIST: 0.5, FILTER: 0.2, RSW: 1 }
+    set: { DIST: 0.5, FILTER: 0.5, RSW: 1 }
     compare: { labels: [Through the RAT, Your guitar straight in], bypass: true }
     lead: >
       The RAT does three things in a row. One op amp boosts your guitar enormously. Two diodes flatten whatever comes
@@ -375,9 +375,15 @@ steps:
         text: >
           It's a first-order treble cut, 6 dB per octave, with the corner at 1 ÷ (2π × R × C). The knob sweeps R from
           {RF|ohms} up to {RF + FILTER.track|ohms}, so the corner moves across almost the whole guitar range.
+      - title: Why it's an audio-taper knob
+        text: >
+          Like the Distortion knob, this one adds its resistance slowly at first: halfway round it has added only
+          {FILTER.track * (10 - 1) / 99|ohms} of its {FILTER.track|ohms}. Pitch works by ratios, so that spreads the change you hear
+          along the turn. An evenly wound knob would do most of its darkening in the first quarter of its turn.
     predict:
+      set: { FILTER: 0.9 }
       ask: >
-        The filter's resistance is the fixed {RF|ohms} plus the knob's {below("FILTER")|ohms}, with a {CFILT|farads}
+        With the Filter on {FILTER|knob}, its resistance is the fixed {RF|ohms} plus the knob's {below("FILTER")|ohms}, with a {CFILT|farads}
         capacitor. The output buffer's {RBUF|ohms} sits across the capacitor too, so the resistance the capacitor really sees
         is that total in parallel with {RBUF|ohms}. Where's the corner?
       answer: 1 / (2 * pi * par(RF + below("FILTER"), RBUF) * CFILT)
@@ -402,7 +408,7 @@ steps:
           = 1 ÷ √(1 + (f ÷ corner)²)
 
           On {FILTER|knob}, with the corner at {1/(2*pi*par(RF + below("FILTER"), RBUF)*CFILT)|hz}, a 1 kHz harmonic keeps
-          {RBUF/(RBUF+RF+below("FILTER"))/sqrt(1+(2*pi*1000*par(RF+below("FILTER"),RBUF)*CFILT)^2)|pct} of its strength, one at 3 kHz {RBUF/(RBUF+RF+below("FILTER"))/sqrt(1+(2*pi*3000*par(RF+below("FILTER"),RBUF)*CFILT)^2)|pct} and one at 9 kHz only {RBUF/(RBUF+RF+below("FILTER"))/sqrt(1+(2*pi*9000*par(RF+below("FILTER"),RBUF)*CFILT)^2)|pct}.
+          {RBUF/(RBUF+RF+below("FILTER"))/sqrt(1+(2*pi*1000*par(RF+below("FILTER"),RBUF)*CFILT)^2)|pct} of its strength, one at 3 kHz {RBUF/(RBUF+RF+below("FILTER"))/sqrt(1+(2*pi*3000*par(RF+below("FILTER"),RBUF)*CFILT)^2)|pct} and one at 9 kHz {RBUF/(RBUF+RF+below("FILTER"))/sqrt(1+(2*pi*9000*par(RF+below("FILTER"),RBUF)*CFILT)^2)|pct}.
         checks:
           - claim: RBUF/(RBUF+RF+below("FILTER"))/sqrt(1+(2*pi*3000*par(RF+below("FILTER"),RBUF)*CFILT)^2)
             sim: ratio(3000, "f") / ratio(3000, "k")
@@ -418,6 +424,7 @@ steps:
     title: Dial in your RAT
     free: true
     controls: [DIST, FILTER, DIODES]
+    set: { FILTER: 0.5 }
     compare: { labels: [Your setting, Stock], stock: true }
     lead: >
       Light overdrive, thick distortion or near-fuzz: it's all in where you set these.
