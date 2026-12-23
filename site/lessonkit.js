@@ -257,14 +257,22 @@
       basscut: () => edge(-1),
       treblecut: () => edge(1),
       // where the treble has fallen 3 dB below the level at 100 Hz; corner("x") for the part after point x,
-      // corner("x", "y") for the part between points x and y
+      // corner("x", "y") for the part between points x and y. It may be past the sweep, above hearing.
       corner: (from, to) => {
         const g = from ? (curve["from" + from + to + JSON.stringify(settings)] ??= ((o, i) => o.map((v, j) => v / i[j]))(to ? C.response(doc, settings, SWEEP, to) : sweep(), C.response(doc, settings, SWEEP, from))) : sweep();
         const ref = (from ? at(settings, 100, to) / at(settings, 100, from) : at(settings, 100)) / Math.SQRT2;
-        for (let j = SWEEP.length - 1; j > 0; j--) if (g[j - 1] >= ref && SWEEP[j - 1] >= 100) {
+        const end = SWEEP.length - 1;
+        if (g[end] >= ref && g[end - 1] >= ref) { // not down 3 dB by the end of the sweep: look above it, as far as WIDE goes
+          const past = (f) => (from ? at(settings, f, to) / at(settings, f, from) : at(settings, f)) >= ref, most = WIDE[WIDE.length - 1];
+          let inside = SWEEP[end], outside = inside;
+          while (past(outside)) { if (outside >= most) return most; inside = outside; outside = Math.min(outside * 1.25, most); }
+          for (let i = 0; i < 20; i++) { const f = Math.sqrt(inside * outside); if (past(f)) inside = f; else outside = f; }
+          return Math.sqrt(inside * outside);
+        }
+        for (let j = end; j > 0; j--) if (g[j - 1] >= ref && SWEEP[j - 1] >= 100) {
           const t = (g[j - 1] - ref) / (g[j - 1] - g[j]); return SWEEP[j - 1] * Math.pow(SWEEP[j] / SWEEP[j - 1], t);
         }
-        return SWEEP[SWEEP.length - 1];
+        return SWEEP[end];
       },
     };
     return { vars, funcs };
