@@ -24,7 +24,7 @@ parts:
     name: Power transformer (Hammond 290DX)
     why: >
       Two coils of wire on one iron core. The wall drives the primary; the changing magnetism it makes drives the
-      secondary, which has about 2.8 times as many turns on each half, so each half swings 2.8 times as far. Its
+      secondary, which has about three times as many turns on each half, so each half swings about three times as far. Its
       centre tap is grounded, so the two halves swing opposite ways. Real ones also have windings for the heaters
       and a rectifier tube, left out here.
 
@@ -35,7 +35,7 @@ parts:
     name: Rectifier diode (first half)
     why: >
       Lets current through only when its end of the winding swings above the supply, so it only ever pushes the supply
-      up. In a real amp with a supply this high, fit two in series here: one alone works too close to its 1000 volt limit.
+      up. In a real amp with a supply this high, fit two in series here: one alone works right at its 1000 volt limit.
 
   D2:
     kind: diode
@@ -88,8 +88,8 @@ parts:
     value: 3.3k
     pins: [bplus, gnd]
     name: The power tubes (stand-in)
-    stand_in: The output tubes, which draw about 120 mA from the main supply
-    why: Two power tubes and their screens draw about 120 mA from the main supply. This resistor draws the same, so the supply works as hard.
+    stand_in: The output tubes, which draw about 130 mA from the main supply
+    why: Two power tubes and their screens draw about 130 mA from the main supply. This resistor draws the same, so the supply works as hard.
 
   PREAMP:
     kind: resistor

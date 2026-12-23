@@ -67,8 +67,8 @@ steps:
           Fender printed voltages on the 5F6-A's schematic, read with an electronic voltmeter and good to 20% either way.
           The table has them beside this amp at rest.
 
-          The supplies come out within 2% of Fender's, and most of the rest within 10%. This amp's wall gives 120 volts,
-          where Fender's drawing says 117. At 117 the main supply would sit about 3% under Fender's 432.
+          This amp's wall gives 120 volts, where Fender's drawing says 117, so its supplies sit up to 3% above Fender's.
+          On a 117 volt wall all four come out within 2%. The rest are within 15%, all but one.
 
           The phase inverter's cathodes are the odd ones out. Fender's own numbers show why. Its two plate resistors
           drop 150 volts across 82k and 155 across 100k, so the two halves draw 1.83 and 1.55 mA, 3.4 mA together. All of
@@ -100,7 +100,19 @@ steps:
           - set: { WALL: 117 }
             claim: 432
             sim: dc("bplus")
-            agree: 0.04
+            agree: 0.02
+          - set: { WALL: 117 }
+            claim: 430
+            sim: dc("b2")
+            agree: 0.02
+          - set: { WALL: 117 }
+            claim: 385
+            sim: dc("b3")
+            agree: 0.02
+          - set: { WALL: 117 }
+            claim: 325
+            sim: dc("b4")
+            agree: 0.02
           - claim: (RKK + RTL + par(PRESENCE.track, RNF)) * ((dc("b3") - dc("pa")) / RPA + (dc("b3") - dc("pb")) / RPB)
             sim: dc("kk")
             agree: 0.02
@@ -507,8 +519,8 @@ steps:
           The table has Philips' limits, for a transformer of 350 volts a side feeding a capacitor. The sheet asks for a minimum resistance in each plate's path, because an empty capacitor looks like a short
           circuit and the tube's peak current is limited to 750 mA. Hammond's drawing gives this
           transformer 70.27 ohms across the whole high-voltage winding and 1.262 in the primary. Half the first, plus the second
-          seen through the turns ratio, is {70.27 / 2 + 1.262 * (356.1 / 120)^2|ohms}. The simulated one has typical values
-          instead, a little higher, and both are under the limit. What Fender's own transformer had, no sheet says. A steady note on a high setting also pulls more than the
+          seen through the turns ratio, is {PT.high1.ohms + PT.primary.ohms * PT.high1.turns^2|ohms}, which is under what
+          Philips asks for. What Fender's own transformer had, no sheet says. A steady note on a high setting also pulls more than the
           tube's 250 mA, though music, with its gaps, averages less.
         table:
           head: ['', Philips' limit, This amp]
@@ -523,6 +535,9 @@ steps:
           - claim: 20
             sim: (0.35 / RECT.k)^(1 / RECT.ex)
             agree: 0.05
+          - claim: 70.27 / 2 + 1.262 * (356.1 / 120)^2
+            sim: PT.high1.ohms + PT.primary.ohms * PT.high1.turns^2
+            agree: 0.001
         sources: [philips-gz34, hammond-290dx]
 
   - id: flat-out

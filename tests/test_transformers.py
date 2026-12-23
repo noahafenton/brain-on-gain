@@ -85,7 +85,7 @@ def test_the_power_supply_matches_ngspice():
 def test_the_power_supply_does_what_a_power_supply_does():
     got, _ = supply(SUPPLY, .25, "supply_check")
     settled = got[int(.15 * RATE):]
-    peak = 1.05 * 325 * 2 ** .5  # what half the high-voltage winding swings to with no load
+    peak = 356.1 * 2 ** .5  # what half the high-voltage winding swings to with no load, from Hammond's drawing
     assert .8 * peak < settled.mean() < .95 * peak  # a little below the peak: winding resistance and the load
     assert 20 < np.ptp(settled) < 40  # about current ÷ (120 Hz × capacitance): 0.12 A ÷ (120 × 32 µF) = 31 V
     ripple = settled.max() - settled.min()  # recharged 120 times a second, sagging in between
@@ -94,6 +94,24 @@ def test_the_power_supply_does_what_a_power_supply_does():
     light, _ = supply(lighter, .25, "supply_light")
     assert light[int(.15 * RATE):].mean() > settled.mean() + 10  # less current drawn, less sag
     assert np.ptp(light[int(.15 * RATE):]) < ripple / 3  # and less ripple
+
+
+DRAWINGS = {  # Hammond's: volts with no load at 120 V in, and ohms at 20 °C. The high-voltage figures are red to red.
+    "290DX": {"primary": (120, 1.262), "high": (712.3, 70.27), "bias": (53.01, None), "heater": (6.747, .058), "rectifier": (5.301, .071)},
+    "290BX": {"primary": (120, 3.261), "high": (701.89, 112.5), "heater": (6.79, .073), "rectifier": (5.43, .061)},
+}
+
+
+@pytest.mark.parametrize("name", DRAWINGS)
+def test_the_power_transformers_match_hammonds_drawings(name):
+    w = circuit.models()["transformer"][name]["windings"]
+    w = {**w, "high": {k: w["high1"][k] + w["high2"][k] for k in ("turns", "ohms")}}
+    for winding, (volts, ohms) in DRAWINGS[name].items():
+        assert 120 * w[winding]["turns"] == pytest.approx(volts, rel=1e-3), winding
+        if ohms:
+            assert w[winding]["ohms"] == pytest.approx(ohms, rel=1e-3), winding
+    tap = w["bias"]["turns"] / w["high1"]["turns"]  # the bias is a tap on one half, so it has that share of its copper
+    assert w["bias"]["ohms"] == pytest.approx(tap * w["high1"]["ohms"], rel=1e-2)
 
 
 def test_a_transformer_needs_two_pins_per_winding_and_real_windings():

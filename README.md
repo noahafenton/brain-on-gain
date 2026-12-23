@@ -277,15 +277,14 @@ and two pins per winding, start then end, for the `windings` the circuit uses). 
 coil behind its resistance, and every pair is linked by the model's `coupling`, worked out from
 the datasheet's leakage inductance where there is one: the same coupled coils ngspice runs
 (`K` lines). The 1750H output transformer is all datasheet numbers (its coupling from the 13.54 mH primary leakage
-Hammond lists); the 290DX power
-transformer's ratings are Hammond's, but its resistances and coupling are typical values,
-because Hammond doesn't publish them. The wall socket is `kind: mains` (volts RMS, `freq` 60
-unless it says; `<id>.off` switches it off that many seconds in), and a circuit run from the
-wall needs no guitar input. Its lesson has nothing to hear (`listen: none`), so each step shows a
-`scope` instead: the voltage at the points it names, over time from switching on, with text
-that can quote a point's average, ripple and voltage at any moment (`site/lessonkit.js`).
-A scope can also watch a circuit with a steady tone going in (`scope: {tone: 400}`), the way the
-power amp lesson shows crossover distortion and clipping at the speaker.
+Hammond lists). The 290DX and 290BX power transformers take their turns and resistances from Hammond's drawings, which
+give the voltages with no load; their inductance and coupling are typical values, because Hammond doesn't publish
+them. The wall socket is `kind: mains` (volts RMS, `freq` 60 unless it says; `<id>.off` switches it off that many
+seconds in), and a circuit run from the wall needs no guitar input. Its lesson has nothing to hear (`listen: none`),
+so each step shows a `scope` instead: the voltage at the points it names, over time from switching on, with text that
+can quote a point's average, ripple and voltage at any moment (`site/lessonkit.js`). A scope can also watch a circuit
+with a steady tone going in (`scope: {tone: 400}`), the way the power amp lesson shows crossover distortion and
+clipping at the speaker.
 `tests/test_transformers.py` holds both against ngspice, and a supply's ripple and sag against
 the textbook.
 
@@ -344,8 +343,9 @@ setting that can move its resting state. A knob with no current through it at re
 volume, shares the idle state already worked out. Its frequency curves, resting voltages and scopes with a tone
 going in all start from there; a scope with no tone still watches it switch on, as in the power supply lesson.
 `tests/test_supply.py` checks the idle state is the amp at rest, that the supply lands where Fender marks it, and
-that it sags further with a 5Y3GT. The 290BX power transformer's ratings are Hammond's but its resistances are
-typical; the 194A choke's 150 ohms is what gives Fender's marked 5 V drop, since Hammond's listed 1500 can't.
+that it sags further with a 5Y3GT. The 290BX power transformer's turns and resistances and the 194A choke's 167
+ohms are from Hammond's drawings. (Hammond's part listing says 1500 ohms for the choke, which can't be right: Fender
+marks a 5 V drop across it.)
 
 The tests catch unconnected pins, unknown parts and missing explanations.
 

@@ -119,7 +119,7 @@ steps:
           = W = ½ C V²
 
           Just after the plug comes out, the capacitors sit at different voltages: A and B at
-          {when("bplus", 1.05)|volts} (the choke between them is only 150 ohms, so they move together), C at
+          {when("bplus", 1.05)|volts} (the choke between them is only {CH.choke.ohms|ohms}, so they move together), C at
           {when("b3", 1.05)|volts} and D at {when("b4", 1.05)|volts}. With nothing drawing current, charge can only move
           from one capacitor to another through the dropping resistors; it can't leave. So they end up at one voltage,
           the total charge over the total capacitance:
@@ -280,7 +280,7 @@ steps:
     deeper:
       - title: Two speeds of draining
         text: >
-          The tool and the capacitors at A and B make one RC: CA1 and CA2, and CB2 behind the choke's 150 ohms.
+          The tool and the capacitors at A and B make one RC: CA1 and CA2, and CB2 behind the choke's {CH.choke.ohms|ohms}.
           That's {RDIS|ohms} × {(CA1 + CA2 + CB2)|farads}, a time constant of {RDIS * (CA1 + CA2 + CB2)|n} seconds. If
           they were alone, A would fall from {when("bplus", 1.99)|volts} to
           {when("bplus", 1.99) * exp(-1 / (RDIS * (CA1 + CA2 + CB2)))|volts} in the first second. The real supply is
