@@ -8,7 +8,7 @@
    The drawing is the same format the lessons use, so any course circuit opens here unchanged. */
 {
 const $ = (id) => document.getElementById(id), F = self.Faults, M = self.Meter, C = self.Circuit, S = self.Sound, D = self.Draw, P = self.Parts, K = self.LessonKit, X = self.Schematic, A = self.Account;
-const GRID = 10, DRAFT = "brainongain.editor", Y = "#ffe14d", RED = "#ff7a6e", L = "#fff", SOFT = "#ffd9d6";
+const GRID = 10, DRAFT = "brainongain.editor", Y = "var(--mark)", RED = "var(--red)", L = "var(--draw)", SOFT = "var(--soft)";
 const FREQS = Array.from({ length: 120 }, (_, i) => 30 * Math.pow(16000 / 30, i / 119));
 const esc = D.esc;
 const SEMIS = P.SEMICONDUCTORS;
@@ -429,7 +429,7 @@ function draw() {
   d.grounds.forEach(([x, y], i) => { hit += `<rect x="${x - 16}" y="${y - 4}" width="32" height="26" data-ground="${i}" class="hit" fill="transparent"/>`; });
   const hot = new Set(selected?.type === "part" ? [selected.id] : []);
   const values = Object.fromEntries(Object.entries(design.parts).filter(([, p]) => p.kind === "pot").map(([pid, p]) => [pid, p.position]));
-  let s = `<defs><pattern id="grid" width="${GRID * 2}" height="${GRID * 2}" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#ffffff22"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#grid)" class="paper"/>`;
+  let s = `<defs><pattern id="grid" width="${GRID * 2}" height="${GRID * 2}" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="var(--grid)"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#grid)" class="paper"/>`;
   s += D.circuit(d, model.parts, { values, hot, valueText, between: hit });
   // the selection
   if (selected?.type === "wire" && d.wires[selected.i]) { const w = d.wires[selected.i]; let p = `M${w[0]} ${w[1]}`; for (let k = 2; k < w.length; k += 2) p += `L${w[k]} ${w[k + 1]}`; s += D.ln(p, Y, 4, 'pointer-events="none"'); }
@@ -447,14 +447,14 @@ function draw() {
   // the probe's readings
   if (meterMode !== "volts") leads.forEach(([x, y], i) => {
     const red = i === 0, tag = red && leads.length === 2 ? M.show(meterMode, model.lead) : red ? "red" : "black", w = tag.length * 8.4 + 14;
-    s += `<g class="lead" pointer-events="none"><circle cx="${x}" cy="${y}" r="7" fill="${red ? RED : "#111"}" stroke="${L}" stroke-width="2"/>` +
-      `<text x="${x}" y="${y + 4.5}" fill="${L}" font-size="12" font-weight="800" text-anchor="middle">${red ? "+" : "−"}</text>` +
-      (red && leads.length === 2 ? `<rect x="${x + 12}" y="${y - 38}" width="${w}" height="23" rx="5" fill="${Y}"/><text x="${x + 19}" y="${y - 21}" fill="#3a0a0a" font-size="14" font-weight="700">${tag}</text>` : "") + `</g>`;
+    s += `<g class="lead" pointer-events="none"><circle cx="${x}" cy="${y}" r="7" fill="${red ? RED : "#111"}" stroke="var(--surface)" stroke-width="2"/>` +
+      `<text x="${x}" y="${y + 4.5}" fill="#fff" font-size="12" font-weight="800" text-anchor="middle">${red ? "+" : "−"}</text>` +
+      (red && leads.length === 2 ? `<rect x="${x + 12}" y="${y - 38}" width="${w}" height="23" rx="5" fill="var(--yellow)"/><text x="${x + 19}" y="${y - 21}" fill="var(--on-yellow)" font-size="14" font-weight="700">${tag}</text>` : "") + `</g>`;
   });
   if (meterMode === "volts") model.readings.forEach((r, i) => {
     const [x, y] = r.at, tag = `${r.letter} ${r.volts !== undefined ? volts(r.volts) : "–"}`, w = tag.length * 8.4 + 14;
     s += `<g class="probe" pointer-events="none"><path d="M${x} ${y}L${x + 12} ${y - 16}" stroke="${RED}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="5" fill="${RED}"/>` +
-      `<rect x="${x + 10}" y="${y - 38}" width="${w}" height="23" rx="5" fill="${listenAt === i ? L : Y}"/><text x="${x + 17}" y="${y - 21}" fill="#3a0a0a" font-size="14" font-weight="700">${tag}</text></g>`;
+      `<rect x="${x + 10}" y="${y - 38}" width="${w}" height="23" rx="5" fill="${listenAt === i ? "var(--ink)" : "var(--yellow)"}"/><text x="${x + 17}" y="${y - 21}" fill="${listenAt === i ? "var(--surface)" : "var(--on-yellow)"}" font-size="14" font-weight="700">${tag}</text></g>`;
   });
   // the part about to be placed
   if (ghost?.g) s += `<g opacity=".55" pointer-events="none">${D.circuit({ parts: { [ghost.id]: ghost.g } }, { [ghost.id]: simPart(ghost.id, ghost.part) }, { values: { [ghost.id]: 0.5 } })}</g>`;
@@ -694,9 +694,9 @@ function curve() {
   const X = (f) => x0 + (x1 - x0) * Math.log(f / FREQS[0]) / Math.log(FREQS.at(-1) / FREQS[0]);
   const Yv = (d) => y0 + (y1 - y0) * (hi - Math.max(lo, Math.min(hi, d))) / (hi - lo);
   let s = "";
-  for (let d = hi; d >= lo; d -= 10) s += D.ln(`M${x0} ${Yv(d)}H${x1}`, "#ffffff22", 1) + D.tx(x0 - 6, Yv(d) + 5, d ? d : "0 dB", SOFT, "end", 12);
-  for (const f of [100, 1000, 10000]) s += D.ln(`M${X(f)} ${y0}V${y1}`, "#ffffff22", 1) + D.tx(X(f), y1 + 18, f >= 1000 ? f / 1000 + " kHz" : f + " Hz", SOFT, "middle", 12);
-  s += D.ln("M" + FREQS.map((f, i) => `${X(f).toFixed(1)} ${Yv(db[i]).toFixed(1)}`).join("L"), Y, 3.5);
+  for (let d = hi; d >= lo; d -= 10) s += D.ln(`M${x0} ${Yv(d)}H${x1}`, "var(--grid)", 1) + D.tx(x0 - 6, Yv(d) + 5, d ? d : "0 dB", SOFT, "end", 12);
+  for (const f of [100, 1000, 10000]) s += D.ln(`M${X(f)} ${y0}V${y1}`, "var(--grid)", 1) + D.tx(X(f), y1 + 18, f >= 1000 ? f / 1000 + " kHz" : f + " Hz", SOFT, "middle", 12);
+  s += D.ln("M" + FREQS.map((f, i) => `${X(f).toFixed(1)} ${Yv(db[i]).toFixed(1)}`).join("L"), "var(--mine)", 3.5);
   $("curve").innerHTML = s;
 }
 

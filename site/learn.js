@@ -3,7 +3,7 @@
    "Dig deeper" (deeper.js). */
 {
 const $ = (id) => document.getElementById(id), S = self.Sound, C = self.Circuit, K = self.LessonKit, P = self.Progress;
-const Y = "#ffe14d", L = "#fff", OLD = "#ff9d94", SOFT = "#ffd9d6";
+const Y = "var(--mine)", L = "var(--draw)", OLD = "var(--other)", SOFT = "var(--soft)"; // yours, ink, compared with, quiet: the palette is in style.css
 const RIFFS = { lead: "Lead riff", chords: "Chords" };
 const FREQS = Array.from({ length: 120 }, (_, i) => 30 * Math.pow(16000 / 30, i / 119));
 const id = new URLSearchParams(location.search).get("lesson") || "guitar-knobs";
@@ -159,7 +159,8 @@ function update() { // after any change to the circuit or the step
 }
 
 // ---------- drawing the circuit from the lesson's layout ----------
-const ln = (d, c = L, w = 2.5, x = "") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;
+const dash = (c) => (c === OLD ? ' stroke-dasharray="7 5"' : ""); // what you're comparing with is always dashed, so it never rests on color alone
+const ln = (d, c = L, w = 2.5, x = "") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${dash(c)}${x}/>`;
 const tx = (x, y, s, c = L, a = "middle", z = 14) => `<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}" font-size="${z}">${s}</text>`;
 const F = K.FORMAT;
 function valueText(pid) {
@@ -188,7 +189,7 @@ function drawSpectrum() { // the wave a steady tone comes out as, and its harmon
   const wx0 = 10, wx1 = 210, wy0 = 18, wy1 = 194, mid = (wy0 + wy1) / 2;
   const big = Math.max(...[mine, theirs].filter(Boolean).flatMap((r) => r.wave.map((v) => Math.abs(v - r.mean)))) || 1;
   const wave = (r) => "M" + r.wave.map((v, i) => `${(wx0 + ((wx1 - wx0) * i) / (r.wave.length - 1)).toFixed(1)} ${(mid - ((v - r.mean) / big) * (mid - wy0)).toFixed(1)}`).join("L");
-  s += ln(`M${wx0} ${mid}H${wx1}`, "#ffffff22", 1) + tx((wx0 + wx1) / 2, 222, "The wave, 2 cycles", SOFT, "middle", 12);
+  s += ln(`M${wx0} ${mid}H${wx1}`, "var(--grid)", 1) + tx((wx0 + wx1) / 2, 222, "The wave, 2 cycles", SOFT, "middle", 12);
   s += tx(wx0, wy0 - 4, `±${F.volts(big)}`, SOFT, "start", 11);
   if (theirs) s += ln(wave(theirs), OLD, 2);
   s += ln(wave(mine), Y, 3);
@@ -198,10 +199,10 @@ function drawSpectrum() { // the wave a steady tone comes out as, and its harmon
   const top = Math.max(...mine.amps.slice(1, n + 1)), Yd = (a, t = top) => y0 + ((y1 - y0) * Math.min(-lo, Math.max(0, -20 * Math.log10(a / t)))) / -lo;
   const theirTop = theirs ? Math.max(...theirs.amps.slice(1, n + 1)) : 1; // each setting against its own loudest, so their shapes compare
   const notes = t.map((f) => f / mine.base), labelled = (k) => notes.includes(k) || n <= 10 || (k % 4 === 0 && notes.every((m) => Math.abs(m - k) > 1));
-  for (let d = 0; d >= lo; d -= 20) s += ln(`M${x0} ${Yd(top * Math.pow(10, d / 20))}H${x1}`, "#ffffff22", 1) + tx(x0 - 6, Yd(top * Math.pow(10, d / 20)) + 4, d ? d : "0 dB", SOFT, "end", 12);
+  for (let d = 0; d >= lo; d -= 20) s += ln(`M${x0} ${Yd(top * Math.pow(10, d / 20))}H${x1}`, "var(--grid)", 1) + tx(x0 - 6, Yd(top * Math.pow(10, d / 20)) + 4, d ? d : "0 dB", SOFT, "end", 12);
   for (let k = 1; k <= n; k++) {
     const cx = x0 + w * (k - 0.5), f = k * mine.base;
-    if (theirs) { const a = theirs.amps[k]; if (a > theirTop * 1e-3) s += `<rect x="${(cx + w * 0.1).toFixed(1)}" y="${Yd(a, theirTop).toFixed(1)}" width="${(w * 0.3).toFixed(1)}" height="${(y1 - Yd(a, theirTop)).toFixed(1)}" fill="${OLD}"/>`; }
+    if (theirs) { const a = theirs.amps[k]; if (a > theirTop * 1e-3) s += `<rect x="${(cx + w * 0.1).toFixed(1)}" y="${Yd(a, theirTop).toFixed(1)}" width="${(w * 0.3).toFixed(1)}" height="${(y1 - Yd(a, theirTop)).toFixed(1)}" fill="var(--surface)" stroke="${OLD}" stroke-width="1.5"/>`; } // hollow, so it reads without color
     const a = mine.amps[k];
     if (a > top * 1e-3) s += `<rect x="${(cx - w * 0.3).toFixed(1)}" y="${Yd(a).toFixed(1)}" width="${(w * 0.4).toFixed(1)}" height="${(y1 - Yd(a)).toFixed(1)}" fill="${Y}"/>`;
     const low = k > 1 && labelled(k - 1) && n > 10 && notes.includes(k); // drop a label below its neighbour's when they'd touch
@@ -211,9 +212,9 @@ function drawSpectrum() { // the wave a steady tone comes out as, and its harmon
   s += tx((x0 + x1) / 2, 222, "Harmonics, Hz", SOFT, "middle", 12);
   $("curve").innerHTML = s;
   const [a, b] = current().compare?.labels || ["This setting", ""];
-  $("curvecap").innerHTML = `A steady ${t.map((f) => f + " Hz").join(" and ")} going in. Left, the wave that comes out; right, how strong each pitch in it is, in dB below its own loudest. White labels and dots mark the notes going in. <span style="color:${Y}">■</span> ${a}` + (theirs ? ` &nbsp;<span style="color:${OLD}">■</span> ${b}` : "");
+  $("curvecap").innerHTML = `A steady ${t.map((f) => f + " Hz").join(" and ")} going in. Left, the wave that comes out; right, how strong each pitch in it is, in dB below its own loudest. Dark labels and dots mark the notes going in. <span style="color:${Y}">■</span> ${a}` + (theirs ? ` &nbsp;<span style="color:${OLD}">┅</span> ${b} (dashed wave, hollow bars)` : "");
 }
-const TRACE = [Y, "#8fd8ff", "#b9f2a1", "#e2b8ff"]; // one colour per point on the scope
+const TRACE = [Y, "var(--trace2)", "var(--trace3)", "var(--trace4)"]; // one colour per point on the scope
 function drawScope() { // the voltage at each point over time, since switching on
   const sc = scope(), W = 600, H = 230, x0 = 52, x1 = W - 12, y0 = 12, y1 = H - 30, [t0, t1] = sc.window ?? [Math.max(0, sc.seconds - 0.05), sc.seconds];
   const mine = K.trace(doc, values, sc, lesson.input_volts), other = compareSettings(), theirs = other ? K.trace(doc, other, sc, lesson.input_volts) : null, rate = mine.rate;
@@ -236,16 +237,21 @@ function drawScope() { // the voltage at each point over time, since switching o
     return d;
   };
   let s = "";
-  for (let v = lo; v <= hi + 1e-9; v += step) s += ln(`M${x0} ${Yv(v)}H${x1}`, v === 0 ? "#ffffff55" : "#ffffff22", 1) + tx(x0 - 6, Yv(v) + 5, F.volts(v).replace(/^0 m?V$/, "0 V"), SOFT, "end", 12);
+  for (let v = lo; v <= hi + 1e-9; v += step) s += ln(`M${x0} ${Yv(v)}H${x1}`, v === 0 ? "var(--outline)" : "var(--grid)", 1) + tx(x0 - 6, Yv(v) + 5, F.volts(v).replace(/^0 m?V$/, "0 V"), SOFT, "end", 12);
   const span = t1 - t0, unit = span >= 1 ? 1 : 0.001, label = (t) => (unit === 1 ? +t.toFixed(2) + " s" : Math.round(t * 1000) + " ms");
-  for (let k = 0; k <= 4; k++) { const t = t0 + (span * k) / 4, x = x0 + ((x1 - x0) * k) / 4; s += ln(`M${x} ${y0}V${y1}`, "#ffffff22", 1) + tx(x, y1 + 18, label(t), SOFT, "middle", 12); }
-  sc.show.forEach((n, k) => { if (theirs) s += ln(path(theirs.waves[n]), OLD, 2, `stroke-dasharray="5 4"`); });
+  for (let k = 0; k <= 4; k++) { const t = t0 + (span * k) / 4, x = x0 + ((x1 - x0) * k) / 4; s += ln(`M${x} ${y0}V${y1}`, "var(--grid)", 1) + tx(x, y1 + 18, label(t), SOFT, "middle", 12); }
+  sc.show.forEach((n, k) => { if (theirs) s += ln(path(theirs.waves[n]), OLD, 2); });
   sc.show.forEach((n, k) => { s += ln(path(mine.waves[n]), TRACE[k % TRACE.length], k ? 2 : 3); });
+  const many = sc.show.length > 1; // several points: number them on the plot and in the caption, so telling them apart never rests on color
+  if (many) sc.show.forEach((n, k) => {
+    const i = Math.round(a + ((b - 1 - a) * (k + 1)) / (sc.show.length + 1)), x = X(i).toFixed(1), y = Yv(mine.waves[n][i]);
+    s += `<circle cx="${x}" cy="${y.toFixed(1)}" r="8" fill="var(--surface)" stroke="${TRACE[k % TRACE.length]}" stroke-width="2"/>` + tx(x, (y + 4).toFixed(1), k + 1, L, "middle", 11);
+  });
   $("curve").innerHTML = s;
   $("curve").setAttribute("aria-label", "The voltage over time at " + sc.show.map((n) => sc.labels?.[n] ?? n).join(", "));
   const name = (n) => sc.labels?.[n] ?? n, [mineLabel, theirLabel] = current().compare?.labels || ["", ""];
   $("curvecap").innerHTML = `The voltage over time${sc.tone ? `, with a steady ${sc.tone} Hz tone going in` : ", from switching on"}, as a scope would show it. ` +
-    sc.show.map((n, k) => `<span style="color:${TRACE[k % TRACE.length]}">■</span> ${name(n)}`).join(" &nbsp;") +
+    sc.show.map((n, k) => `<span style="color:${TRACE[k % TRACE.length]}">■</span> ${many ? k + 1 + ". " : ""}${name(n)}`).join(" &nbsp;") +
     (theirs ? ` &nbsp;<span style="color:${OLD}">┅</span> ${theirLabel}` + (mineLabel ? ` (solid: ${mineLabel})` : "") : "");
 }
 function drawCurve() {
@@ -256,15 +262,15 @@ function drawCurve() {
   const Yv = (d) => y0 + (y1 - y0) * (hi - Math.max(lo, Math.min(hi, d))) / (hi - lo);
   const path = (g) => "M" + FREQS.map((f, i) => `${X(f).toFixed(1)} ${Yv(20 * Math.log10(g[i])).toFixed(1)}`).join("L");
   let s = "";
-  for (let d = Math.ceil(hi / 10) * 10; d >= lo; d -= 10) s += ln(`M${x0} ${Yv(d)}H${x1}`, "#ffffff22", 1) + tx(x0 - 6, Yv(d) + 5, d ? d : "0 dB", SOFT, "end", 12);
-  for (const f of [100, 1000, 10000]) s += ln(`M${X(f)} ${y0}V${y1}`, "#ffffff22", 1) + tx(X(f), y1 + 18, f >= 1000 ? f / 1000 + " kHz" : f + " Hz", SOFT, "middle", 12);
+  for (let d = Math.ceil(hi / 10) * 10; d >= lo; d -= 10) s += ln(`M${x0} ${Yv(d)}H${x1}`, "var(--grid)", 1) + tx(x0 - 6, Yv(d) + 5, d ? d : "0 dB", SOFT, "end", 12);
+  for (const f of [100, 1000, 10000]) s += ln(`M${X(f)} ${y0}V${y1}`, "var(--grid)", 1) + tx(X(f), y1 + 18, f >= 1000 ? f / 1000 + " kHz" : f + " Hz", SOFT, "middle", 12);
   const other = compareSettings();
   if (current().compare?.bypass) s += ln(`M${x0} ${Yv(0)}H${x1}`, OLD, 2.5);
   else if (other) s += ln(path(C.response(doc, other, FREQS)), OLD, 2.5);
   s += ln(path(C.response(doc, values, FREQS)), Y, 3.5);
   $("curve").innerHTML = s;
   const [a, b] = current().compare?.labels || ["This setting", ""];
-  $("curvecap").innerHTML = `How loud each pitch comes out, low notes on the left, high on the right. <span style="color:${Y}">■</span> ${a}` + (hasOther() ? ` &nbsp;<span style="color:${OLD}">■</span> ${b}` : "");
+  $("curvecap").innerHTML = `How loud each pitch comes out, low notes on the left, high on the right. <span style="color:${Y}">■</span> ${a}` + (hasOther() ? ` &nbsp;<span style="color:${OLD}">┅</span> ${b}` : "");
 }
 
 // ---------- the panel ----------

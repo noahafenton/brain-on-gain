@@ -3,7 +3,7 @@
    the package, which numbered pin each circuit pin is, and what the other pins are. */
 (function (root) {
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  const Y = "#ffe14d", L = "#fff", DIM = "#ffffff66", SOFT = "#ffd9d6";
+  const Y = "var(--mark)", L = "var(--draw)", DIM = "var(--soft)", SOFT = "var(--soft)";
 
   // What each pin does, where it is on the drawing, and a short tag for the picture of the part.
   const ROLES = {
@@ -56,20 +56,20 @@
     const around = (count, start, step, r) => { for (let k = 0; k < count; k++) { const a = (start + step * k) * Math.PI / 180; pts.push([c[0] + r * Math.sin(a), c[1] - r * Math.cos(a), a]); } };
     let body = "";
     if (shape === "to92") {
-      body = `<path d="M70 20H150V62Q150 78 134 78H86Q70 78 70 62Z" fill="#ffffff14" stroke="${L}" stroke-width="2"/>` + `<text x="110" y="52" fill="${DIM}" text-anchor="middle" font-size="11">flat face</text>`;
+      body = `<path d="M70 20H150V62Q150 78 134 78H86Q70 78 70 62Z" fill="var(--tint)" stroke="${L}" stroke-width="2"/>` + `<text x="110" y="52" fill="${DIM}" text-anchor="middle" font-size="11">flat face</text>`;
       for (const x of [85, 110, 135]) { pts.push([x, 120, null]); body += `<path d="M${x} 78V118" stroke="${L}" stroke-width="3"/>`; }
     } else if (shape === "pot") {
-      body = `<rect x="62" y="14" width="96" height="70" rx="12" fill="#ffffff14" stroke="${L}" stroke-width="2"/><circle cx="110" cy="49" r="16" fill="none" stroke="${L}" stroke-width="2"/>` +
+      body = `<rect x="62" y="14" width="96" height="70" rx="12" fill="var(--tint)" stroke="${L}" stroke-width="2"/><circle cx="110" cy="49" r="16" fill="none" stroke="${L}" stroke-width="2"/>` +
         `<path d="M110 33V43" stroke="${L}" stroke-width="2"/><path d="M134 30A30 30 0 0 1 140 58" fill="none" stroke="${SOFT}" stroke-width="1.5"/><path d="M140 58l-5 -6h9z" fill="${SOFT}"/>`;
       for (const x of [80, 110, 140]) { pts.push([x, 120, null]); body += `<path d="M${x} 84V118" stroke="${L}" stroke-width="3"/>`; }
     } else if (shape === "dip8") {
-      body = `<rect x="80" y="14" width="60" height="112" rx="4" fill="#ffffff14" stroke="${L}" stroke-width="2"/><path d="M102 14A8 8 0 0 0 118 14" fill="none" stroke="${L}" stroke-width="2"/><circle cx="91" cy="26" r="3" fill="${L}"/>`;
+      body = `<rect x="80" y="14" width="60" height="112" rx="4" fill="var(--tint)" stroke="${L}" stroke-width="2"/><path d="M102 14A8 8 0 0 0 118 14" fill="none" stroke="${L}" stroke-width="2"/><circle cx="91" cy="26" r="3" fill="${L}"/>`;
       for (let k = 0; k < 4; k++) pts.push([70, 32 + 26 * k, "end"]);
       for (let k = 3; k >= 0; k--) pts.push([150, 32 + 26 * k, "start"]);
       for (const [x, y] of pts) body += `<path d="M${x < 110 ? 80 : 140} ${y}H${x < 110 ? 72 : 148}" stroke="${L}" stroke-width="3"/>`;
     } else {
       const r = 44;
-      body = `<circle cx="${c[0]}" cy="${c[1]}" r="${r + 16}" fill="#ffffff14" stroke="${L}" stroke-width="2"/>`;
+      body = `<circle cx="${c[0]}" cy="${c[1]}" r="${r + 16}" fill="var(--tint)" stroke="${L}" stroke-width="2"/>`;
       if (shape === "noval") around(9, 36, 36, r);
       if (shape === "octal") { around(8, 22.5, 45, r); body += `<circle cx="${c[0]}" cy="${c[1]}" r="17" fill="none" stroke="${L}" stroke-width="2"/><rect x="${c[0] - 4}" y="${c[1] - 19}" width="8" height="9" fill="${L}"/>`; }
       if (shape === "ux4") around(4, -45, 90, r);

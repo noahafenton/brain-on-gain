@@ -1,7 +1,7 @@
 /* Inside the tone knob. Everything here reads from circuits/ts-tone.json, built from circuit.yaml:
    the part names and explanations, the drawing's labels, the curve and the sound. */
 {
-const $ = (id) => document.getElementById(id), S = self.Sound, C = self.Circuit, Y = "#ffe14d", L = "#fff", OLD = "#ff9d94";
+const $ = (id) => document.getElementById(id), S = self.Sound, C = self.Circuit, Y = "var(--mine)", MARK = "var(--mark)", L = "var(--draw)", OLD = "var(--other)";
 const RIFFS = { lead: "Lead riff", chords: "Chords" };
 const FREQS = Array.from({ length: 90 }, (_, i) => 40 * Math.pow(300, i / 89)); // 40 Hz to 12 kHz
 const TREBLE = 3000;
@@ -199,7 +199,8 @@ function update() { // after any change to the circuit or the step
 }
 
 // ---------- drawing ----------
-const ln = (d, c = L, w = 2.5) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const dash = (c) => (c === OLD ? ' stroke-dasharray="7 5"' : ""); // what you're comparing with is always dashed, so it never rests on color alone
+const ln = (d, c = L, w = 2.5) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${dash(c)}/>`;
 const tx = (x, y, s, c = L, a = "middle", z = 16) => `<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}" font-size="${z}">${s}</text>`;
 const resH = (x, y, len, c) => ln(`M${x} ${y}l${len / 12} -10` + Array.from({ length: 5 }, (_, i) => ` l${len / 6} ${i % 2 ? -20 : 20}`).join("") + ` l${len / 12} -10`, c);
 const resV = (x, y, len, c) => ln(`M${x} ${y}l-10 ${len / 12}` + Array.from({ length: 5 }, (_, i) => ` l${i % 2 ? -20 : 20} ${len / 6}`).join("") + ` l-10 ${len / 12}`, c);
@@ -213,7 +214,7 @@ function part(id, body) {
   return `<g class="part" data-id="${id}" tabindex="0" role="button" aria-label="${p.name}">${body}</g>`;
 }
 function drawCircuit() {
-  const hot = new Set(current().parts), k = (id) => (hot.has(id) ? Y : L), v = values;
+  const hot = new Set(current().parts), k = (id) => (hot.has(id) ? MARK : L), v = values;
   const wx = 260 + 160 * v.TONE, halves = facts().halves;
   let s = "";
   // wires
@@ -246,16 +247,16 @@ function drawCurve() {
   const Yv = (d) => y0 + (y1 - y0) * (hi - Math.max(lo, Math.min(hi, d))) / (hi - lo);
   const path = (g) => "M" + FREQS.map((f, i) => `${X(f).toFixed(1)} ${Yv(db(g[i])).toFixed(1)}`).join("L");
   let s = "";
-  for (const d of [0, -6, -12, -18, -24]) s += ln(`M${x0} ${Yv(d)}H${x1}`, "#ffffff22", 1) + tx(x0 - 6, Yv(d) + 5, d ? d : "0 dB", "#ffd9d6", "end", 12);
-  for (const f of [100, 1000, 10000]) s += ln(`M${X(f)} ${y0}V${y1}`, "#ffffff22", 1) + tx(X(f), y1 + 18, f >= 1000 ? f / 1000 + " kHz" : f + " Hz", "#ffd9d6", "middle", 12);
-  s += ln(`M${X(TREBLE)} ${y0}V${y1}`, "#ffffff44", 1) + tx(X(TREBLE) + 4, y0 + 12, "3 kHz", "#ffd9d6", "start", 11);
+  for (const d of [0, -6, -12, -18, -24]) s += ln(`M${x0} ${Yv(d)}H${x1}`, "var(--grid)", 1) + tx(x0 - 6, Yv(d) + 5, d ? d : "0 dB", "var(--soft)", "end", 12);
+  for (const f of [100, 1000, 10000]) s += ln(`M${X(f)} ${y0}V${y1}`, "var(--grid)", 1) + tx(X(f), y1 + 18, f >= 1000 ? f / 1000 + " kHz" : f + " Hz", "var(--soft)", "middle", 12);
+  s += ln(`M${X(TREBLE)} ${y0}V${y1}`, "var(--outline)", 1) + tx(X(TREBLE) + 4, y0 + 12, "3 kHz", "var(--soft)", "start", 11);
   const other = settingsFor("without");
   if (current().compare === "bypass") s += ln(`M${x0} ${Yv(0)}H${x1}`, OLD, 2.5);
   else if (other) s += ln(path(C.response(doc, other, FREQS)), OLD, 2.5);
   s += ln(path(C.response(doc, values, FREQS)), Y, 3.5);
   $("curve").innerHTML = s;
   const [a, b] = current().labels || ["", ""];
-  $("curvecap").innerHTML = `How loud each pitch comes out, low notes on the left, high on the right. <span style="color:${Y}">■</span> ${a || "This setting"}` + (hasOther() ? ` &nbsp;<span style="color:${OLD}">■</span> ${b}` : "");
+  $("curvecap").innerHTML = `How loud each pitch comes out, low notes on the left, high on the right. <span style="color:${Y}">■</span> ${a || "This setting"}` + (hasOther() ? ` &nbsp;<span style="color:${OLD}">┅</span> ${b}` : "");
 }
 
 // ---------- panel ----------

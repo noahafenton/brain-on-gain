@@ -1,13 +1,14 @@
 /* The front page's tone knob: circuits/tone-knob, solved in the browser while the riff plays. */
 {
 const $ = (id) => document.getElementById(id), S = self.Sound, C = self.Circuit, K = self.LessonKit, F = K.FORMAT;
-const Y = "#ffe14d", L = "#fff", OLD = "#ff9d94", SOFT = "#ffd9d6";
+const Y = "var(--mine)", MARK = "var(--mark)", L = "var(--draw)", OLD = "var(--other)", SOFT = "var(--soft)";
 const FREQS = Array.from({ length: 120 }, (_, i) => 30 * Math.pow(16000 / 30, i / 119));
 const worker = new Worker("learn-worker.js");
 let doc, pos = 1, ctx = null, on = false, startAt = 0, live = null, loaded = null, busy = false, again = false, heard = null;
 
 // ---------- drawing ----------
-const ln = (d, c = L, w = 2.5) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const dash = (c) => (c === OLD ? ' stroke-dasharray="7 5"' : ""); // what you're comparing with is always dashed, so it never rests on color alone
+const ln = (d, c = L, w = 2.5) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${dash(c)}/>`;
 const tx = (x, y, s, c = L, a = "middle", z = 15) => `<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}" font-size="${z}">${s}</text>`;
 const zig = (x1, y1, x2, y2) => { // a resistor between two points, horizontal or vertical
   const n = 6, pts = [];
@@ -21,14 +22,14 @@ const ground = (x, y) => ln(`M${x} ${y}v6M${x - 14} ${y + 6}h28M${x - 9} ${y + 1
 const cap = (x, y) => ln(`M${x} ${y}V${y + 20}`) + ln(`M${x - 16} ${y + 20}H${x + 16}M${x - 16} ${y + 30}H${x + 16}`, L, 3) + ln(`M${x} ${y + 30}V${y + 50}`) + ground(x, y + 50);
 function drawCircuit() {
   const P = doc.parts;
-  let s = `<rect x="58" y="34" width="166" height="80" rx="10" fill="none" stroke="#ffffff33" stroke-dasharray="5 5"/>` + tx(66, 28, "Pickup", SOFT, "start", 13);
+  let s = `<rect x="58" y="34" width="166" height="80" rx="10" fill="none" stroke="var(--outline)" stroke-dasharray="5 5"/>` + tx(66, 28, "Pickup", SOFT, "start", 13);
   s += `<circle cx="40" cy="160" r="20" fill="none" stroke="${L}" stroke-width="2"/>` + ln("M30 160c4 -10 8 -10 10 0s6 10 10 0", L, 2);
   s += ln("M40 140V70H74") + ln("M40 180V196") + ground(40, 196) + tx(40, 234, "Strings", SOFT);
   s += ln("M74 70h6" + [0, 1, 2, 3].map(() => "a8 8 0 0 1 16 0").join("") + "h6") + tx(116, 100, `Coil, ${F.henries(P.PUL.value)}`, SOFT, "middle", 12);
   s += ln(zig(150, 70, 214, 70)) + tx(184, 50, F.ohms(P.PUR.value), SOFT, "middle", 12);
   s += ln("M214 70H460") + `<circle cx="260" cy="70" r="4" fill="${L}"/><circle cx="410" cy="70" r="4" fill="${L}"/>`;
-  s += ln(zig(260, 70, 260, 140), Y, 3) + ln("M238 128L282 82", Y, 2.5) + `<path d="M282 82l-11 2l7 7z" fill="${Y}"/>`;
-  s += tx(292, 98, "Tone knob", Y, "start") + tx(292, 117, `${F.ohms(Math.max(1, P.TONE.value * C.taper("audio", pos)))}, on ${F.knob(pos)}`, Y, "start", 13);
+  s += ln(zig(260, 70, 260, 140), MARK, 3) + ln("M238 128L282 82", MARK, 2.5) + `<path d="M282 82l-11 2l7 7z" fill="${MARK}"/>`;
+  s += tx(292, 98, "Tone knob", MARK, "start") + tx(292, 117, `${F.ohms(Math.max(1, P.TONE.value * C.taper("audio", pos)))}, on ${F.knob(pos)}`, MARK, "start", 13);
   s += cap(260, 140) + tx(292, 170, `Capacitor, ${F.farads(P.CT.value)}`, SOFT, "start", 13);
   s += cap(410, 90) + tx(430, 122, "Cable", SOFT, "start", 13);
   s += `<rect x="460" y="40" width="80" height="60" rx="8" fill="none" stroke="${L}" stroke-width="2"/>` + tx(500, 76, "Amp");
@@ -40,8 +41,8 @@ function drawCurve() {
   const Yv = (d) => y0 + ((y1 - y0) * (hi - Math.max(lo, Math.min(hi, d)))) / (hi - lo);
   const path = (g) => "M" + FREQS.map((f, i) => `${X(f).toFixed(1)} ${Yv(20 * Math.log10(g[i])).toFixed(1)}`).join("L");
   let s = "";
-  for (let d = hi; d >= lo; d -= 10) s += ln(`M${x0} ${Yv(d)}H${x1}`, "#ffffff22", 1) + tx(x0 - 6, Yv(d) + 5, d ? d : "0 dB", SOFT, "end", 12);
-  for (const f of [100, 1000, 10000]) s += ln(`M${X(f)} ${y0}V${y1}`, "#ffffff22", 1) + tx(X(f), y1 + 18, f >= 1000 ? f / 1000 + " kHz" : f + " Hz", SOFT, "middle", 12);
+  for (let d = hi; d >= lo; d -= 10) s += ln(`M${x0} ${Yv(d)}H${x1}`, "var(--grid)", 1) + tx(x0 - 6, Yv(d) + 5, d ? d : "0 dB", SOFT, "end", 12);
+  for (const f of [100, 1000, 10000]) s += ln(`M${X(f)} ${y0}V${y1}`, "var(--grid)", 1) + tx(X(f), y1 + 18, f >= 1000 ? f / 1000 + " kHz" : f + " Hz", SOFT, "middle", 12);
   s += ln(path(C.response(doc, { TONE: 1 }, FREQS)), OLD, 2.5) + ln(path(C.response(doc, { TONE: pos }, FREQS)), Y, 3.5);
   $("curve").innerHTML = s;
 }
