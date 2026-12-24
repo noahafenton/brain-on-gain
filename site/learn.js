@@ -39,12 +39,13 @@ const extra = () => ({ input_volts: lesson.input_volts, tone: tones(), scope: sc
 const env = () => K.env(doc, values, compareSettings(), extra());
 
 // ---------- sound ----------
-let ctx, on = false, startAt = 0, live = {}, busy = false;
-const loads = {}, result = {}, waiting = {}, lengths = {}, TARGET = -21.5; // the same level as the other pages
-// A few workers, each rendering its own slice of the riff at the same time, on a core of its own
-const pool = Array.from({ length: Math.max(2, Math.min(8, (navigator.hardwareConcurrency || 2) - 1)) }, () => new Worker("learn-worker.js"));
-const everyWorker = (m) => pool.forEach((w) => w.postMessage(m));
-pool.forEach((w) => (w.onerror = () => say("The sound engine couldn't start. Reload the page to try again.")));
+const loads = {}, result = {}, wanted = {}; // each side of the comparison: what's been worked out, and what's been asked for
+const pool = self.Pool.make(() => say("The sound engine couldn't start. Reload the page to try again."));
+const player = self.Player.make({ pool, onHeld: () => {
+  drawPlayer();
+  say("Your browser is holding the sound back. Check that this tab isn't muted, then press Play again.");
+} });
+const sides = () => Object.entries(result).filter(([, v]) => v);
 function say(t) { $("msg").textContent = t; }
 async function loadRiff(r) {
   if (r.startsWith("tone:")) { // a steady tone, two seconds of it, a whole number of cycles so it loops cleanly
@@ -52,8 +53,7 @@ async function loadRiff(r) {
     for (let i = 0; i < x.length; i++) x[i] = lesson.input_volts * f.reduce((s, h) => s + Math.sin((2 * Math.PI * h * i) / S.RATE), 0);
     const fade = S.RATE / 100; // ease in, so the first play doesn't click
     for (let i = 0; i < fade; i++) x[i] *= i / fade;
-    lengths[r] = x.length;
-    return everyWorker({ riff: r, samples: x });
+    return pool.riff(r, x);
   }
   const file = lesson.listen === "distorted" ? `audio/${r}_clip.wav` : `audio/${r}.wav`;
   const f = await fetch(file);
@@ -63,55 +63,39 @@ async function loadRiff(r) {
   for (let i = 0; i < x.length; i++) top = Math.max(top, Math.abs(x[i] = d.getInt16(44 + i * 2, true) / 32768));
   if (lesson.listen === "distorted") for (let i = 0; i < x.length; i++) x[i] *= 2; // stored at 16384 per volt
   else for (let i = 0; i < x.length; i++) x[i] *= lesson.input_volts / top;
-  lengths[r] = x.length;
-  everyWorker({ riff: r, samples: x });
+  pool.riff(r, x);
 }
 function ask(which) {
   if (silent()) return;
   const by = which === "without" && current().compare?.bypass;
   const p = which === "with" ? { ...values } : compareSettings();
-  if (!p && !by) { delete result[which]; delete waiting[which]; return; }
+  if (!p && !by) { delete result[which]; delete wanted[which]; pool.cancel(which); player.remove(which); return; }
   const key = riff + (by ? "bypass" : JSON.stringify(p));
-  if (result[which]?.key === key) { delete waiting[which]; return; }
-  waiting[which] = { key, p, by };
-  pump();
+  if (wanted[which] === key) return;
+  wanted[which] = key;
+  if (result[which]?.key === key) { pool.cancel(which); player.set(which, result[which]); return; }
+  render(which, key, p, by);
 }
-async function pump() {
-  if (busy) return;
-  const which = waiting.with ? "with" : waiting.without ? "without" : null;
-  if (!which) return;
-  busy = true;
-  const want = riff;
+async function render(which, key, p, by) {
+  const want = riff, current = () => wanted[which] === key;
   try { await (loads[want] ??= loadRiff(want)); } catch {
-    busy = false; delete loads[want];
-    if (on) { stop(); drawPlayer(); }
+    delete loads[want];
+    if (!current()) return;
+    delete wanted[which];
+    if (player.on) { player.stop(); drawPlayer(); }
     return say("The riff couldn't load. Check your connection, then press Play to try again.");
   }
-  const job = waiting[which];
-  if (!job || riff !== want) { busy = false; return pump(); }
-  delete waiting[which];
-  const slow = setTimeout(() => say("Updating the sound…"), 400); // the old version keeps playing meanwhile
-  const parts = S.slices(lengths[want], pool.length), got = [];
-  const idle = job.by ? null : C.idleFor(doc, job.p); // an amp already switched on, if the numbers on the page needed one
-  let left = parts.length, withinRails = true;
-  parts.forEach((slice, part) => {
-    const w = pool[part];
-    w.onmessage = ({ data }) => {
-      if (data.key !== job.key) return;
-      got[data.part] = data.out; withinRails &&= data.withinRails;
-      if (--left) return;
-      clearTimeout(slow);
-      const out = new Float32Array(lengths[want]);
-      parts.forEach((p, k) => out.set(got[k], p.from));
-      result[which] = { key: job.key, withinRails, ...S.master(out, TARGET) };
-      busy = false;
-      if (on) { swap(which); mix(); }
-      say("");
-      pump();
-    };
-    w.postMessage({ key: job.key, part, slice, settings: job.p, bypass: job.by, riff, idle });
-  });
+  if (!current()) return;
+  const slow = setTimeout(() => { if (current()) say("Updating the sound…"); }, 400); // the old version keeps playing meanwhile
+  try {
+    const v = await pool.render({ track: which, riff: want, settings: p || {}, bypass: by, idle: by ? null : known(p), was: result[which], player,
+      onEarly: ({ level }) => { clearTimeout(slow); say(""); if (result[which]) { result[which].level = level; mix(); } },
+      onIdle: (idle) => { C.useIdle(doc, idle); if (which === "with" && current()) paintSoon(); } });
+    if (v && current()) { result[which] = Object.assign(v, { key }); player.set(which, v); mix(); say(""); }
+  } catch { if (current()) say("The solver couldn't play this setting. Try another one."); }
+  clearTimeout(slow);
 }
+const known = (p) => (C.idleKnown(doc, p) ? C.idleFor(doc, p) : null); // an amp already switched on, if the numbers on the page needed one
 // Both versions are matched in loudness. With Real volume on, the louder one plays as usual and the
 // other plays at its true difference from it.
 function level(which) {
@@ -119,44 +103,30 @@ function level(which) {
   if (!real || !hasOther() || !result.with || !result.without) return 1;
   return Math.pow(10, (result[which].level - Math.max(result.with.level, result.without.level)) / 20);
 }
-function swap(which) { // crossfade to a new render without losing our place in the riff
-  const r = result[which], t = ctx.currentTime + 0.02, old = live[which];
-  const buf = ctx.createBuffer(1, r.audio.length, S.RATE), src = ctx.createBufferSource();
-  const env = ctx.createGain(), g = ctx.createGain();
-  buf.copyToChannel(r.audio, 0);
-  src.buffer = buf; src.loop = true; src.connect(env).connect(g).connect(ctx.destination);
-  env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(1, t + 0.03);
-  g.gain.value = level(which);
-  src.start(t, (((t - startAt) % buf.duration) + buf.duration) % buf.duration);
-  live[which] = { src, env, g };
-  if (old) fade(old, t);
-}
-function fade(v, t) { v.env.gain.cancelScheduledValues(t); v.env.gain.setTargetAtTime(0, t, 0.01); v.src.stop(t + 0.08); }
-function mix() { if (on) for (const k in live) live[k].g.gain.setTargetAtTime(level(k), ctx.currentTime, 0.008); }
-function stop() { on = false; say(""); for (const k in live) fade(live[k], ctx.currentTime); live = {}; }
-function play() {
-  if (on) { stop(); return drawPlayer(); }
-  on = true; drawPlayer();
-  if (!result.with?.key.startsWith(riff)) say("Loading the riff…");
-  pump();
-  if (navigator.audioSession) navigator.audioSession.type = "playback"; // keep sound on when an iPhone is on silent
-  if (ctx && ctx.state !== "running" && ctx.state !== "suspended") { ctx.close().catch(() => {}); ctx = null; }
-  ctx ??= new (window.AudioContext || window.webkitAudioContext)();
-  const mine = ctx;
-  ctx.resume().catch(() => {});
-  startAt = ctx.currentTime + 0.02;
-  for (const k in result) if (result[k].key.startsWith(riff)) swap(k);
-  setTimeout(() => {
-    if (!on || ctx !== mine || (ctx.state === "running" && ctx.currentTime > 0)) return;
-    stop(); ctx.close().catch(() => {}); ctx = null; drawPlayer();
-    say("Your browser is holding the sound back. Check that this tab isn't muted, then press Play again.");
-  }, 1500);
+function mix() { for (const k of ["with", "without"]) player.level(k, level(k)); }
+async function play() {
+  if (player.on) { player.stop(); say(""); return drawPlayer(); }
+  if (!result.with) say("Loading the riff…");
+  ask("with"); ask("without"); mix();
+  const started = player.play();
+  drawPlayer();
+  try { await started; } catch { drawPlayer(); say("This browser can't play sound here. Try a newer one."); }
 }
 function update() { // after any change to the circuit or the step
   ask("with"); ask("without");
-  if (!hasOther()) { side = "with"; if (live.without) { fade(live.without, ctx.currentTime); delete live.without; } delete result.without; }
-  mix(); drawCircuit(); drawCurve(); readout(); drawPlayer();
+  if (!hasOther()) side = "with";
+  paint();
 }
+// Everything on the page that a knob changes. The sound goes first: on the biggest amps this takes long enough to hold it up,
+// so while a knob is turning it's only done in the gaps.
+let painting = null, took = 0;
+function paint() {
+  clearTimeout(painting); painting = null;
+  const t = performance.now();
+  mix(); drawCircuit(); drawCurve(); readout(); drawPlayer();
+  took = performance.now() - t;
+}
+function paintSoon() { clearTimeout(painting); if (took > 25) painting = setTimeout(paint, 120); else paint(); }
 
 // ---------- drawing the circuit from the lesson's layout ----------
 const dash = (c) => (c === OLD ? ' stroke-dasharray="7 5"' : ""); // what you're comparing with is always dashed, so it never rests on color alone
@@ -343,7 +313,7 @@ function drawSteps() {
   $("steps").innerHTML = steps.map((s, i) => `<button id="s-${s.id}" data-step="${i}"${i === step ? ' aria-current="step"' : ""}>${i + 1}. ${s.nav}</button>`).join("");
 }
 function drawPlayer() {
-  $("play").textContent = on ? "Stop" : "Play";
+  $("play").textContent = player.on ? "Stop" : "Play";
   $("riffs").innerHTML = Object.entries(riffs()).map(([k, n]) => `<button id="riff-${k}" data-riff="${k}" aria-pressed="${k === riff}">${n}</button>`).join("");
   const labels = current().compare?.labels;
   $("ab").hidden = $("realwrap").hidden = !hasOther();
@@ -354,9 +324,8 @@ function drawPlayer() {
 function setRiff(r) { // a different recording (or tone): drop what's playing and render the new one
   if (r === riff) return;
   riff = r;
-  if (ctx) for (const k in live) fade(live[k], ctx.currentTime);
-  live = {}; delete result.with; delete result.without;
-  if (on) say("Loading the riff…");
+  player.drop(); delete result.with; delete result.without; delete wanted.with; delete wanted.without;
+  if (player.on) say("Loading the riff…");
 }
 function about(pid) { // what the part does, and where its legs are on the real thing
   const p = doc.parts[pid];
@@ -411,9 +380,11 @@ document.addEventListener("input", (e) => {
   values[pid] = c.log ? c.min * Math.pow(c.max / c.min, u) : c.min + (c.max - c.min) * u;
   $(`o-${dom}`).textContent = show(values[pid]);
   e.target.setAttribute("aria-valuetext", show(values[pid]));
-  update();
+  ask("with");
+  if (!C.idleKnown(doc, values) && wanted.with !== result.with?.key) return; // the numbers wait for a worker to find where the amp rests now (see render)
+  paintSoon();
 });
-document.addEventListener("visibilitychange", () => { if (on && ctx && !document.hidden && ctx.state !== "running") ctx.resume().catch(() => {}); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) player.wake(); });
 
 // ---------- start ----------
 fetch(`lessons/${encodeURIComponent(id)}.json`).then((r) => { if (!r.ok) throw Error(r.status); return r.json(); }).then((data) => {
@@ -421,8 +392,9 @@ fetch(`lessons/${encodeURIComponent(id)}.json`).then((r) => { if (!r.ok) throw E
   stock = stockSettings(); values = { ...stock };
   document.title = `${lesson.title} · Your Brain on Gain`;
   $("lessontitle").innerHTML = `${lesson.module ? `Module ${lesson.module} · ` : ""}Lesson ${lesson.number}: <b>${lesson.title}</b> · <a href="course.html">Course map</a>` +
-    (Object.values(doc.parts).some((p) => p.kind === "mains") ? "" : ` · <a href="editor.html?open=${encodeURIComponent(id)}">Open in the editor</a>`); // the editor can't show a circuit run from the wall yet
-  everyWorker({ doc });
+    (silent() ? "" : ` · <a href="editor.html?open=${encodeURIComponent(id)}">Open in the editor</a>`); // a power supply on its own has nothing to hear, or to draw a curve of
+  pool.doc(doc);
+  if (!silent()) self.Cabinets.mount({ el: $("cabinet"), kind: self.Cabinets.kindOf(doc.parts), pool, player, versions: sides, say, changed: mix });
   if (lesson.tone != null) riff = "tone:" + [].concat(lesson.tone).join(","); // tone lessons start on the tone
   steps = lesson.steps;
   go(0);

@@ -4,7 +4,7 @@
 # committed file matches (tests/test_kernel.py).
 set -e
 cd "$(dirname "$0")"
-clang --target=wasm32 -O3 -nostdlib -fno-builtin -Wl,--no-entry \
+clang --target=wasm32 -msimd128 -O3 -nostdlib -fno-builtin -Wl,--no-entry \
   -Wl,--export=reset -Wl,--export=grab -Wl,--export=used -Wl,--export=setup -Wl,--export=steps -Wl,--export=finish \
   -Wl,--export=counted_iterations -Wl,--export=counted_railed -Wl,--export=math_test -Wl,--initial-memory=1048576 -Wl,-z,stack-size=65536 \
   -o kernel.wasm kernel.c

@@ -18,7 +18,7 @@
   const C = root.Circuit || (typeof require !== "undefined" ? require("./circuit.js") : null);
   const OHMMETER = { volts: 0.5, ohms: 10e3 }, DIODE = { volts: 3, ohms: 3e3 }; // open-circuit voltage, internal resistance
   const OVER = { ohms: 40e6, diode: 2 }, BEEP = 50, LEAK = 1e12, GND = "gnd";
-  const PASSIVE = new Set(["resistor", "capacitor", "inductor", "pot", "diode", "transistor"]);
+  const PASSIVE = new Set(["resistor", "capacitor", "inductor", "pot", "diode", "transistor", "transformer"]); // a transformer's windings read as the resistance of their wire
   const POWER = new Set(["battery", "source", "input"]);
 
   function points(parts) {

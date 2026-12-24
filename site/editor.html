@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Circuit editor · Your Brain on Gain</title>
-<meta name="claude:search" content="Your Brain on Gain circuit editor: draw a guitar pedal circuit from real parts, hear it played through the circuit, open any circuit from the course to change it, save it to your account, and download a parts list.">
+<meta name="claude:search" content="Your Brain on Gain circuit editor: draw a guitar pedal or tube amp circuit from real parts, power supply included, hear it played through the circuit, open any circuit from the course to change it, save it to your account, and download a parts list.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@85..110,400..800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -50,6 +50,13 @@
         <button data-tool="ground">Ground</button>
         <button data-tool="label">Label</button>
       </span>
+      <span class="group editonly" role="group" aria-label="Amp power and output">
+        <button data-tool="mains">Wall socket</button>
+        <button data-tool="powertx">Power transformer</button>
+        <button data-tool="rectifier">Rectifier tube</button>
+        <button data-tool="choke">Choke</button>
+        <button data-tool="outputtx">Output transformer</button>
+      </span>
       <span class="group editonly" role="group" aria-label="Change">
         <button id="rotate" title="Turn the selected part (R)">Turn</button>
         <button id="delete" title="Delete the selection (Delete)">Delete</button>
@@ -75,6 +82,7 @@
         </select>
       </label>
       <span id="listening"></span>
+      <span id="cabinet"></span>
       <span id="msg" role="status"></span>
     </div>
     <figure>
@@ -113,12 +121,17 @@
 <input type="file" id="file" accept=".json,application/json" hidden>
 <footer>
   <p id="version">Version <b>{{COMMIT}}</b>, built <time datetime="{{BUILT}}">{{BUILT}}</time></p>
-  <p>The editor only offers parts you can buy, in the values they're made in, so the parts list is a real shopping list. The drawing is the circuit: what you hear is worked out from the wires you draw, by the same solver the lessons use, which is tested against ngspice. Parts are generic models, and you're hearing a simple speaker-style filter with no amp, so a real build into a real amp will differ.</p>
+  <p>The editor only offers parts you can buy, in the values they're made in, so the parts list is a real shopping list. The drawing is the circuit: what you hear is worked out from the wires you draw, by the same solver the lessons use, which is tested against ngspice. Parts are generic models, and a pedal is heard with no amp after it, only the speaker you pick, so a real build will differ. Tube amps hold hundreds of volts, even switched off: a drawing here isn't a plan to build one from.</p>
+  <p>The closed-back 4x12 is a recording by Jester Dyne Productions, from the <a href="https://www.jester-dyne-productions.com/emerald-ir-pack/">Emerald Pack</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. The open-back 1x12 is worked out, not recorded. A speaker here changes the tone only: the amps drive a plain resistor, not a real speaker's rising and falling impedance. Your own files stay in this browser.</p>
   <p>Dry guitar by Mike Oliphant, from <a href="https://github.com/mikeoliphant/DryGuitarSamples">DryGuitarSamples</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adjusted in level and processed through the circuit.</p>
 </footer>
 <script src="sound.js"></script>
 <script src="kernel-wasm.js"></script>
 <script src="circuit.js"></script>
+<script src="pool.js"></script>
+<script src="player.js"></script>
+<script src="cabinets.js"></script>
+<script src="editor-solve.js"></script>
 <script src="schematic.js"></script>
 <script src="pins.js"></script>
 <script src="draw.js"></script>

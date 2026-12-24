@@ -31,10 +31,11 @@
     return { f64: (n) => view(Float64Array, n), i32: (n) => view(Int32Array, n), u8: (n) => view(Uint8Array, n) };
   }
   const wasmBytes = (b64) => (typeof Buffer !== "undefined" ? Buffer.from(b64, "base64") : Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
+  let ready = Promise.resolve(); // settles once the kernel is in place, or can't be: a worker waits for it before long work
   if (typeof module !== "undefined" && typeof require !== "undefined") { // Node (the tests): load it now
     try { useKernel(new WebAssembly.Module(wasmBytes(require("./kernel-wasm.js")))); } catch { kernel = null; }
   } else if (root.KERNEL_WASM && typeof WebAssembly !== "undefined") { // pages and workers: compile it in the background
-    WebAssembly.compile(wasmBytes(root.KERNEL_WASM)).then(useKernel, () => {});
+    ready = WebAssembly.compile(wasmBytes(root.KERNEL_WASM)).then(useKernel, () => {});
   }
   const LEAK = 1e9; // ohms from each transformer winding to ground: its insulation, and a reference for a floating winding
   const RAIL_DIODE = { is: 1e-12, n: 0.5, rs: 1, cjo: 0 }; // how sharply an op amp's output stops at its limit
@@ -378,14 +379,21 @@
   /* The same, faster, for stepping through sound. Parts idle in the last step stay out of Newton's
      equations; their currents are held, and they're checked once at the end. If one has woken up
      (a diode starts conducting, an op amp hits a limit), it joins and the step is solved again.
-     Returns false if it couldn't settle, so the caller can solve every part together instead. */
+     Returns false if it couldn't settle, so the caller can solve every part together instead.
+
+     Newton's step is worked out for the parts' currents, not their voltages. With W for how far each current moves each voltage,
+     G each part's slopes, and d how far off the voltages are, (I - G W) y = G d gives how far each current moves, and then
+     each voltage moves by d + W y. It's the same step, but a tube with two or three voltages has only one current, so there
+     are fewer equations. The exception is a junction conducting hard: its slope can be astronomical, and d + W y the difference
+     of two huge numbers. So its equation is divided through by its slope, and its voltage moves by y / slope. */
   function step(net, F, m, base, v, cur, slope, work) {
-    const K = net.N.length, off = m - K, { J, d, evals, limits, on, fixed, act, start, owner, col, gain } = work;
+    const K = net.N.length, off = m - K, { J, d, evals, limits, on, fixed, act, start, owner, parts, move, self } = work;
+    const stiff = (k) => (start[k + 1] === start[k] + 1 && Math.abs(slope[start[k]] * self[k]) > 1 ? slope[start[k]] : 0); // a junction's slope, if it's that steep
     let settled = false;
     for (let attempt = 0; attempt < K + 1; attempt++) {
       let converged = false;
-      let n = 0;
-      for (let k = 0; k < K; k++) if (on[k]) for (let a = start[k]; a < start[k + 1]; a++) act[n++] = a; // idle parts keep their last current
+      let n = 0, q = 0;
+      for (let k = 0; k < K; k++) if (on[k]) { parts[q++] = k; for (let a = start[k]; a < start[k + 1]; a++) act[n++] = a; } // idle parts keep their last current
       for (let i = 0; i < n; i++) { // everything pushing on an active row except the active currents
         const row = act[i] * m + off;
         let s = base[act[i]];
@@ -395,21 +403,35 @@
       for (let it = 0; it < 60 && n; it++) {
         work.iterations++;
         for (let k = 0; k < K; k++) if (on[k]) evals[k](v, cur, slope);
-        for (let j = 0; j < n; j++) { const b = act[j]; col[j] = off + owner[b]; gain[j] = slope[b]; }
-        for (let i = 0; i < n; i++) {
-          const row = act[i] * m, ii = i * n;
+        for (let i = 0; i < n; i++) { // how far off each active voltage is
+          const row = act[i] * m + off;
           let s = fixed[i];
-          for (let k = 0; k < K; k++) if (on[k]) s += F[row + off + k] * cur[k];
-          for (let j = 0; j < n; j++) J[ii + j] = -F[row + col[j]] * gain[j];
-          J[ii + i] += 1;
-          d[i] = v[act[i]] - s;
+          for (let j = 0; j < q; j++) s += F[row + parts[j]] * cur[parts[j]];
+          d[act[i]] = v[act[i]] - s;
         }
-        solveDense(J, d, n);
+        for (let j = 0; j < q; j++) {
+          const k = parts[j], hard = stiff(k), jj = j * q;
+          let s = 0;
+          for (let c = 0; c < q; c++) J[jj + c] = 0;
+          for (let a = start[k]; a < start[k + 1]; a++) {
+            const g = hard ? 1 : slope[a], row = a * m + off;
+            for (let c = 0; c < q; c++) J[jj + c] -= g * F[row + parts[c]];
+            s += g * d[a];
+          }
+          J[jj + j] += hard ? 1 / hard : 1; move[j] = s;
+        }
+        solveDense(J, move, q);
         let worst = 0, moved = 0, limited = false;
-        for (let i = 0; i < n; i++) {
-          const a = act[i], want = v[a] - d[i], next = limits[a](want, v[a]);
-          if (next !== want) limited = true;
-          worst = Math.max(worst, Math.abs(next - v[a])); moved = Math.max(moved, Math.abs(slope[a] * d[i])); v[a] = next;
+        for (let j = 0; j < q; j++) {
+          const hard = stiff(parts[j]);
+          for (let a = start[parts[j]]; a < start[parts[j] + 1]; a++) {
+            let by = d[a];
+            if (hard) by = move[j] / hard;
+            else for (let c = 0; c < q; c++) by += F[a * m + off + parts[c]] * move[c];
+            const want = v[a] - by, next = limits[a](want, v[a]);
+            if (next !== want) limited = true;
+            worst = Math.max(worst, Math.abs(next - v[a])); moved = Math.max(moved, Math.abs(slope[a] * by)); v[a] = next;
+          }
         }
         // Newton converges quadratically: what's left after a correction is roughly the correction squared, times the
         // curve's bend. Once a full (unclipped) correction is under 1 mV and moves no current by 10 µA, what's left is
@@ -442,7 +464,7 @@
   const scratch = (net, W) => {
     const K = net.N.length, R = net.rowsN, off = W.length ? W[0].length - K : 0, { start, owner } = net;
     return { J: new Float64Array(R * R), r: new Float64Array(R), d: new Float64Array(R), act: new Int32Array(R), iterations: 0, fallbacks: 0, split: 0, unsettled: 0,
-             on: new Uint8Array(K), fixed: new Float64Array(R), col: new Int32Array(R), gain: new Float64Array(R), start, owner,
+             on: new Uint8Array(K), fixed: new Float64Array(R), parts: new Int32Array(K), move: new Float64Array(K), start, owner,
              evals: net.N.map((e, k) => (v, cur, slope) => e.law(v, start[k], cur, slope, k)), limits: net.N.flatMap((e) => e.limits),
              // how strongly each part's current moves any controlling voltage (a transistor's
              // forward current mostly moves its other junction, not its own)
@@ -519,7 +541,19 @@
      and whether an op amp ran into its supply limit. */
   /* keep: points to hand back unresampled, a value per step. opts.start: a state to start from instead of the circuit at
      rest (an amp already switched on; see idle), and opts.hold: hand back the state it ends in (and what it watched). */
-  function run(doc, settings, input, rate, over, resample, watch = [], keep = [], opts = {}) {
+  function run(...args) {
+    const steps = running(...args);
+    for (;;) { const { done, value } = steps.next(); if (done) return value; }
+  }
+
+  /* The same, a little at a time, so a worker can send on what it has so far, or drop it for something newer. With opts.pace
+     it stops every PACE samples, and yields { done, out, state(), withinRails }: how many steps it has taken, the output so far (a value per step,
+     not resampled), and the state it's in. A run started from that state (opts.start) carries on as if it had never stopped (to rounding), if
+     it's also told how many steps into the wall's wave it starts (opts.from). opts.lead: this many samples of the input
+     come before the start, for the resampling filter to see. A run has the kernel's memory to itself, so finish one or
+     drop it before starting another. */
+  const PACE = 512;
+  function* running(doc, settings, input, rate, over, resample, watch = [], keep = [], opts = {}) {
     // A circuit can ask to be stepped more or less finely than usual (`oversample:` in its circuit.yaml; tests/test_blocks.py
     // holds each choice against stepping eight times per sample)
     if (resample?.at && doc.oversample && doc.oversample !== over) { over = doc.oversample; resample = resample.at(over); }
@@ -527,7 +561,7 @@
     const op = settle(net, points);
     const { W, K, R, nc, ns } = reduce(net, (c) => (1.5 * c) / h, (c) => c / h, points, (l) => (1.5 * l) / h, (l) => l / h), rows = W.length, m = W[0].length;
     const mem0 = 2 + ns, wave = (at, out) => { // each sine or driven source at step `at` (which can fall between steps), less where it rests
-      const time = at * h;
+      const time = (at + (opts.from || 0)) * h;
       net.S.forEach((s, q) => {
         if (s.samples) { const i = Math.max(0, Math.min(s.samples.length - 1, at)), j = Math.floor(i), f = i - j; out[q] = s.samples[j] + f * ((s.samples[j + 1] ?? s.samples[j]) - s.samples[j]) - s.rest; }
         else out[q] = time < s.off ? s.amp * Math.sin(2 * Math.PI * s.freq * time) : 0;
@@ -555,19 +589,21 @@
     const fineOut = new Float64Array(rows);
     const inputId = Object.keys(doc.parts).find((id) => doc.parts[id].kind === "input"), level = (settings && settings[inputId]) ?? 1;
     const scaled = level === 1 ? input : Float64Array.from(input, (x) => x * level); // how hard the input pushes
-    const up = resample ? resample.up(scaled) : scaled, N = up.length, P = points.length, work = scratch(net, W);
+    const up = (resample ? resample.up(scaled) : scaled).subarray((opts.lead || 0) * (resample ? over : 1)), N = up.length, P = points.length, work = scratch(net, W);
     // The run's arrays: in the WebAssembly kernel's memory when it's loaded, where kernel/kernel.c steps through them
     // (and the fallback below works on the same arrays), or ordinary arrays when it isn't.
-    const k = kernel, a = k ? arena(k, 8 * (rows * m + 2 * rows + 6 * R + 3 * nc + 2 * K + N * (1 + ns + P) + R * R + 8 * K + 3 * R) + 4 * (K + 1 + 3 * R + net.rails.length) + K) : null;
+    const k = kernel, a = k ? arena(k, 8 * (rows * m + 2 * rows + 6 * R + 3 * nc + 2 * K + N * (1 + ns + P) + R * R + 8 * K + 3 * R)
+      + 8 * ((rows + 8) * (m + 1) + m + R * (K + 1) + 2 * R + K) + 4 * (K + 1 + 4 * R + net.rails.length) + K) : null; // (the second line: what the kernel lays out for itself)
     const f64 = (n) => (a ? a.f64(n) : new Float64Array(n)), i32 = (n) => (a ? a.i32(n) : new Int32Array(n));
     // The state: every capacitor's voltage and coil's current (L, and B a step before), and the voltages that control the
     // nonlinear parts (v). They're physical quantities, so a state handed over from a run at another step size carries over.
     const L = f64(nc), B = f64(nc), hist = f64(nc), v = f64(R), was = f64(R), cur = f64(K), slope = f64(R), base = f64(rows);
-    L.set(opts.start ? opts.start.L : op.y.subarray(R, R + nc)); B.set(L); v.set(opts.start ? opts.start.v : op.v); was.set(v);
+    L.set(opts.start ? opts.start.L : op.y.subarray(R, R + nc)); B.set(opts.start?.B || L); v.set(opts.start ? opts.start.v : op.v); was.set(opts.start?.was || v);
     const vin = f64(N), F = f64(rows * m), outs = points.map(() => f64(N)), rails = i32(net.rails.length);
     vin.set(up); rails.set(net.rails);
     W.forEach((row, j) => F.set(row, j * m));
     let railed = 0;
+    const pace = PACE * over, progress = (done, hits) => ({ done, over, out: outs[0], withinRails: hits === 0, state: () => ({ v: v.slice(), was: was.slice(), L: L.slice(), B: B.slice() }) });
     // A hard step (a transistor slamming fully on, say) that the quick solve couldn't settle. Start again from the last
     // good answer and solve every junction together; if even that won't settle, take the step in eight smaller ones.
     // True if that has already worked out the step's every voltage.
@@ -587,7 +623,7 @@
       return true;
     };
     if (k) {
-      const all = f64(N * ns), on = a.u8(K), self = f64(K), J = f64(R * R), d = f64(R), fixed = f64(R), gain = f64(R);
+      const all = f64(N * ns), on = a.u8(K), self = f64(K), J = f64(R * (R + 1)), d = f64(R), fixed = f64(R), gain = f64(R + 1);
       const start = i32(K + 1), owner = i32(R), act = i32(R), col = i32(R), law = f64(8 * K), lim = f64(3 * R);
       for (let t = 0; t < N; t++) if (ns) all.set(wave(t, sines), t * ns); // the wall's wave at each step
       self.set(work.self); start.set(net.start); owner.set(net.owner);
@@ -597,15 +633,17 @@
       const x = k.exports, at = (t) => t.byteOffset;
       x.setup(K, R, nc, ns, P, N, at(F), at(base), at(v), at(was), at(cur), at(slope), at(L), at(B), at(hist), at(vin), at(all),
         P ? at(outs[0]) : 0, at(self), at(J), at(d), at(fixed), at(gain), at(start), at(owner), at(act), at(col), at(on), at(law), at(lim), at(rails), rails.length);
-      // In chunks: the browser first runs WebAssembly through a quick, slow compiler, and switches to its optimised code
+      // In chunks (2048 steps, usually): the browser first runs WebAssembly through a quick, slow compiler, and switches to its optimised code
       // only at the next call, so one call for the whole riff would never get the fast version.
       for (let t = 0; t < N; ) {
-        const end = Math.min(N, t + 2048), stopped = x.steps(t, end);
+        const end = Math.min(N, (Math.floor(t / pace) + 1) * pace), stopped = x.steps(t, end);
         if (stopped < end) { if (!hard(stopped)) x.finish(stopped); t = stopped + 1; } else t = end;
+        if (opts.pace && t < N && t % pace === 0) yield progress(t, railed + x.counted_railed());
       }
       railed += x.counted_railed();
       work.iterations += x.counted_iterations();
     } else for (let t = 0; t < N; t++) {
+      if (opts.pace && t && t % pace === 0) yield progress(t, railed);
       for (let c = 0; c < nc; c++) { const l = L[c]; hist[c] = 2 * l - 0.5 * B[c]; B[c] = l; }
       const x = vin[t];
       if (ns) wave(t, sines);
@@ -740,7 +778,7 @@
       const usual = what === "model" ? p.model?.name : what === "track" ? p.value : what ? undefined : p.kind === "pot" ? p.position : p.value;
       if (value === usual || ["capacitor", "inductor", "transformer", "input"].includes(p.kind)) continue;
       const [a, b, c] = pins(p), rest = p.kind === "pot" ? taper(p.taper, p.position) : 0; // the current at rest, through the part as it was then
-      if (p.kind === "resistor" && !what && !carries(a, b, p.value)) continue;
+      if (p.kind === "resistor" && !what && !carries(a, b, Math.min(p.value, value))) continue; // (nor would it at its new value)
       if (p.kind === "pot" && !carries(a, b, Math.max(p.value * rest, 1)) && !carries(b, c, Math.max(p.value * (1 - rest), 1))) continue;
       out[k] = value;
     }
@@ -771,6 +809,10 @@
     const key = restingKey(doc, settings, memo.get("at"));
     return ["cold", "at", key].filter((k) => memo.has(k)).map((k) => [k, memo.get(k)]);
   }
+  const idleKnown = (doc, settings) => { // whether idle() would answer at once
+    const memo = idles.get(doc);
+    return !mainsOf(doc) || !!(memo?.has("cold") && memo.has("at") && memo.has(restingKey(doc, settings, memo.get("at"))));
+  };
   function useIdle(doc, known) {
     const memo = idles.get(doc) || new Map();
     idles.set(doc, memo);
@@ -786,6 +828,28 @@
     const start = idle(doc, settings);
     if (!start || !doc.free_running || !since) return start;
     return run(doc, settings, new Float64Array(Math.round(since * IDLE_RATE)), IDLE_RATE, 1, null, [], [], { hold: true, start }).state;
+  }
+
+  /* Whether a circuit has an oscillator of its own (a tremolo, an amp that motorboats), so it never comes to rest. Lessons
+     say so (`free_running:`); a circuit someone drew has to be asked. It's nudged at its input, left alone for a second and
+     a half, and has one if some point is still swinging then, no less than it was half a second before. Swings are judged on
+     each point's average over a hundredth of a second or so (a cycle of the wall), so the supply's ripple doesn't count, and nor
+     does anything too fast to matter to where a slice of a riff starts. */
+  function restless(doc, settings) {
+    const start = idle(doc, settings), net = pieces(doc, settings), n = mainsOf(doc) ? mainsPeriod(doc, IDLE_RATE) : IDLE_RATE / 100;
+    if (!net.N.length) return false; // nothing in it can keep an oscillation going
+    const count = Math.floor((1.5 * IDLE_RATE) / n), x = new Float64Array(count * n).fill(0.05, 0, n);
+    const { watched } = run(doc, settings, x, IDLE_RATE, 1, null, net.names, [], { start: start || undefined });
+    const swing = (w, from, to) => { // how far those averages range between two times, as fractions of the run
+      let lo = Infinity, hi = -Infinity;
+      for (let c = Math.floor(count * from); c < Math.floor(count * to); c++) {
+        let s = 0;
+        for (let i = c * n; i < (c + 1) * n; i++) s += w[i];
+        lo = Math.min(lo, s / n); hi = Math.max(hi, s / n);
+      }
+      return hi - lo;
+    };
+    return net.names.some((p) => { const late = swing(watched[p], 2 / 3, 1); return late > 0.05 && late > 0.7 * swing(watched[p], 1 / 3, 2 / 3); });
   }
 
   // Who a setting belongs to: "V1.model" and "VOL.track" are V1's and VOL's
@@ -834,6 +898,6 @@
   }
   const pinsOf = (p) => (Array.isArray(p.pins) ? p.pins : Object.values(p.pins));
 
-  const api = { pieces, response, run, play, blocks, idle, idleFor, useIdle, mainsPeriod, operating, taper, untaper, useKernel, GROUND };
+  const api = { ready, restless, pieces, response, run, running, play, blocks, idle, idleFor, idleKnown, useIdle, mainsPeriod, operating, later, taper, untaper, useKernel, GROUND };
   if (typeof module !== "undefined") module.exports = api; else root.Circuit = api;
 })(typeof self !== "undefined" ? self : this);

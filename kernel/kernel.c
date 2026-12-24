@@ -6,6 +6,9 @@
    JavaScript, which reads and writes the same arrays in this module's memory. */
 
 typedef unsigned int u32;
+#ifndef NATIVE // (an address: 32 bits in WebAssembly. Defined otherwise only to time this code outside a browser.)
+typedef u32 addr;
+#endif
 typedef unsigned char u8;
 
 /* Math, here rather than imported from JavaScript: a call out of WebAssembly for every exp() costs more than the rest
@@ -122,11 +125,18 @@ static inline double jmax(double a, double b) { return isnan_(a) || isnan_(b) ? 
 static inline double jmin(double a, double b) { return isnan_(a) || isnan_(b) ? NaN : (a < b ? a : b); }
 
 // ---- memory: a bump allocator, emptied before each run ----
+#ifndef NATIVE
 extern unsigned char __heap_base;
-static u32 top = 0;
-u32 reset(void) { top = ((u32)&__heap_base + 15) & ~15u; return top; }
-u32 grab(u32 bytes) { if (!top) reset(); u32 p = top; top += (bytes + 15) & ~15u; return p; }
-u32 used(void) { return top; }
+static addr top = 0;
+addr reset(void) { top = ((addr)&__heap_base + 15) & ~(addr)15; return top; }
+addr grab(u32 bytes) { if (!top) reset(); addr p = top; top += (bytes + 15) & ~15u; return p; }
+addr used(void) { return top; }
+#endif
+
+// Two numbers at a time (WebAssembly SIMD)
+typedef double v2 __attribute__((vector_size(16)));
+#define PAIR(x) ((v2){(x), (x)})
+#define EVEN(n) (((n) + 1) & ~1)
 
 // ---- the circuit, as run() hands it over ----
 static int K, R, nc, ns, P, rows, m, off, mem0, nRails;
@@ -137,27 +147,68 @@ static u8 *on;
 static double *lawp;   // each part's law: [type, params...], LAW_SIZE numbers apiece
 static double *limp;   // each controlling voltage's step limit: [type, a, b], 3 numbers apiece
 static int N;          // steps in this run
+/* F again, laid out for speed: `mem` multiplies what each step starts from (the fixed sources, the input, the sine sources,
+   and what the capacitors and coils remember, all in `from`), and `push` the nonlinear currents. Rows go in bands of eight,
+   each band column by column, so eight sums build up side by side. */
+static double *mem, *push, *from, *sums;
+static int nm;         // columns in mem
+// The active parts' own corner of F (a row per controlling voltage, a column per part), kept until a part joins or leaves
+static double *W;
+static int *parts, *at, q, n, wide, stale; // at: which active part each active row belongs to
 static double iterations, railed;
 #define LAW_SIZE 8
 
-void setup(int K_, int R_, int nc_, int ns_, int P_, int N_, u32 pF, u32 pbase, u32 pv, u32 pwas, u32 pcur, u32 pslope, u32 pL, u32 pB,
-           u32 phist, u32 pvin, u32 psines, u32 pouts, u32 pself, u32 pJ, u32 pd, u32 pfixed, u32 pgain, u32 pstart, u32 powner,
-           u32 pact, u32 pcol, u32 pon, u32 plaw, u32 plim, u32 prails, int nRails_) {
+void setup(int K_, int R_, int nc_, int ns_, int P_, int N_, addr pF, addr pbase, addr pv, addr pwas, addr pcur, addr pslope, addr pL, addr pB,
+           addr phist, addr pvin, addr psines, addr pouts, addr pself, addr pJ, addr pd, addr pfixed, addr pgain, addr pstart, addr powner,
+           addr pact, addr pcol, addr pon, addr plaw, addr plim, addr prails, int nRails_) {
   K = K_; R = R_; nc = nc_; ns = ns_; P = P_; N = N_; rows = R + nc + P; m = 2 + ns + nc + K; off = m - K; mem0 = 2 + ns;
   F = (double *)pF; base = (double *)pbase; v = (double *)pv; was = (double *)pwas; cur = (double *)pcur; slope = (double *)pslope;
   L = (double *)pL; B = (double *)pB; hist = (double *)phist; vin = (double *)pvin; sines = (double *)psines; outs = (double *)pouts;
   self = (double *)pself; J = (double *)pJ; d = (double *)pd; fixed = (double *)pfixed; gain = (double *)pgain;
   start = (int *)pstart; owner = (int *)powner; act = (int *)pact; col = (int *)pcol; on = (u8 *)pon;
   lawp = (double *)plaw; limp = (double *)plim; rails = (int *)prails; nRails = nRails_;
-  iterations = 0; railed = 0;
+  iterations = 0; railed = 0; stale = 1;
+  nm = m - K;
+  int bands = (rows + 7) / 8;
+  mem = (double *)grab(bands * 64 * nm); push = (double *)grab(bands * 64 * K); from = (double *)grab(8 * nm); sums = (double *)grab(bands * 64);
+  W = (double *)grab(8 * R * EVEN(K)); parts = (int *)grab(4 * K); at = (int *)grab(4 * R);
+  for (int b = 0; b < bands; b++) for (int i = 0; i < 8; i++) {
+    int j = 8 * b + i;
+    for (int c = 0; c < nm; c++) mem[b * 8 * nm + 8 * c + i] = j < rows ? F[j * m + c] : 0;
+    for (int k = 0; k < K; k++) push[b * 8 * K + 8 * k + i] = j < rows ? F[j * m + nm + k] : 0;
+  }
 }
 double counted_iterations(void) { return iterations; }
 double counted_railed(void) { return railed; }
 
+// out = M x, for a matrix laid out in bands of eight rows, from the band holding row `first`
+static void times(const double *M, const double *x, int cols, double *out, int first) {
+  for (int b = first / 8; b < (rows + 7) / 8; b++) {
+    const v2 *p = (const v2 *)(M + b * 8 * cols);
+    v2 s0 = PAIR(0), s1 = PAIR(0), s2 = PAIR(0), s3 = PAIR(0), *o = (v2 *)(out + 8 * b);
+    for (int c = 0; c < cols; c++, p += 4) { v2 y = PAIR(x[c]); s0 += p[0] * y; s1 += p[1] * y; s2 += p[2] * y; s3 += p[3] * y; }
+    o[0] = s0; o[1] = s1; o[2] = s2; o[3] = s3;
+  }
+}
+// a . b, for rows padded to an even length
+static inline double dot(const double *a, const double *b, int len) {
+  v2 s = PAIR(0);
+  for (int c = 0; c < len; c += 2) s += *(const v2 *)(a + c) * *(const v2 *)(b + c);
+  return s[0] + s[1];
+}
+static inline void less(double *a, const double *b, double f, int c, int len) { // a -= f b, from the pair holding column c
+  v2 y = PAIR(f);
+  for (c &= ~1; c < len; c += 2) *(v2 *)(a + c) -= y * *(const v2 *)(b + c);
+}
+
 // ---- the laws (as site/circuit.js) ----
 #define VT_GMIN 1e-12
-static inline double softplus(double z) { return jmax(z, 0) + js_log1p(js_exp(-fabs_(z))); }
-static inline double logistic(double z) { return z >= 0 ? 1 / (1 + js_exp(-z)) : js_exp(z) / (1 + js_exp(z)); }
+// softplus(z) = ln(1 + e^z), and its slope, which share an exponential
+static inline double softplus2(double z, double *slope_) {
+  double e = js_exp(-fabs_(z));
+  *slope_ = z >= 0 ? 1 / (1 + e) : e / (1 + e);
+  return jmax(z, 0) + js_log1p(e);
+}
 
 static void eval(int k) {
   const double *p = lawp + k * LAW_SIZE;
@@ -168,21 +219,21 @@ static void eval(int k) {
   } else if (type == 2) { // a triode's plate current
     double mu = p[1], ex = p[2], kg1 = p[3], kp = p[4], kvb = p[5];
     double vg = v[at], vp = v[at + 1], q = sqrt_(kvb + vp * vp), z = kp * (1 / mu + vg / q);
-    double e1 = (vp / kp) * softplus(z);
+    double sig, sp = softplus2(z, &sig), e1 = (vp / kp) * sp;
     if (!(e1 > 0)) { cur[k] = 0; slope[at] = 0; slope[at + 1] = 0; return; }
-    double sig = logistic(z), pw = js_pow(e1, ex), di = (2 * ex * pw) / (e1 * kg1);
+    double pw = js_pow(e1, ex), di = (2 * ex * pw) / (e1 * kg1);
     cur[k] = (2 * pw) / kg1;
     slope[at] = di * ((vp * sig) / q);
-    slope[at + 1] = di * (softplus(z) / kp - (sig * vg * vp * vp) / (q * q * q));
+    slope[at + 1] = di * (sp / kp - (sig * vg * vp * vp) / (q * q * q));
   } else if (type == 3) { // a pentode's plate current
     double mu = p[1], ex = p[2], kg1 = p[3], kp = p[4], kvb = p[5];
     double g1 = v[at], g2 = jmax(v[at + 1], 1e-9), vp = v[at + 2], z = kp * (1 / mu + g1 / g2);
-    double e1 = (g2 / kp) * softplus(z);
+    double sig, sp = softplus2(z, &sig), e1 = (g2 / kp) * sp;
     if (!(e1 > 0) || !(v[at + 1] > 0)) { cur[k] = 0; slope[at] = 0; slope[at + 1] = 0; slope[at + 2] = 0; return; }
-    double sig = logistic(z), pw = js_pow(e1, ex), a = js_atan(vp / kvb), di = (2 * ex * pw) / (e1 * kg1);
+    double pw = js_pow(e1, ex), a = js_atan(vp / kvb), di = (2 * ex * pw) / (e1 * kg1);
     cur[k] = ((2 * pw) / kg1) * a;
     slope[at] = di * sig * a;
-    slope[at + 1] = di * (softplus(z) / kp - (sig * g1) / g2) * a;
+    slope[at + 1] = di * (sp / kp - (sig * g1) / g2) * a;
     slope[at + 2] = ((2 * pw) / kg1) * (kvb / (kvb * kvb + vp * vp));
   } else if (type == 4) { // its screen current
     double mu = p[1], ex = p[2], kg2 = p[3], u = v[at + 1] / mu + v[at];
@@ -218,61 +269,74 @@ static int busy(int k, double tol) {
   return 0;
 }
 
-static void solve_dense(double *Jm, double *dv, int n) {
-  for (int k = 0; k < n; k++) {
-    int kk = k * n, p = k; double big = fabs_(Jm[kk + k]);
-    for (int q = k + 1; q < n; q++) { double a = fabs_(Jm[q * n + k]); if (a > big) { big = a; p = q; } }
+// A junction's slope, if its current answers to one voltage and that's steep enough to hold the voltage nearly still; else 0
+static inline double stiff(int k) { int a = start[k]; return start[k + 1] == a + 1 && fabs_(slope[a] * self[k]) > 1 ? slope[a] : 0; }
+
+static void solve_dense(double *Jm, double *dv, int size, int stride) {
+  for (int k = 0; k < size; k++) {
+    double *kk = Jm + k * stride, big = fabs_(kk[k]); int p = k;
+    for (int r = k + 1; r < size; r++) { double a = fabs_(Jm[r * stride + k]); if (a > big) { big = a; p = r; } }
     if (p != k) {
-      int pp = p * n;
-      for (int c = k; c < n; c++) { double t = Jm[kk + c]; Jm[kk + c] = Jm[pp + c]; Jm[pp + c] = t; }
+      double *pp = Jm + p * stride;
+      for (int c = k; c < size; c++) { double t = kk[c]; kk[c] = pp[c]; pp[c] = t; }
       double t = dv[k]; dv[k] = dv[p]; dv[p] = t;
     }
-    double inv = 1 / Jm[kk + k], dk = dv[k];
-    for (int q = k + 1; q < n; q++) {
-      int qq = q * n; double f = Jm[qq + k] * inv;
-      if (f != 0) { for (int c = k + 1; c < n; c++) Jm[qq + c] -= f * Jm[kk + c]; dv[q] -= f * dk; }
+    double inv = 1 / kk[k], dk = dv[k];
+    for (int r = k + 1; r < size; r++) {
+      double *rr = Jm + r * stride, f = rr[k] * inv;
+      if (f != 0) { less(rr, kk, f, k + 1, stride); dv[r] -= f * dk; }
     }
   }
-  for (int k = n - 1; k >= 0; k--) { int kk = k * n; double s = dv[k]; for (int c = k + 1; c < n; c++) s -= Jm[kk + c] * dv[c]; dv[k] = s / Jm[kk + k]; }
+  for (int k = size - 1; k >= 0; k--) { const double *kk = Jm + k * stride; double s = dv[k]; for (int c = k + 1; c < size; c++) s -= kk[c] * dv[c]; dv[k] = s / kk[k]; }
+}
+
+static void gather(void) { // the active parts, their controlling voltages, and how each one's current moves them
+  q = n = 0; stale = 0;
+  for (int k = 0; k < K; k++) if (on[k]) { for (int a = start[k]; a < start[k + 1]; a++) { at[n] = q; act[n++] = a; } parts[q++] = k; }
+  wide = EVEN(q);
+  for (int i = 0; i < n; i++) {
+    const double *row = F + act[i] * m + off;
+    for (int j = 0; j < wide; j++) W[i * wide + j] = j < q ? row[parts[j]] : 0;
+  }
 }
 
 // step() in site/circuit.js: Newton's method on the active parts only
 static int step(void) {
   int settled = 0;
   for (int attempt = 0; attempt < K + 1; attempt++) {
-    int converged = 0, n = 0;
-    for (int k = 0; k < K; k++) if (on[k]) for (int a = start[k]; a < start[k + 1]; a++) act[n++] = a;
+    int converged = 0;
+    if (stale) gather();
     for (int i = 0; i < n; i++) {
       const double *row = F + act[i] * m + off;
       double s = base[act[i]];
-      for (int k = 0; k < K; k++) if (!on[k]) s += row[k] * cur[k];
+      if (q < K) for (int k = 0; k < K; k++) if (!on[k]) s += row[k] * cur[k];
       fixed[i] = s;
     }
     for (int it = 0; it < 60 && n; it++) {
       iterations++;
-      for (int k = 0; k < K; k++) if (on[k]) eval(k);
-      for (int j = 0; j < n; j++) { int b = act[j]; col[j] = off + owner[b]; gain[j] = slope[b]; }
-      for (int i = 0; i < n; i++) {
-        const double *row = F + act[i] * m;
-        int ii = i * n;
-        double s = fixed[i];
-        for (int k = 0; k < K; k++) if (on[k]) s += row[off + k] * cur[k];
-        for (int j = 0; j < n; j++) J[ii + j] = -row[col[j]] * gain[j];
-        J[ii + i] += 1;
-        d[i] = v[act[i]] - s;
+      // Newton's step solves for how far each current moves, not each voltage (step() in site/circuit.js says why)
+      gain[q] = 0; // (the padding)
+      for (int j = 0; j < q; j++) { eval(parts[j]); gain[j] = cur[parts[j]]; }
+      for (int i = 0; i < n; i++) d[i] = v[act[i]] - fixed[i] - dot(W + i * wide, gain, wide);
+      for (int j = 0, i = 0; j < q; j++) {
+        double *row = J + j * wide, s = 0;
+        for (int c = 0; c < wide; c++) row[c] = 0;
+        double hard = stiff(parts[j]); // a junction conducting hard: its equation divided through by its slope
+        for (int a = start[parts[j]]; a < start[parts[j] + 1]; a++, i++) { double g = hard ? 1 : slope[a]; less(row, W + i * wide, g, 0, wide); s += g * d[i]; }
+        row[j] += hard ? 1 / hard : 1; gain[j] = s;
       }
-      solve_dense(J, d, n);
+      solve_dense(J, gain, q, wide);
       double worst = 0, moved = 0; int limited = 0;
       for (int i = 0; i < n; i++) {
-        int a = act[i]; double want = v[a] - d[i], next = limit(a, want, v[a]);
+        int a = act[i]; double hard = stiff(owner[a]), move = hard ? gain[at[i]] / hard : d[i] + dot(W + i * wide, gain, wide), want = v[a] - move, next = limit(a, want, v[a]);
         if (next != want) limited = 1;
-        worst = jmax(worst, fabs_(next - v[a])); moved = jmax(moved, fabs_(slope[a] * d[i])); v[a] = next;
+        worst = jmax(worst, fabs_(next - v[a])); moved = jmax(moved, fabs_(slope[a] * move)); v[a] = next;
       }
       if (worst < 1e-6 || (worst < 1e-3 && moved < 1e-5 && !limited)) { converged = 1; break; }
     }
     if (!n) converged = 1;
     if (!converged) return 0;
-    for (int k = 0; k < K; k++) if (on[k]) eval(k);
+    for (int j = 0; j < q; j++) eval(parts[j]);
     int woke = 0;
     for (int k = 0; k < K; k++) {
       if (on[k]) continue;
@@ -283,31 +347,27 @@ static int step(void) {
         v[a] = limit(a, s, v[a]);
       }
       eval(k);
-      if (busy(k, 1e-6)) { on[k] = 1; woke = 1; }
+      if (busy(k, 1e-6)) { on[k] = 1; woke = stale = 1; }
     }
     if (!woke) { settled = 1; break; }
   }
   if (!settled) return 0;
-  for (int k = 0; k < K; k++) if (on[k] && !busy(k, 1e-7)) on[k] = 0;
+  for (int k = 0; k < K; k++) if (on[k] && !busy(k, 1e-7)) { on[k] = 0; stale = 1; }
   return 1;
 }
 
 void finish(int t);
 
-/* Steps `from` up to `to`, as run()'s loop. Returns the step it stopped at when one wouldn't settle (with the state
+/* Steps `first` up to `to`, as run()'s loop. Returns the step it stopped at when one wouldn't settle (with the state
    as the JavaScript would have it there, so it can carry on with its fallback), or `to` when all went well. */
-int steps(int from, int to) {
-  for (int t = from; t < to; t++) {
-    for (int c = 0; c < nc; c++) { double l = L[c]; hist[c] = 2 * l - 0.5 * B[c]; B[c] = l; }
-    double x = vin[t];
-    const double *sw = sines + t * ns;
-    for (int j = 0; j < rows; j++) {
-      const double *row = F + j * m;
-      double s = row[0] + row[1] * x;
-      for (int q = 0; q < ns; q++) s += row[2 + q] * sw[q];
-      for (int c = 0; c < nc; c++) s += row[mem0 + c] * hist[c];
-      base[j] = s;
-    }
+int steps(int first, int to) {
+  stale = 1; // the JavaScript's fallback may have changed which parts are active
+  for (int t = first; t < to; t++) {
+    from[0] = 1; from[1] = vin[t];
+    for (int s = 0; s < ns; s++) from[2 + s] = sines[t * ns + s];
+    for (int c = 0; c < nc; c++) { double l = L[c]; from[mem0 + c] = 2 * l - 0.5 * B[c]; B[c] = l; }
+    times(mem, from, nm, sums, 0);
+    for (int j = 0; j < rows; j++) base[j] = sums[j];
     if (K) {
       for (int a = 0; a < R; a++) { double now = v[a]; v[a] = 2 * now - was[a]; was[a] = now; }
       if (!step()) return t;
@@ -319,10 +379,9 @@ int steps(int from, int to) {
 
 // The end of a step: each capacitor's and coil's new value, and each watched point
 void finish(int t) {
+  times(push, cur, K, sums, R);
   for (int j = R; j < rows; j++) {
-    const double *row = F + j * m + m - K;
-    double s = base[j];
-    for (int k = 0; k < K; k++) s += row[k] * cur[k];
+    double s = base[j] + sums[j];
     if (j < R + nc) L[j - R] = s; else outs[(j - R - nc) * N + t] = s;
   }
   for (int i = 0; i < nRails; i++) if (cur[rails[i]] > 1e-6) railed++;

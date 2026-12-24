@@ -80,7 +80,7 @@ async function render() { // the riff through the circuit at the knob's current 
     if (on) swap();
     if (again || want !== pos) { again = false; render(); }
   };
-  worker.postMessage({ key: String(want), settings: { TONE: want }, riff: "lead" });
+  worker.postMessage({ demo: true, key: String(want), settings: { TONE: want }, riff: "lead" });
 }
 function swap() { // crossfade to the new render without losing our place in the riff
   const t = ctx.currentTime + 0.02, buf = ctx.createBuffer(1, heard.audio.length, S.RATE), src = ctx.createBufferSource(), env = ctx.createGain();
