@@ -55,6 +55,7 @@ def ngspice(doc, mode, red, black):
 
 
 CASES = [  # (circuit, mode, red lead, black lead, what it is)
+    ("power-amp", "ohms", "bplus", "a1", "half the output transformer's primary: the resistance of its wire"),
     ("clean-boost", "ohms", "e", GROUND, "RE, in circuit"),
     ("clean-boost", "ohms", "b", GROUND, "R2, with R1 and the transistor beside it"),
     ("clean-boost", "ohms", "vcc", "c", "RC, in circuit"),

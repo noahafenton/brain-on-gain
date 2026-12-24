@@ -24,11 +24,28 @@ const KINDS = { // what each toolbar part places
   battery: { prefix: "BAT", name: "Battery", make: () => ({ kind: "battery", value: 9 }) },
   input: { prefix: "IN", name: "Guitar input", make: () => ({ kind: "input", name: "Guitar" }) },
   source: { prefix: "HT", name: "High-voltage supply", make: () => ({ kind: "source", value: 250, name: "High-voltage supply" }) },
+  mains: { prefix: "WALL", name: "Wall socket", make: () => ({ kind: "mains", value: 120, freq: 60, name: "Wall socket" }) },
+  powertx: { prefix: "PT", name: "Power transformer", make: () => transformer("290BX") },
+  rectifier: { prefix: "V", name: "Rectifier tube", make: () => ({ kind: "rectifier", part: "5AR4" }) },
+  choke: { prefix: "CH", name: "Choke", make: () => transformer("194A") },
+  outputtx: { prefix: "OT", name: "Output transformer", make: () => transformer("1750H") },
 };
-// Kinds the course circuits use that the toolbar doesn't place: they open, show and simulate, but aren't offered
-const KIND_NAMES = { ...Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [k, v.name])), inductor: "Coil", transformer: "Transformer", rectifier: "Rectifier tube" };
-const kindName = (p) => (p.kind === "source" && p.value < 0 ? "Bias supply" : p.kind === "source" && p.value <= 9 ? "Reference voltage" : KIND_NAMES[p.kind]);
-const CENTRED = ["transistor", "opamp", "triode", "pentode", "rectifier"]; // placed by their middle (`at`), and can't be turned
+/* What a transformer in the catalog is for, by the windings a drawing shows: the ones on the left of its core, then the rest.
+   Heater windings aren't drawn (tubes here are always warm), and nor is a tap for the bias. */
+const TRANSFORMERS = [
+  { name: "Power transformer", left: 1, windings: ["primary", "high1", "high2"] },
+  { name: "Output transformer, for a pair of tubes", left: 2, windings: ["plate1", "plate2", "speaker"] },
+  { name: "Output transformer, for one tube", left: 1, windings: ["primary", "speaker"] },
+  { name: "Choke", left: 1, windings: ["choke"] },
+];
+const familyOf = (part) => { const have = cat.transformer[part]?.simulation.windings ?? {}; return TRANSFORMERS.find((f) => f.windings.every((w) => w in have)); };
+const transformer = (part) => { const f = familyOf(part); return { kind: "transformer", part, windings: [...f.windings], name: f.name }; };
+const PLACED_AS = { powertx: "transformer", choke: "transformer", outputtx: "transformer" }; // tools that place the same kind of part
+const MAINS_VALUES = [100, 110, 115, 120, 125, 220, 230, 240]; // volts RMS, around the world
+// What each kind is called. The toolbar doesn't place coils: a lesson's opens, shows and simulates, but isn't offered.
+const KIND_NAMES = { ...Object.fromEntries(Object.entries(KINDS).filter(([k]) => !PLACED_AS[k]).map(([k, v]) => [k, v.name])), inductor: "Coil", transformer: "Transformer" };
+const kindName = (p) => (p.kind === "transformer" ? familyOf(p.part)?.name ?? "Transformer" : p.kind === "source" && p.value < 0 ? "Bias supply" : p.kind === "source" && p.value <= 9 ? "Reference voltage" : KIND_NAMES[p.kind]);
+const CENTRED = ["transistor", "opamp", "triode", "pentode", "rectifier", ...Object.keys(PLACED_AS)]; // placed by their middle (`at`), and can't be turned
 const HT_VALUES = [100, 150, 200, 250, 300, 350, 400, 450]; // the editor's high-voltage supply, in volts
 // Where a part's pins are on the real thing, from the catalog (see site/pins.js).
 function pinoutOf(p) {
@@ -40,7 +57,7 @@ function pinoutOf(p) {
 
 let cat, course = [];
 let design, savedId = null, dirty = false;
-let model = { parts: {}, doc: null, problems: [], marks: [], readings: [] }; // what the drawing works out to
+let model = { parts: {}, doc: null, problems: [], marks: [], readings: [] }; // what the drawing works out to (see analyse)
 let tool = "select", turns = 0, selected = null, ghost = null, wiring = null, drag = null, pointer = null, labelText = "+9 V";
 let undos = [], redos = [];
 let bench = null, hearGood = false; // repair mode: { data, index, tries, fixed, hint }, and whether we're hearing a working one
@@ -66,7 +83,7 @@ function clean(d) {
     if (!/^[A-Za-z][A-Za-z0-9_]{0,15}$/.test(pid)) bad(`the part name ${pid} isn't allowed`);
     if (!KIND_NAMES[p?.kind]) bad(`${pid} is a kind of part it doesn't know`);
     const q = { kind: p.kind };
-    for (const k of ["value", "position"]) if (k in p) { if (!num(p[k])) bad(`${pid} has a ${k} that isn't a number`); q[k] = p[k]; }
+    for (const k of ["value", "position", "freq"]) if (k in p) { if (!num(p[k])) bad(`${pid} has a ${k} that isn't a number`); q[k] = p[k]; }
     for (const k of ["taper", "type", "stand_in", "name", "why", "part"]) if (typeof p[k] === "string") q[k] = p[k].slice(0, 400);
     if (p.kind === "transformer" && p.windings !== undefined) {
       const have = Object.keys(cat.transformer[q.part]?.simulation.windings || {});
@@ -77,8 +94,10 @@ function clean(d) {
       if (q.part && !cat[p.kind][q.part]) bad(`there's no ${p.kind} ${q.part} in the catalog`);
       if (!q.part) { if (p.model && typeof p.model === "object") q.model = p.model; else bad(`${pid} has no part number`); }
     } else if (!["input"].includes(p.kind) && !num(q.value)) bad(`${pid} has no value`);
+    if (p.kind === "mains" && ![50, 60].includes(q.freq ??= 60)) bad(`${pid} isn't 50 or 60 Hz`); // the solver steps in whole cycles of the wall
     out.parts[pid] = q;
   }
+  if ([2, 3].includes(d.tuned?.oversample)) out.tuned = { oversample: d.tuned.oversample, shape: num(d.tuned.shape) ? d.tuned.shape : null };
   const g = d.drawing;
   out.drawing.size = point(g.size) ? g.size : [1000, 560];
   out.drawing.wires = (g.wires || []).filter((w) => Array.isArray(w) && w.length >= 4 && w.length % 2 === 0 && w.every(num));
@@ -99,7 +118,7 @@ const fromLesson = (l) => { // a course circuit, as a design
   const parts = {};
   for (const [pid, p] of Object.entries(l.circuit.parts)) {
     const q = { kind: p.kind };
-    for (const k of ["value", "taper", "position", "stand_in", "type", "name", "why", "windings"]) if (k in p) q[k] = p[k];
+    for (const k of ["value", "taper", "position", "stand_in", "type", "name", "why", "windings", "freq"]) if (k in p) q[k] = p[k];
     if (SEMIS.includes(p.kind)) { q.part = P.partNumber(cat, p); if (!q.part) q.model = p.model; }
     parts[pid] = q;
   }
@@ -113,7 +132,7 @@ const fromLesson = (l) => { // a course circuit, as a design
     const at = outs.sort((a, b) => b[0] - a[0] || a[1] - b[1])[0];
     if (at) drawing.labels.push([at[0], at[1], "Out", "start"]);
   }
-  return clean({ name: l.title, input_volts: l.input_volts, parts, drawing });
+  return clean({ name: l.title, input_volts: l.input_volts, parts, drawing, tuned: { oversample: l.circuit.oversample } });
 };
 
 // What the solver and the drawing code need for one part.
@@ -122,7 +141,7 @@ function simPart(pid, p) {
     pins: p.kind === "pot" ? [0, 0, 0] : p.kind === "transistor" ? { collector: 0, base: 0, emitter: 0 } : p.kind === "opamp" ? { plus: 0, minus: 0, out: 0, power: 0 }
       : p.kind === "triode" ? { plate: 0, grid: 0, cathode: 0 } : p.kind === "pentode" ? { plate: 0, screen: 0, grid: 0, cathode: 0 }
       : p.kind === "rectifier" ? { plate1: 0, plate2: 0, cathode: 0 } : [0, 0] };
-  for (const k of ["value", "taper", "position", "stand_in", "type", "part"]) if (k in p) q[k] = p[k];
+  for (const k of ["value", "taper", "position", "stand_in", "type", "part", "freq"]) if (k in p) q[k] = p[k];
   if (SEMIS.includes(p.kind)) q.model = (p.part && cat[p.kind][p.part]?.simulation) || p.model;
   if (p.kind === "transformer") { // two pins per winding it uses: each one's start, then its end
     q.windings = p.windings || Object.keys(q.model.windings);
@@ -144,6 +163,7 @@ function valueOf(pid) {
   if (p.kind === "pot") return (cat.pot.tapers[p.taper || "linear"] || "") + P.show("pot", p.value);
   if (SEMIS.includes(p.kind)) return p.part || p.model?.name || "";
   if (p.kind === "source") return `${+p.value.toPrecision(3)} V`;
+  if (p.kind === "mains") return `${+p.value.toPrecision(3)} V, ${p.freq} Hz`;
   if (p.kind === "inductor") return `${+p.value.toPrecision(3)} H`;
   return "";
 }
@@ -159,7 +179,7 @@ function pinList() { // every pin: { pid, pin, p }
   return out;
 }
 function analyse() {
-  const parts = {};
+  const parts = {}, last = model;
   for (const [pid, p] of Object.entries(design.parts)) parts[pid] = simPart(pid, p);
   model = { parts, doc: null, problems: [], marks: [], bom: [], readings: [] };
   const d = { ...design.drawing, dots: [] };
@@ -183,8 +203,9 @@ function analyse() {
   for (const [ref, net] of Object.entries(r.net)) (groups[net] ??= []).push(ref);
   if (!groups.Out) say("Put an Out label where the signal leaves the pedal.");
   if (!groups.gnd) say("Nothing is connected to ground yet. Add a ground symbol.");
-  if ((count("opamp") || count("transistor")) && !count("battery") && !count("source")) say("Op amps and transistors need power. Add a battery.");
-  if ((count("triode") || count("pentode")) && !Object.values(design.parts).some((p) => p.kind === "source" && p.value > 9)) say("Tubes need a high-voltage supply. Add one, and feed each plate from it through a resistor.");
+  if ((count("opamp") || count("transistor")) && !count("battery") && !count("source") && !count("mains")) say("Op amps and transistors need power. Add a battery.");
+  if ((count("triode") || count("pentode")) && !count("mains") && !Object.values(design.parts).some((p) => p.kind === "source" && p.value > 9)) say("Tubes need a high-voltage supply. Add one, or a wall socket with a power transformer and a rectifier, and feed each plate from it.");
+  if (count("mains") > 1) say("There can only be one wall socket.");
   for (const [net, refs] of Object.entries(groups)) {
     if (refs.length !== 1 || net.startsWith("net@") || net === "gnd" || net === "Out") continue;
     const [pid, pin] = refs[0].split(".");
@@ -195,24 +216,20 @@ function analyse() {
   if (r.output && !problems.length) {
     const good = { parts: r.parts, output: r.output, diodes: {}, transistors: {} }, fault = bench?.kind === "repair" && !bench.fixed ? bench.data.faults[bench.index] : null;
     const doc = fault ? { ...good, parts: F.apply(good.parts, fault) } : good; // on the repair bench, one part is secretly broken
+    const now = settle(doc);
     try {
       if (bench) { model.good = good; model.goodOp = C.operating(good, {}); }
-      const op = C.operating(doc, {});
-      if (!Object.values(op).every(Number.isFinite)) throw Error();
-      const gain = C.response(doc, {}, FREQS);
-      if (!gain.every(Number.isFinite)) throw Error();
-      model.doc = doc; model.gain = gain; model.op = op;
-    } catch {
-      say("The solver can't work this circuit out. Usually a point is only connected through capacitors, or a part is shorted out. Check the wiring.");
-    }
+      if (solved?.key === now.key) took(solved);
+      else if (count("mains")) { // switching an amp on takes a while: the last answer stays up meanwhile, if it's the same amp
+        model.pending = now.key;
+        if (last.doc === now.doc) took(last);
+        solveSoon(now);
+      } else took(solved = { ...now, ...self.solveCircuit(now.doc, now.settings, FREQS) });
+    } catch { say(UNSOLVED); }
   }
+  if (!model.pending) wantSolved = null; // whatever the worker is still on, nobody's waiting for it
   model.bom = P.bom(cat, parts);
-  model.readings = probes.map(read);
-  model.lead = null;
-  if (meterMode !== "volts" && leads.length === 2 && model.doc) {
-    const [red, black] = leads.map((p) => model.nodeAt(p));
-    model.lead = red && black ? M[meterMode](model.doc, {}, red, black) : null;
-  }
+  measure();
   if (bench?.kind === "practice" && !bench.done && taskMet(bench.data.tasks[bench.index])) { // the leads are where the task asked
     const t = bench.data.tasks[bench.index], id = "practice:" + bench.name;
     bench.done = true;
@@ -220,6 +237,72 @@ function analyse() {
     self.Progress.answered(id, String(bench.index));
     if (doneBefore(id).size === bench.data.tasks.length) self.Progress.finished(id, "done");
   }
+}
+
+const UNSOLVED = "The solver can't work this circuit out. Usually a point is only connected through capacitors, or a part is shorted out. Check the wiring.";
+/* What's been solved goes into the model as one set: the circuit, its settings, and the voltages and curve they give. So
+   while an amp's new answer is on its way, everything on the page still describes the last one. */
+function took({ doc, settings, key, op, gain, idle }) { Object.assign(model, { doc, settings, key, op, gain, idle }); }
+function measure() { // what the meter reads now
+  model.readings = probes.map(read);
+  model.lead = null;
+  if (meterMode !== "volts" && leads.length === 2 && model.doc) {
+    const [red, black] = leads.map((p) => model.nodeAt(p));
+    model.lead = red && black ? M[meterMode](model.doc, model.settings, red, black) : null;
+  }
+}
+
+/* A circuit as the solver gets it: `doc`, and `settings` for what a hand on the bench would change, its knobs and the values
+   of its resistors and capacitors. Only new wiring or new parts make a new doc. The solver keeps an amp's idle state with
+   its doc, and most knobs don't move it (restingKey in circuit.js), so turning one needn't switch the amp on again. */
+let base = null, solved = null; // the doc in use, as { text, doc }, and the last thing solved
+const VALUED = ["resistor", "capacitor", "pot"];
+function settle(doc) {
+  const settings = {}, bare = {};
+  for (const [pid, p] of Object.entries(doc.parts)) {
+    const { pinout, why, model: m, ...q } = p;
+    if (p.kind === "pot") { settings[pid] = p.position; settings[pid + ".track"] = p.value; }
+    else if (VALUED.includes(p.kind)) settings[pid] = p.value;
+    if (VALUED.includes(p.kind)) { delete q.value; delete q.position; }
+    bare[pid] = { ...q, model: m && m === cat[p.kind]?.[p.part]?.simulation ? undefined : m }; // (a worn tube on the repair bench isn't the catalog's)
+  }
+  // A course amp says how finely it needs stepping, checked at every setting its lesson uses. That holds while it's wired
+  // the same way; anything else is stepped the usual four times a sample.
+  const tuned = design.tuned, shape = tuned && hash(JSON.stringify(Object.entries(bare).map(([pid, p]) => [pid, p.kind, p.pins, p.windings])));
+  if (tuned) tuned.shape ??= shape;
+  const oversample = tuned && tuned.shape === shape ? tuned.oversample : undefined, text = JSON.stringify([bare, doc.output, oversample]);
+  if (base?.text !== text) base = { text, doc: { ...doc, oversample } };
+  return { doc: base.doc, settings, key: hash(text) + JSON.stringify(settings) };
+}
+const hash = (text) => { let h = 5381; for (let i = 0; i < text.length; i++) h = (h * 33 + text.charCodeAt(i)) | 0; return h; };
+
+// An amp run from the wall is solved in a worker, one at a time. Only the newest waits its turn, and an answer the drawing
+// has moved on from is dropped.
+const solver = new Worker("editor-worker.js"), asked = new Map();
+let solverDoc = null, solving = false, wantSolved = null, asks = 0;
+solver.onmessage = ({ data }) => { asked.get(data.id)?.(data); asked.delete(data.id); };
+solver.onerror = () => say("The circuit solver couldn't start. Reload the page to try again.");
+function askSolver(doc, m) {
+  return new Promise((resolve) => { asked.set(++asks, resolve); solver.postMessage({ ...m, id: asks, doc: doc === solverDoc ? undefined : doc }); solverDoc = doc; });
+}
+async function solveSoon(now) {
+  wantSolved = now;
+  if (solving) return;
+  solving = true;
+  while (wantSolved) {
+    const job = wantSolved, got = await askSolver(job.doc, { settings: job.settings, freqs: FREQS });
+    if (wantSolved !== job && wantSolved?.key !== job.key) continue; // changed since: this answer is stale
+    wantSolved = null;
+    if (model.pending !== job.key) continue;
+    model.pending = null;
+    if (got.failed) { model.doc = null; model.problems.push({ text: UNSOLVED, at: null }); }
+    else {
+      if (got.idle) C.useIdle(job.doc, got.idle); // so probing it here is quick
+      took(solved = { ...job, ...got });
+    }
+    measure(); draw(); readout(); problems(); curve(); sound(); drawPlayer();
+  }
+  solving = false;
 }
 
 // ---------- meter practice: each task is one measurement, done when the leads are in place ----------
@@ -259,12 +342,12 @@ function practicePanel(el) {
 
 // ---------- the probe: a multimeter with its black lead on ground ----------
 const LETTERS = "ABCDEF";
-const PIN_WORDS = { collector: "collector", base: "base", emitter: "emitter", plus: "+ input", minus: "− input", out: "output", power: "power", plate: "plate", grid: "grid", cathode: "cathode", screen: "screen grid" };
+const PIN_WORDS = { collector: "collector", base: "base", emitter: "emitter", plus: "+ input", minus: "− input", out: "output", power: "power", plate: "plate", plate1: "plate", plate2: "plate", grid: "grid", cathode: "cathode", screen: "screen grid" };
 function read(at, i) {
   const net = model.netAt(at), node = model.nodeAt(at), r = { letter: LETTERS[i], at, node, touching: touching(net) };
   if (model.doc && node) {
     r.volts = node === "gnd" ? 0 : model.op[node];
-    r.gain = node === "gnd" ? 0 : C.response(model.doc, {}, [1000], node)[0];
+    r.gain = node === "gnd" ? 0 : C.response(model.doc, model.settings, [1000], node)[0];
   }
   return r;
 }
@@ -404,7 +487,7 @@ function readout() {
       <dl class="leads"><dt class="red">Red</dt><dd>${touching(leads[0])}</dd><dt class="black">Black</dt><dd>${touching(leads[1])}</dd></dl>
       <p class="row"><button data-swap="1"${leads.length === 2 ? "" : " disabled"}>Swap the leads</button><button class="link" data-clearleads="1"${leads.length ? "" : " disabled"}>Take the leads off</button></p>`;
   }
-  if (!model.doc) h += `<p class="small">No readings until the problems under Check are fixed.</p>`;
+  if (!model.doc && !model.pending) h += `<p class="small">No readings until the problems under Check are fixed.</p>`;
   el.innerHTML = h;
 }
 const touchingAt = (p) => touching(model.netAt(p));
@@ -461,6 +544,7 @@ function draw() {
   if (ghost?.mark) s += `<g pointer-events="none">${ghost.mark}</g>`;
   sheet.innerHTML = s;
   sheet.dataset.tool = tool;
+  $("bench").classList.toggle("tall", sheet.getBoundingClientRect().height > innerHeight - 220); // too tall to pin beside the panel: let it scroll
   $("hint").innerHTML = hint();
 }
 function hint() {
@@ -549,10 +633,16 @@ function turn(g) { // a quarter turn clockwise about the middle
   }
   return out;
 }
+// How a transformer is drawn: how many windings sit left of its core, and what each high-voltage one gives from 120 V
+function transformerPlace(p) {
+  const w = cat.transformer[p.part].simulation.windings, power = p.windings.includes("high1");
+  return { left: familyOf(p.part).left, tags: power ? p.windings.map((n) => `${n === "primary" ? 120 : Math.round((w[n].turns * 120) / 10) * 10} V`) : [] };
+}
 function place(kind, at) { // where a new part goes, centred on `at`
   const [x, y] = at;
+  if (PLACED_AS[kind]) return { at: [x, y], ...transformerPlace(KINDS[kind].make()) };
   if (CENTRED.includes(kind)) return { at: [x, y] };
-  if (kind === "battery" || kind === "input" || kind === "source") return { from: [x, y - 30], to: [x, y + 30] };
+  if (kind === "battery" || kind === "input" || kind === "source" || kind === "mains") return { from: [x, y - 30], to: [x, y + 30] };
   if (kind === "pot") return { from: [x - 40, y], to: [x + 40, y], wiper: { side: "down", reach: y + 30, then: [[x, y + 30]] } };
   return { from: [x - 30, y], to: [x + 30, y] };
 }
@@ -635,10 +725,17 @@ function inspector() {
     h += `<div class="field"><label for="f-taper">Taper</label><select id="f-taper" data-field="taper">${Object.entries(cat.pot.tapers).map(([k, letter]) => `<option value="${k}"${k === (p.taper || "linear") ? " selected" : ""}>${letter}: ${k}</option>`).join("")}</select></div>`;
     h += `<p class="small">The knob itself is under the circuit's knobs, below.</p>`;
   } else if (p.kind === "battery") h += field("Voltage", "value", options(cat.battery.values, p.value, (v) => P.show("battery", v)));
-  else if (p.kind === "transformer") { // its windings are wired in by the lesson, so it can't be swapped for another
-    const e = cat.transformer[p.part];
+  else if (p.kind === "mains") {
+    h += field("Voltage", "value", options(MAINS_VALUES.includes(p.value) ? MAINS_VALUES : [...MAINS_VALUES, p.value].sort((a, b) => a - b), p.value, (v) => `${v} V`));
+    h += field("Frequency", "freq", options([50, 60], p.freq, (v) => `${v} Hz`));
+    h += `<p class="small">Wire one side to the power transformer's first winding, and the other side and that winding's far end to ground. A real amp has a fuse and a switch here, and its chassis goes to the wall's safety earth. The transformers in the catalog are made for 120 V. <b>Wall voltage can kill:</b> this drawing is for studying an amp, not a plan to build one from.</p>`;
+  } else if (p.kind === "transformer") {
+    const e = cat.transformer[p.part], f = familyOf(p.part), alike = Object.keys(cat.transformer).filter((n) => (f?.name.startsWith("Output") ? familyOf(n)?.name.startsWith("Output") : familyOf(n) === f));
+    h += `<div class="field"><label for="f-part">Part</label><select id="f-part" data-field="part">${alike.map((n) => `<option value="${n}"${n === p.part ? " selected" : ""}>${n}</option>`).join("")}</select></div>`;
     if (e) h += `<p class="small">${esc(e.description)}. ${esc(e.note || "")}</p>`;
-    h += `<p class="small">The editor can't place transformers yet, or swap this one: its windings are wired as the lesson drew them. <b>A real one carries hundreds of volts.</b></p>`;
+    h += `<p class="small">${f?.name === "Choke" ? "One winding on a core: it lets the supply's steady current through and holds back its ripple."
+      : f?.name === "Power transformer" ? "On the left, the wall's winding. On the right, the two halves of the high-voltage winding: ground the point where they meet, and take each far end to a plate of the rectifier. Its heater windings aren't drawn, since tubes here are always warm."
+      : f?.left === 2 ? "On the left, the tubes' winding: a plate at each end, and the high voltage where the halves meet. On the right, the speaker's: ground one end." : "On the left, the tube's winding: its plate at one end, the high voltage at the other. On the right, the speaker's: ground one end."} The dots mark each winding's start. <b>A real one carries hundreds of volts.</b></p>`;
   } else if (SEMIS.includes(p.kind)) {
     const list = Object.keys(cat[p.kind]), e = cat[p.kind][p.part];
     h += `<div class="field"><label for="f-part">Part</label><select id="f-part" data-field="part">${p.part ? "" : `<option value="">${esc(p.model?.name || "?")}</option>`}${list.map((n) => `<option value="${n}"${n === p.part ? " selected" : ""}>${n}</option>`).join("")}</select></div>`;
@@ -651,7 +748,7 @@ function inspector() {
   } else if (p.kind === "input") h += `<p class="small">Your guitar. Choose how hot its pickups are next to Play.</p>`;
   else if (p.kind === "source" && p.value > 9) {
     h += field("Voltage", "value", options(HT_VALUES.includes(p.value) ? HT_VALUES : [...HT_VALUES, p.value].sort((a, b) => a - b), p.value, (v) => `${v} V`));
-    h += `<p class="small">An ideal high-voltage supply, so you can study a tube stage on its own. A real amp makes it from the wall socket with a transformer, a rectifier and big filter capacitors. It isn't on the parts list. <b>Hundreds of volts can kill:</b> on a real amp, this is the part of the circuit to treat with the most respect.</p>`;
+    h += `<p class="small">An ideal high-voltage supply, so you can study a tube stage on its own. A real amp makes it from the wall socket with a transformer, a rectifier and big filter capacitors, which you can draw here too. It isn't on the parts list. <b>Hundreds of volts can kill:</b> on a real amp, this is the part of the circuit to treat with the most respect.</p>`;
   } else if (p.kind === "source" && p.value < 0) h += `<p class="small">An ideal ${+p.value.toPrecision(3)} V supply that holds the power tubes' grids below their cathodes. A real amp makes it from its own winding on the power transformer, a rectifier and a filter. It isn't on the parts list.</p>`;
   else if (p.kind === "source") h += `<p class="small">An ideal ${+p.value.toPrecision(3)} V supply, so the lessons can skip building one. A real pedal makes it from the battery with two resistors and a capacitor, as in lesson 10. It isn't on the parts list.</p>`;
   if (p.kind === "pot" || SEMIS.includes(p.kind)) h += self.Pins.explain({ ...p, pinout: pinoutOf(p) }, g.unit);
@@ -675,6 +772,7 @@ function knobs() {
 }
 function problems() {
   const list = model.problems;
+  if (!list.length && model.pending) { $("problems").innerHTML = `<li class="wait">The drawing is complete. Switching the amp on and letting it settle…</li>`; return; }
   $("problems").innerHTML = list.length ? list.map((p, i) => `<li>${p.at ? `<button class="link" data-problem="${i}">Show</button> ` : ""}${esc(p.text)}</li>`).join("")
     : `<li class="ok">The drawing is complete and the circuit works out. Press Play to hear it.</li>`;
 }
@@ -684,12 +782,12 @@ function parts() {
     rows.map((r) => `<tr><td>${r.quantity}</td><td><b>${esc(r.part)}</b></td><td>${esc(r.description)}${r.note ? `<br><span class="small">${esc(r.note)}</span>` : ""}</td><td>${esc(r.refs.join(", "))}</td></tr>`).join("") + `</tbody></table>`
     : `<p class="small">No parts yet.</p>`;
   $("csv").disabled = !rows.length;
-  const off = Object.entries(design.parts).filter(([, p]) => !P.isPart(p)).map(([pid, p]) => p.kind === "input" ? `${pid} (your guitar)` : p.kind === "source" && p.value > 9 ? `${pid} (an ideal high-voltage supply; a real amp builds one from a transformer, rectifier and filter capacitors)` : p.kind === "source" && p.value < 0 ? `${pid} (an ideal bias supply; a real amp builds one from a transformer winding, a rectifier and a filter)` : p.kind === "source" ? `${pid} (an ideal reference; see lesson 10 to build one)` : `${pid} (a stand-in)`);
+  const off = Object.entries(design.parts).filter(([, p]) => !P.isPart(p)).map(([pid, p]) => p.kind === "input" ? `${pid} (your guitar)` : p.kind === "mains" ? `${pid} (the wall socket; the cord, fuse and switch are yours to choose)` : p.kind === "source" && p.value > 9 ? `${pid} (an ideal high-voltage supply; a real amp builds one from a transformer, rectifier and filter capacitors)` : p.kind === "source" && p.value < 0 ? `${pid} (an ideal bias supply; a real amp builds one from a transformer winding, a rectifier and a filter)` : p.kind === "source" ? `${pid} (an ideal reference; see lesson 10 to build one)` : `${pid} (a stand-in)`);
   $("notlisted").textContent = `Not on the list: ${off.length ? off.join(", ") + ", and " : ""}the jacks, footswitch, battery clip, enclosure and wire.`;
 }
 function curve() {
   const W = 600, H = 230, x0 = 44, x1 = W - 10, y0 = 12, y1 = H - 30;
-  if (!model.doc) { $("curve").innerHTML = D.tx(W / 2, H / 2, "Fix the problems listed under Check to see the curve.", SOFT, "middle", 15); return; }
+  if (!model.doc) { $("curve").innerHTML = D.tx(W / 2, H / 2, (model.pending ? "Switching the amp on…" : "Fix the problems listed under Check to see the curve."), SOFT, "middle", 15); return; }
   const db = model.gain.map((g) => 20 * Math.log10(Math.max(g, 1e-9))), hi = Math.max(10, Math.ceil(Math.max(...db) / 10) * 10), lo = hi - 50;
   const X = (f) => x0 + (x1 - x0) * Math.log(f / FREQS[0]) / Math.log(FREQS.at(-1) / FREQS[0]);
   const Yv = (d) => y0 + (y1 - y0) * (hi - Math.max(lo, Math.min(hi, d))) / (hi - lo);
@@ -701,35 +799,45 @@ function curve() {
 }
 
 // ---------- sound ----------
-const worker = new Worker("editor-worker.js");
+const pool = self.Pool.make(() => say("The sound engine couldn't start. Reload the page to try again."));
 let ctx, on = false, startAt = 0, live = null, busy = false, bypass = false, riff = "lead", playing = null, timer = null;
 const loads = {};
-worker.onerror = () => say("The sound engine couldn't start. Reload the page to try again.");
 function say(t) { $("msg").textContent = t; }
-async function loadRiff(name, as) { // stored in the worker as `as`: the riff at this pickup level
+async function loadRiff(name, as) { // stored in the workers as `as`: the riff at this pickup level
   const f = await fetch(`audio/${name}.wav`);
   if (!f.ok) throw Error(f.status);
   const d = new DataView(await f.arrayBuffer()), x = new Float32Array((d.byteLength - 44) / 2);
   let top = 0;
   for (let i = 0; i < x.length; i++) top = Math.max(top, Math.abs(x[i] = d.getInt16(44 + i * 2, true) / 32768));
   for (let i = 0; i < x.length; i++) x[i] *= design.input_volts / top;
-  worker.postMessage({ riff: as, samples: x });
+  pool.riff(as, x);
 }
 const riffKey = () => `${riff}@${design.input_volts}`;
-function heard() { // the circuit as the worker plays it: out at Out, or at the probe we're listening at
-  const at = listenAt !== null ? model.readings[listenAt]?.node : null, doc = hearGood && model.good ? model.good : model.doc;
-  return at && at !== "gnd" && doc ? { ...doc, output: at } : doc;
+function heard() { // the circuit as it's played: out at Out, or at the probe we're listening at
+  const at = listenAt !== null ? model.readings[listenAt]?.node : null, output = at && at !== "gnd" ? at : null;
+  if (hearGood && model.good) return { doc: model.good, settings: {}, output, key: JSON.stringify([model.good.parts, output]) };
+  return model.doc && { doc: model.doc, settings: model.settings, idle: model.idle, output, key: `${model.key}|${output}` };
 }
-const wanted = () => (bypass ? `${riffKey()}|dry` : model.doc ? `${riffKey()}|${JSON.stringify(heard())}` : null);
+const wanted = () => (bypass ? `${riffKey()}|dry` : model.doc ? `${riffKey()}|${heard().key}` : null);
+/* Whether a circuit has an oscillator of its own. The riff is rendered in slices side by side, which only join up if the
+   circuit settles, so one that never does has to be told apart (see restless in circuit.js). A knob can start or stop an
+   oscillator, but it's asked only once for each set of parts, with the knobs as they are then. */
+const restless = new Map();
+async function neverSettles({ doc, settings }) {
+  const pots = Object.entries(doc.parts).filter(([, p]) => p.kind === "pot").map(([pid]) => pid);
+  const key = hash(JSON.stringify([doc.parts, doc.output, Object.entries(settings).filter(([k]) => !pots.includes(k))]));
+  if (!restless.has(key)) restless.set(key, (await askSolver(doc, { settings, restless: true })).restless ?? false);
+  return restless.get(key);
+}
 function sound() { // after any change: render the new version soon, if it's playing
   if (!on) return;
   clearTimeout(timer);
   timer = setTimeout(pump, 200);
-  if (!bypass && !model.doc) say("The circuit can't play until the problems under Check are fixed.");
+  if (!bypass && !model.doc && !model.pending) say("The circuit can't play until the problems under Check are fixed.");
 }
 async function pump() {
   if (busy || !on) return;
-  const want = wanted();
+  const want = wanted(), what = bypass ? null : heard();
   if (!want || want === playing) return;
   busy = true;
   const r = riffKey();
@@ -738,14 +846,17 @@ async function pump() {
     return say("The riff couldn't load. Check your connection, then press Play to try again.");
   }
   const slow = setTimeout(() => say("Updating the sound…"), 400);
-  worker.onmessage = ({ data }) => {
-    clearTimeout(slow);
-    busy = false;
-    if (data.failed) say("The solver couldn't play this circuit. Check the wiring under Check.");
-    else { say(""); if (on) { swap(data.audio); playing = data.key; } }
-    pump();
-  };
-  worker.postMessage({ key: want, riff: r, bypass, doc: bypass ? null : heard() });
+  try {
+    const wall = what && Object.values(what.doc.parts).some((p) => p.kind === "mains");
+    const swings = what && (await neverSettles(what));
+    if (what) pool.doc(what.doc);
+    const { audio } = await pool.render(what ? { riff: r, settings: what.settings, idle: what.idle, output: what.output, freeRunning: swings, whole: swings && !wall } : { riff: r, bypass: true });
+    say("");
+    if (on) { swap(audio); playing = want; }
+  } catch { if (on) playing = want; say("The solver couldn't play this circuit. Check the wiring under Check."); }
+  clearTimeout(slow);
+  busy = false;
+  pump();
 }
 function swap(audio) {
   const t = ctx.currentTime + 0.02, old = live;
@@ -761,9 +872,9 @@ function fade(v, t) { v.env.gain.cancelScheduledValues(t); v.env.gain.setTargetA
 function stop() { on = false; playing = null; if (live && ctx) fade(live, ctx.currentTime); live = null; say(""); }
 function play() {
   if (on) { stop(); return drawPlayer(); }
-  if (!bypass && !model.doc) return say("Fix the problems under Check first, then press Play.");
+  if (!bypass && !model.doc && !model.pending) return say("Fix the problems under Check first, then press Play.");
   on = true; drawPlayer();
-  say("Loading the riff…");
+  say(!bypass && !model.doc ? "Switching the amp on…" : "Loading the riff…");
   if (navigator.audioSession) navigator.audioSession.type = "playback"; // keep sound on when an iPhone is on silent
   if (ctx && ctx.state !== "running" && ctx.state !== "suspended") { ctx.close().catch(() => {}); ctx = null; }
   ctx ??= new (window.AudioContext || window.webkitAudioContext)();
@@ -978,7 +1089,9 @@ document.addEventListener("change", (e) => {
     if (f === "value") { if (p.kind === "capacitor") p.type = P.capacitorType(p); p.value = +v; }
     if (f === "type") { p.type = v; p.value = P.nearest(cat.capacitor[v].values, p.value); }
     if (f === "taper") p.taper = v;
-    if (f === "part") p.part = v, delete p.model;
+    if (f === "freq") p.freq = +v;
+    if (f === "part" && p.kind === "transformer") { Object.assign(p, transformer(v), { name: p.name }); Object.assign(g, transformerPlace(p)); }
+    else if (f === "part") p.part = v, delete p.model;
     if (f === "short") g.short = v.slice(0, 24);
     if (f === "power") g.power = v.trim() || "+9 V";
     if (f === "unit") { if (+v === 2) g.unit = 2; else delete g.unit; }
@@ -1071,7 +1184,7 @@ async function listMine() {
   } catch (e) { el.innerHTML = `<p class="small">${esc(e.message)}</p>`; }
 }
 function openDialog() {
-  $("lessons").innerHTML = course.filter((l) => l.lesson).map((l) => `<button data-lesson="${esc(l.lesson)}"><b>${esc(l.title)}</b></button>`).join("");
+  $("lessons").innerHTML = course.filter((l) => l.lesson && !l.silent).map((l) => `<button data-lesson="${esc(l.lesson)}"><b>${esc(l.title)}</b></button>`).join("");
   $("opener").showModal();
   listMine();
 }

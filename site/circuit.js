@@ -31,10 +31,11 @@
     return { f64: (n) => view(Float64Array, n), i32: (n) => view(Int32Array, n), u8: (n) => view(Uint8Array, n) };
   }
   const wasmBytes = (b64) => (typeof Buffer !== "undefined" ? Buffer.from(b64, "base64") : Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
+  let ready = Promise.resolve(); // settles once the kernel is in place, or can't be: a worker waits for it before long work
   if (typeof module !== "undefined" && typeof require !== "undefined") { // Node (the tests): load it now
     try { useKernel(new WebAssembly.Module(wasmBytes(require("./kernel-wasm.js")))); } catch { kernel = null; }
   } else if (root.KERNEL_WASM && typeof WebAssembly !== "undefined") { // pages and workers: compile it in the background
-    WebAssembly.compile(wasmBytes(root.KERNEL_WASM)).then(useKernel, () => {});
+    ready = WebAssembly.compile(wasmBytes(root.KERNEL_WASM)).then(useKernel, () => {});
   }
   const LEAK = 1e9; // ohms from each transformer winding to ground: its insulation, and a reference for a floating winding
   const RAIL_DIODE = { is: 1e-12, n: 0.5, rs: 1, cjo: 0 }; // how sharply an op amp's output stops at its limit
@@ -740,7 +741,7 @@
       const usual = what === "model" ? p.model?.name : what === "track" ? p.value : what ? undefined : p.kind === "pot" ? p.position : p.value;
       if (value === usual || ["capacitor", "inductor", "transformer", "input"].includes(p.kind)) continue;
       const [a, b, c] = pins(p), rest = p.kind === "pot" ? taper(p.taper, p.position) : 0; // the current at rest, through the part as it was then
-      if (p.kind === "resistor" && !what && !carries(a, b, p.value)) continue;
+      if (p.kind === "resistor" && !what && !carries(a, b, Math.min(p.value, value))) continue; // (nor would it at its new value)
       if (p.kind === "pot" && !carries(a, b, Math.max(p.value * rest, 1)) && !carries(b, c, Math.max(p.value * (1 - rest), 1))) continue;
       out[k] = value;
     }
@@ -786,6 +787,28 @@
     const start = idle(doc, settings);
     if (!start || !doc.free_running || !since) return start;
     return run(doc, settings, new Float64Array(Math.round(since * IDLE_RATE)), IDLE_RATE, 1, null, [], [], { hold: true, start }).state;
+  }
+
+  /* Whether a circuit has an oscillator of its own (a tremolo, an amp that motorboats), so it never comes to rest. Lessons
+     say so (`free_running:`); a circuit someone drew has to be asked. It's nudged at its input, left alone for a second and
+     a half, and has one if some point is still swinging then, no less than it was half a second before. Swings are judged on
+     each point's average over a hundredth of a second or so (a cycle of the wall), so the supply's ripple doesn't count, and nor
+     does anything too fast to matter to where a slice of a riff starts. */
+  function restless(doc, settings) {
+    const start = idle(doc, settings), net = pieces(doc, settings), n = mainsOf(doc) ? mainsPeriod(doc, IDLE_RATE) : IDLE_RATE / 100;
+    if (!net.N.length) return false; // nothing in it can keep an oscillation going
+    const count = Math.floor((1.5 * IDLE_RATE) / n), x = new Float64Array(count * n).fill(0.05, 0, n);
+    const { watched } = run(doc, settings, x, IDLE_RATE, 1, null, net.names, [], { start: start || undefined });
+    const swing = (w, from, to) => { // how far those averages range between two times, as fractions of the run
+      let lo = Infinity, hi = -Infinity;
+      for (let c = Math.floor(count * from); c < Math.floor(count * to); c++) {
+        let s = 0;
+        for (let i = c * n; i < (c + 1) * n; i++) s += w[i];
+        lo = Math.min(lo, s / n); hi = Math.max(hi, s / n);
+      }
+      return hi - lo;
+    };
+    return net.names.some((p) => { const late = swing(watched[p], 2 / 3, 1); return late > 0.05 && late > 0.7 * swing(watched[p], 1 / 3, 2 / 3); });
   }
 
   // Who a setting belongs to: "V1.model" and "VOL.track" are V1's and VOL's
@@ -834,6 +857,6 @@
   }
   const pinsOf = (p) => (Array.isArray(p.pins) ? p.pins : Object.values(p.pins));
 
-  const api = { pieces, response, run, play, blocks, idle, idleFor, useIdle, mainsPeriod, operating, taper, untaper, useKernel, GROUND };
+  const api = { ready, restless, pieces, response, run, play, blocks, idle, idleFor, useIdle, mainsPeriod, operating, taper, untaper, useKernel, GROUND };
   if (typeof module !== "undefined") module.exports = api; else root.Circuit = api;
 })(typeof self !== "undefined" ? self : this);

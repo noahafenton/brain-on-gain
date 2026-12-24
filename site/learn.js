@@ -40,11 +40,8 @@ const env = () => K.env(doc, values, compareSettings(), extra());
 
 // ---------- sound ----------
 let ctx, on = false, startAt = 0, live = {}, busy = false;
-const loads = {}, result = {}, waiting = {}, lengths = {}, TARGET = -21.5; // the same level as the other pages
-// A few workers, each rendering its own slice of the riff at the same time, on a core of its own
-const pool = Array.from({ length: Math.max(2, Math.min(8, (navigator.hardwareConcurrency || 2) - 1)) }, () => new Worker("learn-worker.js"));
-const everyWorker = (m) => pool.forEach((w) => w.postMessage(m));
-pool.forEach((w) => (w.onerror = () => say("The sound engine couldn't start. Reload the page to try again.")));
+const loads = {}, result = {}, waiting = {};
+const pool = self.Pool.make(() => say("The sound engine couldn't start. Reload the page to try again."));
 function say(t) { $("msg").textContent = t; }
 async function loadRiff(r) {
   if (r.startsWith("tone:")) { // a steady tone, two seconds of it, a whole number of cycles so it loops cleanly
@@ -52,8 +49,7 @@ async function loadRiff(r) {
     for (let i = 0; i < x.length; i++) x[i] = lesson.input_volts * f.reduce((s, h) => s + Math.sin((2 * Math.PI * h * i) / S.RATE), 0);
     const fade = S.RATE / 100; // ease in, so the first play doesn't click
     for (let i = 0; i < fade; i++) x[i] *= i / fade;
-    lengths[r] = x.length;
-    return everyWorker({ riff: r, samples: x });
+    return pool.riff(r, x);
   }
   const file = lesson.listen === "distorted" ? `audio/${r}_clip.wav` : `audio/${r}.wav`;
   const f = await fetch(file);
@@ -63,8 +59,7 @@ async function loadRiff(r) {
   for (let i = 0; i < x.length; i++) top = Math.max(top, Math.abs(x[i] = d.getInt16(44 + i * 2, true) / 32768));
   if (lesson.listen === "distorted") for (let i = 0; i < x.length; i++) x[i] *= 2; // stored at 16384 per volt
   else for (let i = 0; i < x.length; i++) x[i] *= lesson.input_volts / top;
-  lengths[r] = x.length;
-  everyWorker({ riff: r, samples: x });
+  pool.riff(r, x);
 }
 function ask(which) {
   if (silent()) return;
@@ -91,26 +86,18 @@ async function pump() {
   if (!job || riff !== want) { busy = false; return pump(); }
   delete waiting[which];
   const slow = setTimeout(() => say("Updating the sound…"), 400); // the old version keeps playing meanwhile
-  const parts = S.slices(lengths[want], pool.length), got = [];
-  const idle = job.by ? null : C.idleFor(doc, job.p); // an amp already switched on, if the numbers on the page needed one
-  let left = parts.length, withinRails = true;
-  parts.forEach((slice, part) => {
-    const w = pool[part];
-    w.onmessage = ({ data }) => {
-      if (data.key !== job.key) return;
-      got[data.part] = data.out; withinRails &&= data.withinRails;
-      if (--left) return;
-      clearTimeout(slow);
-      const out = new Float32Array(lengths[want]);
-      parts.forEach((p, k) => out.set(got[k], p.from));
-      result[which] = { key: job.key, withinRails, ...S.master(out, TARGET) };
-      busy = false;
+  try {
+    const idle = job.by ? null : C.idleFor(doc, job.p); // an amp already switched on, if the numbers on the page needed one
+    const r = await pool.render({ riff: want, settings: job.p || {}, bypass: job.by, idle });
+    if (riff === want) { // (else they've moved on to another recording)
+      result[which] = { key: job.key, ...r };
       if (on) { swap(which); mix(); }
-      say("");
-      pump();
-    };
-    w.postMessage({ key: job.key, part, slice, settings: job.p, bypass: job.by, riff, idle });
-  });
+    }
+    say("");
+  } catch { say("The solver couldn't play this setting. Try another one."); }
+  clearTimeout(slow);
+  busy = false;
+  pump();
 }
 // Both versions are matched in loudness. With Real volume on, the louder one plays as usual and the
 // other plays at its true difference from it.
@@ -421,8 +408,8 @@ fetch(`lessons/${encodeURIComponent(id)}.json`).then((r) => { if (!r.ok) throw E
   stock = stockSettings(); values = { ...stock };
   document.title = `${lesson.title} · Your Brain on Gain`;
   $("lessontitle").innerHTML = `${lesson.module ? `Module ${lesson.module} · ` : ""}Lesson ${lesson.number}: <b>${lesson.title}</b> · <a href="course.html">Course map</a>` +
-    (Object.values(doc.parts).some((p) => p.kind === "mains") ? "" : ` · <a href="editor.html?open=${encodeURIComponent(id)}">Open in the editor</a>`); // the editor can't show a circuit run from the wall yet
-  everyWorker({ doc });
+    (silent() ? "" : ` · <a href="editor.html?open=${encodeURIComponent(id)}">Open in the editor</a>`); // a power supply on its own has nothing to hear, or to draw a curve of
+  pool.doc(doc);
   if (lesson.tone != null) riff = "tone:" + [].concat(lesson.tone).join(","); // tone lessons start on the tone
   steps = lesson.steps;
   go(0);

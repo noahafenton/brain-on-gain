@@ -159,6 +159,8 @@ def course():
                 item.setdefault("title", lesson["title"])
                 item.setdefault("summary", lesson["summary"])
                 item["href"] = f"learn.html?lesson={item['lesson']}"
+                if lesson.get("listen") == "none":  # a power supply on its own: nothing for the editor to play
+                    item["silent"] = True
             elif item.get("practice"):  # meter practice, in the editor
                 from engine import practice
                 drill, _ = practice.load(item["practice"])

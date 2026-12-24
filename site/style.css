@@ -67,7 +67,7 @@ header a{color:var(--link)}
 footer{font-size:14px;color:var(--soft);padding-top:18px;padding-bottom:40px}footer p{max-width:90ch}footer a{color:var(--link)}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:8px}#player{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;margin:0}#scope,#curve{height:150px}#steps button{padding:6px 10px}}
 @media(prefers-reduced-motion:no-preference){.fresh{animation:drop .5s ease-out}@keyframes drop{from{opacity:0;transform:translateY(-14px)}}}
-@media(min-width:861px) and (min-height:720px){#bench{position:sticky;top:12px}}
+@media(min-width:861px) and (min-height:720px){#bench:not(.tall){position:sticky;top:12px}}
 /* lessons and the course map */
 .brand a{color:inherit;text-decoration:none}
 a.button{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;background:var(--surface);border:1px solid var(--edge);border-radius:6px;color:inherit;text-decoration:none}
@@ -150,7 +150,7 @@ main.single{display:block;max-width:640px;margin:40px auto}
 .stepper{display:flex;gap:4px}.stepper select{flex:1}.stepper button{padding:4px 12px}
 #panel h2 .kind{font-size:15px;color:var(--soft);font-weight:500;margin-left:6px}
 #panel .box>h2:first-child{margin-top:0}
-.problems{margin:0;padding-left:20px}.problems li{margin:6px 0}.problems .ok{list-style:none;margin-left:-20px;color:var(--good)}
+.problems{margin:0;padding-left:20px}.problems li{margin:6px 0}.problems .ok,.problems .wait{list-style:none;margin-left:-20px}.problems .ok{color:var(--good)}
 .bom{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:10px}
 .bom th,.bom td{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:top}.bom th{color:var(--soft);font-weight:500}
 .row{display:flex;flex-wrap:wrap;gap:8px}

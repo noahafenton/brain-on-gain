@@ -157,6 +157,16 @@ def test_an_idle_state_handed_to_a_worker_changes_nothing(name):
     assert max(map(abs, got["own"])) > 0 and got["own"] == got["handed"]
 
 
+@pytest.mark.parametrize("name", LESSONS)
+def test_a_circuit_with_an_oscillator_of_its_own_is_told_apart(name):
+    """A lesson says when its circuit never comes to rest (free_running). In the editor nobody can, so Circuit.restless works
+    it out: it has to agree with every lesson."""
+    _, doc = lessons.load(name)
+    script = """const C = require("./site/circuit.js"); let t = ""; process.stdin.on("data", (d) => (t += d)).on("end", () => {
+      const j = JSON.parse(t); process.stdout.write(JSON.stringify(C.restless(j.doc, j.settings))); });"""
+    assert node(script, {"doc": circuit.for_browser(doc), "settings": settings(doc)}) == bool(doc.get("free_running"))
+
+
 def test_a_split_must_name_points_in_the_circuit():
     doc = circuit.load("power-amp")
     for bad in (["nowhere"], ["gnd"], ["spk"]):

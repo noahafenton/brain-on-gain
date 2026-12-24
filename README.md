@@ -19,7 +19,7 @@ pre-rendered comparison page is still there at `/quick.html`.
 | `api/` | The API behind `/api`: one Lambda function (`handler.py`), the database's tables (`migrations/`) and the tool that applies them (`migrate.py`) |
 | `engine/` | Reads circuit files, runs ngspice, matches loudness |
 | `samples/` | Dry guitar recordings and their credits |
-| `site/` | The circuit solver (`circuit.js`), the multimeter (`meter.js`) and sound handling (`sound.js`) shared by every page. The front page is `index.html`, with a live tone knob (`splash.js`, solving `circuits/tone-knob`). Lessons run on `learn.html` (`learn.js`, with formulas in `lessonkit.js`); the map is `course.html`, and every lesson page, the repair benches included, has the course's lesson list in a sidebar you can hide (`coursenav.js`). The guided builder, `overdrive.html`: what it says (`lesson.js`), how its settings map onto the circuit file (`pedal.js`), and the interface (`app.js`, sound in `worker.js`). `tone.html` opens up the tone knob. The circuit editor is `editor.html` (`editor.js`, sound in `editor-worker.js`). Comparing a real amp with a working one is `amps.html` (`amps.js`, worked out by `diagnose.js` in `amps-worker.js`). Shared by lessons and the editor: drawing a schematic (`draw.js`), what a drawing connects (`schematic.js`), and the parts catalog and parts lists (`parts.js`). `quick.html` is the original page |
+| `site/` | The circuit solver (`circuit.js`), the multimeter (`meter.js`) and sound handling (`sound.js`) shared by every page. The front page is `index.html`, with a live tone knob (`splash.js`, solving `circuits/tone-knob`). Lessons run on `learn.html` (`learn.js`, with formulas in `lessonkit.js`); the map is `course.html`, and every lesson page, the repair benches included, has the course's lesson list in a sidebar you can hide (`coursenav.js`). The guided builder, `overdrive.html`: what it says (`lesson.js`), how its settings map onto the circuit file (`pedal.js`), and the interface (`app.js`, sound in `worker.js`). `tone.html` opens up the tone knob. The circuit editor is `editor.html` (`editor.js`; an amp's voltages in `editor-worker.js`, with `editor-solve.js`). Lessons and the editor render sound on several cores (`pool.js`, whose workers are `learn-worker.js`). Comparing a real amp with a working one is `amps.html` (`amps.js`, worked out by `diagnose.js` in `amps-worker.js`). Shared by lessons and the editor: drawing a schematic (`draw.js`), what a drawing connects (`schematic.js`), and the parts catalog and parts lists (`parts.js`). `quick.html` is the original page |
 | `site/style.css` | The look of every page. The palette is the list of variables at the top, and the drawings in the scripts use it too, so a color changes in one place. Blue is for what you press and for your own setting, black for what is chosen, and dashed red for what you compare with. `tests/test_palette.py` checks the contrast |
 | `kernel/` | The solver's per-step loop in C (`kernel.c`), compiled to WebAssembly by `build.sh` into `site/kernel-wasm.js`. See below |
 | `tests/` | The quality gate, and the reference sound it compares against |
@@ -56,6 +56,26 @@ circuit: `site/schematic.js` works out what connects to what (wires join at thei
 T's, crossing wires don't, labels with the same text are one point), and the same solver as the
 lessons plays it. It flags what a careful drafter would fix, places the junction dots itself, and
 gives the parts list as a table and a CSV file.
+
+### Amps run from the wall
+
+Every amp in the course opens in the editor with its real supply, and the toolbar has the parts to draw your own: a wall
+socket, power and output transformers, rectifier tubes and chokes, all from the catalog. (A lesson on a power supply alone
+doesn't open: there's nothing to play.)
+
+- **Voltages and the curve.** Switching an amp on takes up to a second or so of solving, so `site/editor-worker.js` does it
+  off the page. Only the newest change waits its turn, an answer the drawing has moved on from is dropped, and the last
+  one stays up meanwhile. Circuits on a battery take milliseconds, so the page still solves those itself, with the same
+  code (`site/editor-solve.js`).
+- **Knobs and values.** The solver gets the drawing as a circuit plus settings: knob positions, and resistor and
+  capacitor values. Only new wiring or parts make a new circuit, so a knob with no current through it at rest shares
+  the idle state already worked out, as in a lesson.
+- **Sound.** The riff plays with the amp already on, in slices on several cores (`site/pool.js`, shared with the lessons).
+  Slices only join up if the circuit settles, so the editor first asks whether it has an oscillator of its own
+  (`restless` in `site/circuit.js`: a nudge, then is anything still swinging a second later?). An amp that has is played like
+  the Valco's tremolo, and a pedal that has is played in one piece.
+- **Step size.** A circuit you draw is stepped four times a sample. A course amp keeps the coarser step its lesson was
+  checked at (`tuned` in the design) until it's rewired. `split` isn't used here: the power amp is solved whole.
 
 The probe is a multimeter with its black lead on ground: touch any wire, pin or label to read the
 DC voltage there (a test holds it to ngspice's operating point), how much bigger the guitar's

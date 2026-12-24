@@ -1,19 +1,13 @@
-/* Plays a riff through the circuit being drawn in the editor, off the main thread. The circuit
-   comes with each request, since it changes as you draw. */
-importScripts("sound.js", "kernel-wasm.js", "circuit.js");
-const S = self.Sound, C = self.Circuit, riffs = {}, TARGET = -21.5; // the same level as the lessons
-onmessage = ({ data: m }) => {
-  if (m.samples) { riffs[m.riff] = m.samples; return; }
-  const src = riffs[m.riff];
+/* Works out what the editor shows for an amp run from the wall, off the main thread: switching one on and letting it settle
+   takes up to a second or so. Circuits on a battery take milliseconds, so the page works those out itself (solveCircuit in
+   editor-solve.js, the same code). The page asks for one circuit at a time, and drops any answer it no longer wants. */
+importScripts("kernel-wasm.js", "circuit.js", "editor-solve.js");
+let doc;
+onmessage = async ({ data: m }) => {
+  await self.Circuit.ready;
+  if (m.doc) doc = m.doc;
   try {
-    const r = m.bypass ? { out: src, withinRails: true } : C.run(m.doc, {}, src, S.RATE, S.OVER, S);
-    const x = S.speaker(r.out), level = S.loudness(x);
-    let top = 0;
-    for (const v of x) { if (!Number.isFinite(v)) throw Error("not finite"); top = Math.max(top, Math.abs(v)); }
-    const g = Math.min(Math.pow(10, (TARGET - level) / 20), 0.97 / (top || 1));
-    const audio = Float32Array.from(x, (v) => v * g);
-    postMessage({ key: m.key, audio, withinRails: r.withinRails, level }, [audio.buffer]);
-  } catch {
-    postMessage({ key: m.key, failed: true });
-  }
+    const result = m.restless ? { restless: self.Circuit.restless(doc, m.settings) } : self.solveCircuit(doc, m.settings, m.freqs);
+    postMessage({ id: m.id, ...result });
+  } catch (e) { postMessage({ id: m.id, failed: String(e.message || e) }); }
 };
