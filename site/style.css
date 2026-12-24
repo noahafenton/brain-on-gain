@@ -116,9 +116,12 @@ a.button.go{background:var(--action);border-color:var(--action);color:var(--on-a
 .demo #player{margin:14px 0 6px}
 .demo #curve{height:auto}
 .key{font-size:15px}.now-key{color:var(--mine)}.old-key{color:var(--other)}
-.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:28px 0}
+.ideas,.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:16px 0 36px}
+.splash .big{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:36px 0 10px;font-weight:800}.splash .intro{max-width:68ch;margin:0}
+.modules{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}.modules .box{margin:0}
+.modules h3{font-size:21px;line-height:1.2;margin:2px 0 6px}.modules p{margin:0 0 8px}.modules ol{margin:0;padding-left:28px}.modules li{margin:4px 0}.modules li::marker{color:var(--soft)}
 .ideas .box{margin:0;display:flex;flex-direction:column}
-.ideas h2{font-size:21px;line-height:1.2;margin:0 0 8px}
+.ideas h3{font-size:21px;line-height:1.2;margin:0 0 8px}
 .ideas p{margin:0 0 10px}.ideas p:last-child{margin-top:auto}
 .splash main a:not(.button){color:var(--link)}
 .how{padding:clamp(16px,3vw,28px);margin-bottom:28px}

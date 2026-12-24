@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Your Brain on Gain · How guitar pedals really work</title>
-<meta name="description" content="Learn how guitar pedals and amps work by hearing real circuits. Turn a knob, hear the riff change, and see exactly why. Plain words first, with the theory a click away.">
-<meta name="claude:search" content="Your Brain on Gain front page: a short pitch, a live tone knob you can turn while a guitar riff plays, three core ideas linked to lessons, and two ways in, the course or building an overdrive pedal.">
+<title>Your Brain on Gain · How guitar pedals and amps really work</title>
+<meta name="description" content="Learn how guitar pedals and tube amps work by hearing real circuits. Take the course, draw your own circuit and play a riff through it, or compare your amp's voltages with a working one.">
+<meta name="claude:search" content="Your Brain on Gain front page: what the site does for guitar pedals and tube amps, a live tone knob to turn while a riff plays, the circuit editor, comparing your amp's voltages with a working one, and every module and lesson in the course.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@85..110,400..800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -12,13 +12,13 @@
 <body class="splash">
 <header class="top">
   <p class="brand">Your Brain on Gain</p>
-  <nav aria-label="Site"><a href="course.html">The course</a><a href="overdrive.html">Build an overdrive</a><a href="amps.html">Compare with my amp</a><span id="account" class="account"></span></nav>
+  <nav aria-label="Site"><a href="course.html">The course</a><a href="editor.html">Draw a circuit</a><a href="amps.html">Compare with my amp</a><span id="account" class="account"></span></nav>
 </header>
 <main>
   <section class="hero">
-    <h1>Hear what's inside your pedals.</h1>
-    <p class="lead">Every guitar pedal is a handful of parts reshaping a tiny voltage from your strings. Here you can see every one of those parts, turn its knob, and hear a real riff change, because the circuit is being solved live in your browser.</p>
-    <p class="actions"><a class="button go" href="course.html">Start the course</a> <a class="button" href="overdrive.html">Build an overdrive pedal</a></p>
+    <h1>Hear what's inside your pedals and amps.</h1>
+    <p class="lead">A fuzz pedal and a tube amp are both parts reshaping a small voltage from your strings. See what each part does, turn its knob, and hear a real riff change, because the circuit is solved live in your browser.</p>
+    <p class="actions"><a class="button go" href="course.html">Start the course</a> <a class="button" href="editor.html">Draw a circuit</a> <a class="button" href="amps.html">Compare with my amp</a></p>
   </section>
 
   <section class="demo box" aria-labelledby="demo-title">
@@ -45,22 +45,33 @@
     </div>
   </section>
 
-  <section class="ideas" aria-label="Three ideas">
-    <article class="box">
-      <h2>Sound is a wiggling voltage</h2>
-      <p>Your pickup turns the strings' motion into a small voltage that wiggles hundreds or thousands of times a second. Every pedal is just parts that reshape those wiggles.</p>
-      <p><a href="learn.html?lesson=guitar-knobs">Lesson 1: your guitar's knobs</a></p>
-    </article>
-    <article class="box">
-      <h2>Parts choose the pitches</h2>
-      <p>Capacitors let fast wiggles through and hold back slow ones. Paired with a resistor, they decide which pitches get through: that's every tone knob and every filter.</p>
-      <p><a href="learn.html?lesson=filters">Lesson 4: reading a frequency curve</a></p>
-    </article>
-    <article class="box">
-      <h2>Distortion is running out of room</h2>
-      <p>Boost a signal further than a part can swing and its peaks get flattened. Flattening adds new pitches that weren't there before, and that's the sound of overdrive and fuzz.</p>
-      <p><a href="learn.html?lesson=harmonics">Lesson 8: what clipping really adds</a></p>
-    </article>
+  <section aria-labelledby="tools-title">
+    <h2 id="tools-title" class="big">Build it, change it, fix it</h2>
+    <div class="ideas">
+      <article class="box">
+        <h3>Draw your own circuit</h3>
+        <p>Place real parts, from resistors and op amps to 12AX7s and EL34s, and wire them up. Play a riff through your drawing, put a meter on any point, and download the parts list.</p>
+        <p>Start from a blank sheet or open a circuit from the course: every pedal, a tube gain stage, a tone stack, a power amp, or a whole amp that runs from the wall.</p>
+        <p><a class="button" href="editor.html">Open the circuit editor</a></p>
+      </article>
+      <article class="box">
+        <h3>Compare with my amp</h3>
+        <p>Pick the tube amp or pedal nearest yours and see the voltage every point should read. Type in what your meter says, and it lists the parts that could explain the difference and what to measure next.</p>
+        <p>Tube amps hold lethal voltages, even unplugged. <a href="learn.html?lesson=safety">Take the safety lesson</a> before you open one.</p>
+        <p><a class="button" href="amps.html">Find my amp</a></p>
+      </article>
+      <article class="box">
+        <h3>Build an overdrive</h3>
+        <p>New to all this? Add one part at a time to a classic overdrive, guess what each will do, and hear whether you were right. It takes about ten minutes.</p>
+        <p><a class="button" href="overdrive.html">Build an overdrive pedal</a></p>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="course-title">
+    <h2 id="course-title" class="big">What's in the course</h2>
+    <p class="intro">It starts with the knobs on your guitar and ends inside classic tube amps. Take it in order, or jump to the circuit you're curious about.</p>
+    <div id="modules" class="modules"><p><a href="course.html">See every lesson on the course map</a></p></div>
   </section>
 
   <section class="how box" aria-labelledby="how-title">
@@ -74,7 +85,7 @@
 </main>
 <footer>
   <p><b>How it's built.</b> Each circuit is one description of real parts, solved in your browser as you listen. An automated test checks the browser's answers against ngspice, a standard circuit simulator, and checks that every number a lesson states is true.</p>
-  <p>Parts are generic models, and you're hearing a simple speaker-style filter with no amp, so a real guitar into a real amp will differ. Dry guitar by Mike Oliphant, from <a href="https://github.com/mikeoliphant/DryGuitarSamples">DryGuitarSamples</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adjusted in level and processed through the circuit.</p>
+  <p>Parts are generic models, and you're hearing everything through a simple speaker-style filter rather than a real speaker, so real gear will differ. Dry guitar by Mike Oliphant, from <a href="https://github.com/mikeoliphant/DryGuitarSamples">DryGuitarSamples</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adjusted in level and processed through the circuit.</p>
   <p id="version">Version <b>{{COMMIT}}</b>, built <time datetime="{{BUILT}}">{{BUILT}}</time></p>
 </footer>
 <script src="sound.js"></script>
@@ -82,6 +93,7 @@
 <script src="circuit.js"></script>
 <script src="lessonkit.js"></script>
 <script src="splash.js"></script>
+<script src="splash-course.js"></script>
 <script src="auth.js"></script>
 <script>Account.mount(document.getElementById("account"));</script>
 </body>
