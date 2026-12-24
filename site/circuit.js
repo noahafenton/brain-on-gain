@@ -379,14 +379,21 @@
   /* The same, faster, for stepping through sound. Parts idle in the last step stay out of Newton's
      equations; their currents are held, and they're checked once at the end. If one has woken up
      (a diode starts conducting, an op amp hits a limit), it joins and the step is solved again.
-     Returns false if it couldn't settle, so the caller can solve every part together instead. */
+     Returns false if it couldn't settle, so the caller can solve every part together instead.
+
+     Newton's step is worked out for the parts' currents, not their voltages. With W for how far each current moves each voltage,
+     G each part's slopes, and d how far off the voltages are, (I - G W) y = G d gives how far each current moves, and then
+     each voltage moves by d + W y. It's the same step, but a tube with two or three voltages has only one current, so there
+     are fewer equations. The exception is a junction conducting hard: its slope can be astronomical, and d + W y the difference
+     of two huge numbers. So its equation is divided through by its slope, and its voltage moves by y / slope. */
   function step(net, F, m, base, v, cur, slope, work) {
-    const K = net.N.length, off = m - K, { J, d, evals, limits, on, fixed, act, start, owner, col, gain } = work;
+    const K = net.N.length, off = m - K, { J, d, evals, limits, on, fixed, act, start, owner, parts, move, self } = work;
+    const stiff = (k) => (start[k + 1] === start[k] + 1 && Math.abs(slope[start[k]] * self[k]) > 1 ? slope[start[k]] : 0); // a junction's slope, if it's that steep
     let settled = false;
     for (let attempt = 0; attempt < K + 1; attempt++) {
       let converged = false;
-      let n = 0;
-      for (let k = 0; k < K; k++) if (on[k]) for (let a = start[k]; a < start[k + 1]; a++) act[n++] = a; // idle parts keep their last current
+      let n = 0, q = 0;
+      for (let k = 0; k < K; k++) if (on[k]) { parts[q++] = k; for (let a = start[k]; a < start[k + 1]; a++) act[n++] = a; } // idle parts keep their last current
       for (let i = 0; i < n; i++) { // everything pushing on an active row except the active currents
         const row = act[i] * m + off;
         let s = base[act[i]];
@@ -396,21 +403,35 @@
       for (let it = 0; it < 60 && n; it++) {
         work.iterations++;
         for (let k = 0; k < K; k++) if (on[k]) evals[k](v, cur, slope);
-        for (let j = 0; j < n; j++) { const b = act[j]; col[j] = off + owner[b]; gain[j] = slope[b]; }
-        for (let i = 0; i < n; i++) {
-          const row = act[i] * m, ii = i * n;
+        for (let i = 0; i < n; i++) { // how far off each active voltage is
+          const row = act[i] * m + off;
           let s = fixed[i];
-          for (let k = 0; k < K; k++) if (on[k]) s += F[row + off + k] * cur[k];
-          for (let j = 0; j < n; j++) J[ii + j] = -F[row + col[j]] * gain[j];
-          J[ii + i] += 1;
-          d[i] = v[act[i]] - s;
+          for (let j = 0; j < q; j++) s += F[row + parts[j]] * cur[parts[j]];
+          d[act[i]] = v[act[i]] - s;
         }
-        solveDense(J, d, n);
+        for (let j = 0; j < q; j++) {
+          const k = parts[j], hard = stiff(k), jj = j * q;
+          let s = 0;
+          for (let c = 0; c < q; c++) J[jj + c] = 0;
+          for (let a = start[k]; a < start[k + 1]; a++) {
+            const g = hard ? 1 : slope[a], row = a * m + off;
+            for (let c = 0; c < q; c++) J[jj + c] -= g * F[row + parts[c]];
+            s += g * d[a];
+          }
+          J[jj + j] += hard ? 1 / hard : 1; move[j] = s;
+        }
+        solveDense(J, move, q);
         let worst = 0, moved = 0, limited = false;
-        for (let i = 0; i < n; i++) {
-          const a = act[i], want = v[a] - d[i], next = limits[a](want, v[a]);
-          if (next !== want) limited = true;
-          worst = Math.max(worst, Math.abs(next - v[a])); moved = Math.max(moved, Math.abs(slope[a] * d[i])); v[a] = next;
+        for (let j = 0; j < q; j++) {
+          const hard = stiff(parts[j]);
+          for (let a = start[parts[j]]; a < start[parts[j] + 1]; a++) {
+            let by = d[a];
+            if (hard) by = move[j] / hard;
+            else for (let c = 0; c < q; c++) by += F[a * m + off + parts[c]] * move[c];
+            const want = v[a] - by, next = limits[a](want, v[a]);
+            if (next !== want) limited = true;
+            worst = Math.max(worst, Math.abs(next - v[a])); moved = Math.max(moved, Math.abs(slope[a] * by)); v[a] = next;
+          }
         }
         // Newton converges quadratically: what's left after a correction is roughly the correction squared, times the
         // curve's bend. Once a full (unclipped) correction is under 1 mV and moves no current by 10 µA, what's left is
@@ -443,7 +464,7 @@
   const scratch = (net, W) => {
     const K = net.N.length, R = net.rowsN, off = W.length ? W[0].length - K : 0, { start, owner } = net;
     return { J: new Float64Array(R * R), r: new Float64Array(R), d: new Float64Array(R), act: new Int32Array(R), iterations: 0, fallbacks: 0, split: 0, unsettled: 0,
-             on: new Uint8Array(K), fixed: new Float64Array(R), col: new Int32Array(R), gain: new Float64Array(R), start, owner,
+             on: new Uint8Array(K), fixed: new Float64Array(R), parts: new Int32Array(K), move: new Float64Array(K), start, owner,
              evals: net.N.map((e, k) => (v, cur, slope) => e.law(v, start[k], cur, slope, k)), limits: net.N.flatMap((e) => e.limits),
              // how strongly each part's current moves any controlling voltage (a transistor's
              // forward current mostly moves its other junction, not its own)
@@ -559,7 +580,8 @@
     const up = resample ? resample.up(scaled) : scaled, N = up.length, P = points.length, work = scratch(net, W);
     // The run's arrays: in the WebAssembly kernel's memory when it's loaded, where kernel/kernel.c steps through them
     // (and the fallback below works on the same arrays), or ordinary arrays when it isn't.
-    const k = kernel, a = k ? arena(k, 8 * (rows * m + 2 * rows + 6 * R + 3 * nc + 2 * K + N * (1 + ns + P) + R * R + 8 * K + 3 * R) + 4 * (K + 1 + 3 * R + net.rails.length) + K) : null;
+    const k = kernel, a = k ? arena(k, 8 * (rows * m + 2 * rows + 6 * R + 3 * nc + 2 * K + N * (1 + ns + P) + R * R + 8 * K + 3 * R)
+      + 8 * ((rows + 8) * (m + 1) + m + R * (K + 1) + 2 * R + K) + 4 * (K + 1 + 4 * R + net.rails.length) + K) : null; // (the second line: what the kernel lays out for itself)
     const f64 = (n) => (a ? a.f64(n) : new Float64Array(n)), i32 = (n) => (a ? a.i32(n) : new Int32Array(n));
     // The state: every capacitor's voltage and coil's current (L, and B a step before), and the voltages that control the
     // nonlinear parts (v). They're physical quantities, so a state handed over from a run at another step size carries over.
@@ -588,7 +610,7 @@
       return true;
     };
     if (k) {
-      const all = f64(N * ns), on = a.u8(K), self = f64(K), J = f64(R * R), d = f64(R), fixed = f64(R), gain = f64(R);
+      const all = f64(N * ns), on = a.u8(K), self = f64(K), J = f64(R * (R + 1)), d = f64(R), fixed = f64(R), gain = f64(R + 1);
       const start = i32(K + 1), owner = i32(R), act = i32(R), col = i32(R), law = f64(8 * K), lim = f64(3 * R);
       for (let t = 0; t < N; t++) if (ns) all.set(wave(t, sines), t * ns); // the wall's wave at each step
       self.set(work.self); start.set(net.start); owner.set(net.owner);

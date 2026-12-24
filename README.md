@@ -417,7 +417,12 @@ to WebAssembly and embedded as base64 in `site/kernel-wasm.js`, which every page
 When it's there, `circuit.js` hands each run's loop to it and keeps the rest: building the circuit, the operating
 point, and the slow path for a step that won't settle. It is about two and a half times as fast; the whole amp,
 real supply and all, plays in under 12 s on a 2-core machine. Without it (an old browser, or before it has compiled)
-the JavaScript does the same work.
+the JavaScript does the same work. It uses WebAssembly's vector instructions, which Safari has had since 16.4 (2023), and
+Chrome and Firefox since 2021.
+
+Each step's Newton iterations solve for the parts' currents rather than their voltages. A tube has two or three controlling
+voltages but one current, so there are fewer equations, and the biggest amps solve about twice as fast as they did. The
+comment on `step()` in `circuit.js` has the algebra, and the one exception: a junction conducting hard.
 
 It's the same solver, not a second one: `tests/test_kernel.py` solves every circuit both ways and holds them to a
 millionth. They differ only in their maths library (musl's `exp`, `log` and so on, in place of the browser's), so
