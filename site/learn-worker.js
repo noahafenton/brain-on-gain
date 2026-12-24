@@ -46,20 +46,20 @@ async function quick(m) {
     player?.postMessage(msg, [piece.buffer]);
     sent = ready;
   };
-  const r = await run(m, d, x, { start: m.state, from: m.start * over, lead }, (v) => send(m.start + v.done / over - 17, (a, b) => fir.down(v.out, a - m.start, b - m.start)));
+  const r = await run(m, d, x, { start: m.state || undefined, from: m.start * over, lead }, (v) => send(m.start + v.done / over - 17, (a, b) => fir.down(v.out, a - m.start, b - m.start)));
   send(m.to, (a, b) => r.out.slice(a - m.start, b - m.start));
   return { heard: S.compare(r.out.subarray(m.from - m.start, m.to - m.start), m.was), took: ((performance.now() - began) * S.RATE) / (m.to + S.AHEAD - m.start) };
 }
 
 /* The riff from m.slice.from to m.slice.to, exactly: from the circuit at rest, with half a second's run-up (sliceOf in
-   sound.js). Hands back the state it was in every PACE samples, for `quick` to carry on from. */
+   sound.js). Hands back the state it was in every PACE samples, and at the riff's very start (null: at rest), for `quick` to carry on from. */
 async function slice(m) {
   if (m.bypass) return { out: riffs[m.riff].slice(m.slice.from, m.slice.to), withinRails: true, states: [], took: 0 };
   const d = at(m.output), n = m.slice.to - m.slice.from;
   if (m.idle) C.useIdle(d, m.idle);
   if (m.freeRunning !== undefined) d.free_running = m.freeRunning;
   const { x, skip, since } = S.sliceOf(riffs[m.riff], m.slice, C.mainsPeriod(d, S.RATE)), start = C.later(d, m.settings, since) || undefined;
-  const states = [], from = m.slice.from - skip, began = performance.now();
+  const from = m.slice.from - skip, states = m.slice.from === 0 ? [[0, start || null]] : [], began = performance.now();
   const r = await run(m, d, x, { start }, (v) => { const p = v.done / v.over; if (p >= skip && p < skip + n) states.push([from + p, v.state()]); });
   const out = r.out.slice(skip, skip + n);
   for (const v of out) if (!Number.isFinite(v)) throw Error("the circuit didn't settle");
@@ -82,7 +82,7 @@ onmessage = async ({ data: m }) => {
     let done;
     if (m.match) done = S.matched(m.match, m.ir, TARGET); // how loud a finished version is, through a cabinet
     else if (m.rest) { C.idle(doc, m.settings); done = { idle: C.idleFor(doc, m.settings) }; } // an amp's idle state
-    else done = m.state ? await quick(m) : await slice(m);
+    else done = m.part ? await quick(m) : await slice(m);
     postMessage({ id: m.id, ...done }, done.out ? [done.out.buffer] : []);
   } catch (e) { postMessage({ id: m.id, key: m.key, failed: String(e?.message || e), dropped: e === 0 }); }
 };

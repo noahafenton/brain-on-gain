@@ -86,8 +86,8 @@
         const to = Math.min(length, at + (done < PART ? PART / 2 : PART)), from = at; // (short ones first, so the next core soon takes over)
         let k = was.states.length - 1; // the last saved state that leaves time for the run-up
         while (k > 0 && was.states[k][0] > from - RUNUP) k--;
-        const [start, state] = was.states[k][0] <= from ? was.states[k] : [0, null];
-        if (state) ask(render, { riff: o.riff, settings: o.settings || {}, output: o.output, track: o.track, layer, first, start, state, from, to, was: { volts: was.raw.slice(from, to), dc: was.dc, gain: was.gain } }, { early: (g) => { guessed = true; if (!render.dead) o.onEarly?.(g); early(render); } })
+        const [start, state] = was.states[k];
+        if (start <= from) ask(render, { part: true, riff: o.riff, settings: o.settings || {}, output: o.output, track: o.track, layer, first, start, state, from, to, was: { volts: was.raw.slice(from, to), dc: was.dc, gain: was.gain } }, { early: (g) => { guessed = true; if (!render.dead) o.onEarly?.(g); early(render); } })
           .then((r) => { if (r) { heard.push(r.heard); louder(); pace += (r.took - pace) * 0.2; } else if (first) early(render); }, () => early(render)); // (if it can't be solved, the second go will say so)
         else if (first) return false;
         done += to - from; at = to % length;

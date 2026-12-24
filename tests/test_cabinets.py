@@ -95,7 +95,7 @@ def test_the_built_in_cabinets_are_credited_unbranded_and_about_as_loud_as_each_
 
 
 SOLVES = """(() => { window.solves = 0; const post = Worker.prototype.postMessage;
-  Worker.prototype.postMessage = function (m, ...rest) { if (m && (m.slice || m.state)) window.solves++; return post.call(this, m, ...rest); }; })()"""
+  Worker.prototype.postMessage = function (m, ...rest) { if (m && (m.slice || m.part)) window.solves++; return post.call(this, m, ...rest); }; })()"""
 SPECTRUM = """async () => { // how much treble there is next to the middle, in dB, over one whole pass of the riff (it changes with the notes)
   const a = new Float32Array(meter.frequencyBinCount), hz = meter.context.sampleRate / meter.fftSize, end = meter.context.currentTime + 7.1; let hi = 0, mid = 0;
   meter.smoothingTimeConstant = 0;

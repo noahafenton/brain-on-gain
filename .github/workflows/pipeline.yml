@@ -28,8 +28,9 @@ jobs:
               -n 4 --dist worksteal
               --ignore=tests/test_site.py --ignore=tests/test_editor.py --ignore=tests/test_repair.py
               --ignore=tests/test_pins.py --ignore=tests/test_practice.py --ignore=tests/test_amps.py
+              --ignore=tests/test_player.py --ignore=tests/test_cabinets.py
           - name: lessons in a browser
-            args: tests/test_site.py
+            args: tests/test_site.py tests/test_player.py tests/test_cabinets.py
           - name: editor in a browser
             args: tests/test_editor.py tests/test_repair.py tests/test_pins.py tests/test_practice.py tests/test_amps.py
     steps:

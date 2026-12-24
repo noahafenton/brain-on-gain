@@ -115,9 +115,10 @@ QUICK = """async ({ name, knob, to, place }) => {
   const x = new Float32Array((d.byteLength - 44) / 2); let top = 0;
   for (let i = 0; i < x.length; i++) top = Math.max(top, Math.abs(x[i] = d.getInt16(44 + 2 * i, true) / 32768));
   for (let i = 0; i < x.length; i++) x[i] *= 0.3 / top;
-  const pool = Pool.make(() => {}), got = new Float32Array(x.length).fill(NaN); let ids = 0, guess = null, adjusted = null, lines = 0;
+  const pool = Pool.make(() => {}), got = new Float32Array(x.length).fill(NaN); let ids = 0, guess = null, adjusted = null, lines = 0, from = null; // from: where the first part starts, the one that judges the loudness
+  
   pool.cabinet(S.speakerIR()); pool.doc(doc); pool.riff("lead", x);
-  pool.lines().forEach((port) => { port.onmessage = ({ data: m }) => { if (m.gain !== undefined) guess = m; if (m.piece) got.set(m.piece, m.at); lines++; }; });
+  pool.lines().forEach((port) => { port.onmessage = ({ data: m }) => { if (m.gain !== undefined) { guess = m; port.first = true; } if (m.piece && port.first) { from = m.at; port.first = false; } if (m.piece) got.set(m.piece, m.at); lines++; }; });
   const player = { nextId: () => ++ids, place: () => place, adjust: (track, id, gain) => { adjusted = gain; } }, ask = (v, was) => pool.render({ track: "t", riff: "lead", settings: { [knob]: v }, was, player });
   const first = await ask(0.5), dropped = [ask(0.51, first), ask(0.52, first), ask(0.55, first)]; // still turning
   const early = await Promise.all(dropped.map((p, k) => (k < 2 ? p : null)));
@@ -125,8 +126,8 @@ QUICK = """async ({ name, knob, to, place }) => {
   const exact = await ask(to, first);
   await new Promise((r) => setTimeout(r, 100));
   const err = (a, b) => { let e = 0, w = 0, n = 0; for (let i = a; i < b; i++) { if (Number.isNaN(got[i])) continue; const v = exact.raw[i] - exact.dc; e += (got[i] - guess.dc - v) ** 2; w += v * v; n++; } return [Math.sqrt(e / w), n]; };
-  const from = got.findIndex((v) => !Number.isNaN(v));
-  return { superseded: early.filter((v) => v === null).length, from, start: err(from, from + 1200), rest: err(from + 1200, x.length), louder: 20 * Math.log10(adjusted / exact.gain), states: exact.states.length };
+  const gap = got.findIndex((v) => Number.isNaN(v)), wraps = got.subarray(from).some((v) => Number.isNaN(v)) ? null : gap < 0 ? x.length : gap;
+  return { superseded: early.filter((v) => v === null).length, from, start: err(from, from + 1200), rest: err(from + 1200, x.length), louder: 20 * Math.log10(adjusted / exact.gain), states: exact.states.length, wraps, top: err(0, 4800) };
 }"""
 
 
@@ -142,3 +143,11 @@ def test_a_knob_is_answered_from_where_the_riff_is_playing_and_the_answer_is_rig
     assert got["start"][0] < .06 and got["rest"][0] < .02 and got["rest"][1] > 20000, got
     assert abs(got["louder"]) < 3, "it comes in at about the right loudness"
     assert got["states"] > 100
+
+
+def test_a_knob_turned_near_the_riffs_end_is_still_heard_as_it_starts_again(page, site):
+    page.goto(site + "learn.html?lesson=champ")
+    page.wait_for_selector("#steps button")
+    got = page.evaluate(QUICK, {"name": "champ", "knob": "VOLUME", "to": .8, "place": 325000})
+    assert got["wraps"] is not None and got["wraps"] > 4800, "no gap up to the end, nor at the start of the next pass"
+    assert got["top"][0] < .05, got
