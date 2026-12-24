@@ -222,7 +222,7 @@ function analyse() {
       if (solved?.key === now.key) took(solved);
       else if (count("mains")) { // switching an amp on takes a while: the last answer stays up meanwhile, if it's the same amp
         model.pending = now.key;
-        if (last.doc === now.doc) took(last);
+        if (last.doc === now.doc) { took(last); model.turned = now; } // only a knob or a value: it can be played already
         solveSoon(now);
       } else took(solved = { ...now, ...self.solveCircuit(now.doc, now.settings, FREQS) });
     } catch { say(UNSOLVED); }
@@ -800,8 +800,14 @@ function curve() {
 
 // ---------- sound ----------
 const pool = self.Pool.make(() => say("The sound engine couldn't start. Reload the page to try again."));
-let ctx, on = false, startAt = 0, live = null, busy = false, bypass = false, riff = "lead", playing = null, timer = null;
+const player = self.Player.make({ pool, onHeld: () => {
+  playing = null; drawPlayer();
+  say("Your browser is holding the sound back. Check that this tab isn't muted, then press Play again.");
+} });
+let bypass = false, riff = "lead", playing = null, now = null, timer = null; // playing: the key of the version asked for; now: the last one that came
 const loads = {};
+player.level("main", 1);
+player.cabinet(S.speakerIR()); pool.cabinet(S.speakerIR());
 function say(t) { $("msg").textContent = t; }
 async function loadRiff(name, as) { // stored in the workers as `as`: the riff at this pickup level
   const f = await fetch(`audio/${name}.wav`);
@@ -816,7 +822,8 @@ const riffKey = () => `${riff}@${design.input_volts}`;
 function heard() { // the circuit as it's played: out at Out, or at the probe we're listening at
   const at = listenAt !== null ? model.readings[listenAt]?.node : null, output = at && at !== "gnd" ? at : null;
   if (hearGood && model.good) return { doc: model.good, settings: {}, output, key: JSON.stringify([model.good.parts, output]) };
-  return model.doc && { doc: model.doc, settings: model.settings, idle: model.idle, output, key: `${model.key}|${output}` };
+  const { doc, settings, idle, key } = model.pending && model.turned?.key === model.pending ? { ...model.turned, idle: null } : model;
+  return doc && { doc, settings, idle, output, key: `${key}|${output}` };
 }
 const wanted = () => (bypass ? `${riffKey()}|dry` : model.doc ? `${riffKey()}|${heard().key}` : null);
 /* Whether a circuit has an oscillator of its own. The riff is rendered in slices side by side, which only join up if the
@@ -829,61 +836,48 @@ async function neverSettles({ doc, settings }) {
   if (!restless.has(key)) restless.set(key, (await askSolver(doc, { settings, restless: true })).restless ?? false);
   return restless.get(key);
 }
-function sound() { // after any change: render the new version soon, if it's playing
-  if (!on) return;
+function sound(wait = 200) { // after any change: render the new version soon, if it's playing
+  if (!player.on) return;
   clearTimeout(timer);
-  timer = setTimeout(pump, 200);
+  timer = setTimeout(pump, wait);
   if (!bypass && !model.doc && !model.pending) say("The circuit can't play until the problems under Check are fixed.");
 }
 async function pump() {
-  if (busy || !on) return;
-  const want = wanted(), what = bypass ? null : heard();
-  if (!want || want === playing) return;
-  busy = true;
+  const want = wanted(), what = bypass ? null : heard(), current = () => player.on && playing === want;
+  if (!player.on || !want || want === playing) return;
+  playing = want;
   const r = riffKey();
   try { await (loads[r] ??= loadRiff(riff, r)); } catch {
-    busy = false; delete loads[r]; stop(); drawPlayer();
+    delete loads[r];
+    if (!current()) return;
+    stop(); drawPlayer();
     return say("The riff couldn't load. Check your connection, then press Play to try again.");
   }
-  const slow = setTimeout(() => say("Updating the sound…"), 400);
+  const slow = setTimeout(() => { if (current()) say("Updating the sound…"); }, 400);
   try {
     const wall = what && Object.values(what.doc.parts).some((p) => p.kind === "mains");
     const swings = what && (await neverSettles(what));
-    if (what) pool.doc(what.doc);
-    const { audio } = await pool.render(what ? { riff: r, settings: what.settings, idle: what.idle, output: what.output, freeRunning: swings, whole: swings && !wall } : { riff: r, bypass: true });
-    say("");
-    if (on) { swap(audio); playing = want; }
-  } catch { if (on) playing = want; say("The solver couldn't play this circuit. Check the wiring under Check."); }
+    if (current()) {
+      if (what) pool.doc(what.doc);
+      const v = await pool.render({ track: "main", riff: r, was: now, player, onEarly: () => { clearTimeout(slow); say(""); },
+        ...(what ? { settings: what.settings, idle: what.idle, output: what.output, freeRunning: swings, whole: swings && !wall } : { bypass: true }) });
+      if (v && current()) { now = v; player.set("main", v); say(""); }
+    }
+  } catch { if (current()) say("The solver couldn't play this circuit. Check the wiring under Check."); }
   clearTimeout(slow);
-  busy = false;
-  pump();
 }
-function swap(audio) {
-  const t = ctx.currentTime + 0.02, old = live;
-  const buf = ctx.createBuffer(1, audio.length, S.RATE), src = ctx.createBufferSource(), env = ctx.createGain();
-  buf.copyToChannel(audio, 0);
-  src.buffer = buf; src.loop = true; src.connect(env).connect(ctx.destination);
-  env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(1, t + 0.03);
-  src.start(t, (((t - startAt) % buf.duration) + buf.duration) % buf.duration);
-  live = { src, env };
-  if (old) fade(old, t);
-}
-function fade(v, t) { v.env.gain.cancelScheduledValues(t); v.env.gain.setTargetAtTime(0, t, 0.01); v.src.stop(t + 0.08); }
-function stop() { on = false; playing = null; if (live && ctx) fade(live, ctx.currentTime); live = null; say(""); }
-function play() {
-  if (on) { stop(); return drawPlayer(); }
+function stop() { player.stop(); pool.cancel("main"); playing = null; say(""); }
+async function play() {
+  if (player.on) { stop(); return drawPlayer(); }
   if (!bypass && !model.doc && !model.pending) return say("Fix the problems under Check first, then press Play.");
-  on = true; drawPlayer();
   say(!bypass && !model.doc ? "Switching the amp on…" : "Loading the riff…");
-  if (navigator.audioSession) navigator.audioSession.type = "playback"; // keep sound on when an iPhone is on silent
-  if (ctx && ctx.state !== "running" && ctx.state !== "suspended") { ctx.close().catch(() => {}); ctx = null; }
-  ctx ??= new (window.AudioContext || window.webkitAudioContext)();
-  ctx.resume().catch(() => {});
-  startAt = ctx.currentTime + 0.02;
-  pump();
+  const started = player.play();
+  drawPlayer(); pump();
+  try { await started; } catch { stop(); drawPlayer(); say("This browser can't play sound here. Try a newer one."); }
 }
+function newRiff() { player.drop(); pool.cancel("main"); now = playing = null; } // another recording, or hotter pickups
 function drawPlayer() {
-  $("play").textContent = on ? "Stop" : "Play";
+  $("play").textContent = player.on ? "Stop" : "Play";
   const r = listenAt !== null ? model.readings?.[listenAt] : null;
   $("listening").innerHTML = r ? `Listening at probe <b>${r.letter}</b>, not Out. <button class="link" data-listen="out">Back to Out</button>` : "";
   for (const b of document.querySelectorAll("[data-riff]")) b.setAttribute("aria-pressed", b.dataset.riff === riff);
@@ -1039,7 +1033,7 @@ document.addEventListener("click", (e) => {
   }
   else if (t.dataset.problem) { const at = model.problems[+t.dataset.problem].at; flash(at); }
   else if (t.dataset.unprobe) { const i = +t.dataset.unprobe; probes.splice(i, 1); listenAt = listenAt === i ? null : listenAt > i ? listenAt - 1 : listenAt; refresh(); }
-  else if (t.dataset.listen) { const i = t.dataset.listen === "out" ? null : +t.dataset.listen; listenAt = listenAt === i ? null : i; refresh(); drawPlayer(); if (!on) play(); }
+  else if (t.dataset.listen) { const i = t.dataset.listen === "out" ? null : +t.dataset.listen; listenAt = listenAt === i ? null : i; refresh(); drawPlayer(); if (!player.on) play(); }
   else if (t.dataset.mode) { meterMode = t.dataset.mode; leads = []; if (tool !== "probe") setTool("probe"); refresh(); }
   else if (t.dataset.swap) { leads = [leads[1], leads[0]]; refresh(); }
   else if (t.dataset.clearleads) { leads = []; refresh(); }
@@ -1047,10 +1041,10 @@ document.addEventListener("click", (e) => {
   else if (t.dataset.replace) replace(t.dataset.replace);
   else if (t.dataset.hint) { bench.hint = true; refresh(); }
   else if (t.dataset.next) { Object.assign(bench, { index: bench.index + 1, tries: 0, fixed: false, hint: false, verdict: null }); hearGood = false; refresh(); }
-  else if (t.dataset.good) { hearGood = !hearGood; refresh(); if (!on) play(); }
+  else if (t.dataset.good) { hearGood = !hearGood; refresh(); if (!player.on) play(); }
   else if (t.id === "play") play();
-  else if (t.dataset.riff) { riff = t.dataset.riff; playing = null; drawPlayer(); pump(); }
-  else if (t.id === "bypass") { bypass = !bypass; playing = null; drawPlayer(); if (on) pump(); }
+  else if (t.dataset.riff) { riff = t.dataset.riff; newRiff(); drawPlayer(); pump(); }
+  else if (t.id === "bypass") { bypass = !bypass; playing = null; drawPlayer(); pump(); }
   else if (t.id === "csv") downloadCsv();
   else if (t.id === "new") { if (!dirty || confirm("Start a new design? Your current one isn't saved.")) load(blank()); }
   else if (t.id === "open") openDialog();
@@ -1072,7 +1066,7 @@ function flash(at) {
 document.addEventListener("change", (e) => {
   const f = e.target.dataset.field;
   if (e.target.id === "file") return openFile(e.target.files[0]);
-  if (e.target.id === "level") { change(() => { design.input_volts = +e.target.value; }); playing = null; return; }
+  if (e.target.id === "level") { change(() => { design.input_volts = +e.target.value; }); newRiff(); return; }
   if (e.target.id === "name") { change(() => { design.name = e.target.value.trim().slice(0, 100) || "My pedal"; }); return; }
   if (e.target.dataset.knob && bench) return refresh();
   if (e.target.dataset.knob) { undos.push(JSON.stringify({ ...design, parts: { ...design.parts, [e.target.dataset.knob]: { ...design.parts[e.target.dataset.knob], position: knobWas } } })); dirty = true; keepDraft(); refresh(); return; }
@@ -1106,7 +1100,7 @@ document.addEventListener("input", (e) => {
   const p = design.parts[pid], at = (e.target.value / 100).toFixed(1);
   p.position = e.target.value / 1000;
   $("ko-" + pid).textContent = at; e.target.setAttribute("aria-valuetext", `${at} of 10`);
-  analyse(); draw(); curve(); readout(); sound();
+  analyse(); sound(0); draw(); curve(); readout();
   if (deepOnes().length) self.Deeper.update($("repair"), deepOnes(), deepFill());
 });
 document.addEventListener("keydown", (e) => {
@@ -1128,7 +1122,7 @@ document.addEventListener("keydown", (e) => {
   const arrows = { arrowleft: [-GRID, 0], arrowright: [GRID, 0], arrowup: [0, -GRID], arrowdown: [0, GRID] };
   if (arrows[k] && selected?.type === "part") { e.preventDefault(); nudge(...arrows[k]); }
 });
-document.addEventListener("visibilitychange", () => { if (on && ctx && !document.hidden && ctx.state !== "running") ctx.resume().catch(() => {}); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) player.wake(); });
 
 // ---------- files, the account, and the course ----------
 const fileName = (s) => (s.replace(/[^\p{L}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").trim() || "My pedal");

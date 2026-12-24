@@ -19,7 +19,7 @@ pre-rendered comparison page is still there at `/quick.html`.
 | `api/` | The API behind `/api`: one Lambda function (`handler.py`), the database's tables (`migrations/`) and the tool that applies them (`migrate.py`) |
 | `engine/` | Reads circuit files, runs ngspice, matches loudness |
 | `samples/` | Dry guitar recordings and their credits |
-| `site/` | The circuit solver (`circuit.js`), the multimeter (`meter.js`) and sound handling (`sound.js`) shared by every page. The front page is `index.html`, with a live tone knob (`splash.js`, solving `circuits/tone-knob`) and every module and lesson, filled in from the course plan (`splash-course.js`). Lessons run on `learn.html` (`learn.js`, with formulas in `lessonkit.js`); the map is `course.html`, and every lesson page, the repair benches included, has the course's lesson list in a sidebar you can hide (`coursenav.js`). The guided builder, `overdrive.html`: what it says (`lesson.js`), how its settings map onto the circuit file (`pedal.js`), and the interface (`app.js`, sound in `worker.js`). `tone.html` opens up the tone knob. The circuit editor is `editor.html` (`editor.js`; an amp's voltages in `editor-worker.js`, with `editor-solve.js`). Lessons and the editor render sound on several cores (`pool.js`, whose workers are `learn-worker.js`). Comparing a real amp with a working one is `amps.html` (`amps.js`, worked out by `diagnose.js` in `amps-worker.js`). Shared by lessons and the editor: drawing a schematic (`draw.js`), what a drawing connects (`schematic.js`), and the parts catalog and parts lists (`parts.js`). `quick.html` is the original page |
+| `site/` | The circuit solver (`circuit.js`), the multimeter (`meter.js`) and sound handling (`sound.js`) shared by every page. The front page is `index.html`, with a live tone knob (`splash.js`, solving `circuits/tone-knob`) and every module and lesson, filled in from the course plan (`splash-course.js`). Lessons run on `learn.html` (`learn.js`, with formulas in `lessonkit.js`); the map is `course.html`, and every lesson page, the repair benches included, has the course's lesson list in a sidebar you can hide (`coursenav.js`). The guided builder, `overdrive.html`: what it says (`lesson.js`), how its settings map onto the circuit file (`pedal.js`), and the interface (`app.js`, sound in `worker.js`). `tone.html` opens up the tone knob. The circuit editor is `editor.html` (`editor.js`; an amp's voltages in `editor-worker.js`, with `editor-solve.js`). Lessons and the editor render sound on several cores (`pool.js`, whose workers are `learn-worker.js`), and play it with `player.js` and `player-worklet.js`. Comparing a real amp with a working one is `amps.html` (`amps.js`, worked out by `diagnose.js` in `amps-worker.js`). Shared by lessons and the editor: drawing a schematic (`draw.js`), what a drawing connects (`schematic.js`), and the parts catalog and parts lists (`parts.js`). `quick.html` is the original page |
 | `site/style.css` | The look of every page. The palette is the list of variables at the top, and the drawings in the scripts use it too, so a color changes in one place. Blue is for what you press and for your own setting, black for what is chosen, and dashed red for what you compare with. `tests/test_palette.py` checks the contrast |
 | `kernel/` | The solver's per-step loop in C (`kernel.c`), compiled to WebAssembly by `build.sh` into `site/kernel-wasm.js`. See below |
 | `tests/` | The quality gate, and the reference sound it compares against |
@@ -75,7 +75,7 @@ doesn't open: there's nothing to play.)
   (`restless` in `site/circuit.js`: a nudge, then is anything still swinging a second later?). An amp that has is played like
   the Valco's tremolo, and a pedal that has is played in one piece.
 - **Step size.** A circuit you draw is stepped four times a sample. A course amp keeps the coarser step its lesson was
-  checked at (`tuned` in the design) until it's rewired. `split` isn't used here: the power amp is solved whole.
+  checked at (`tuned` in the design) until it's rewired. `split` isn't used here, nor by the lesson page now: both solve the power amp whole.
 
 The probe is a multimeter with its black lead on ground: touch any wire, pin or label to read the
 DC voltage there (a test holds it to ngspice's operating point), how much bigger the guitar's
@@ -409,6 +409,33 @@ ohms are from Hammond's drawings. (Hammond's part listing says 1500 ohms for the
 marks a 5 V drop across it.)
 
 The tests catch unconnected pins, unknown parts and missing explanations.
+
+### Turning a knob while it plays
+
+Solving a whole riff again takes the biggest amps two seconds, too long to wait to hear a knob. So `site/pool.js` answers in
+two goes, and `site/player-worklet.js`, in the browser's audio thread, crossfades from one to the next.
+
+1. **Straight away, from where the riff is playing.** Every exact render keeps the solver's state each 512 samples. When a
+   knob turns, workers carry on from the states just ahead of the playhead with the new setting, as a real amp does, and send
+   the sound to the player as they solve it. The change gets 25 ms to settle before it's heard. For most knobs what's left is a
+   percent or two at first, and well under one after that (`tests/test_player.py` holds it against the exact answer).
+   The loudness is estimated against the version that was playing, first from 20 ms and then from the parts further on as
+   they come in, and the player never lets a peak it holds clip.
+2. **Then exactly, from rest**, in slices as above. That takes over when it's done, usually one to two seconds later.
+
+A newer setting calls off the work on an older one within milliseconds, but never before its first notes are out, so a knob
+that's still turning is heard on the way. A machine too slow to keep ahead of the riff skips the first go and waits.
+
+From turning a knob to hearing it, in Chrome on an M3 Pro with 11 cores, in ms:
+
+| Amp | Before | Now |
+|---|---|---|
+| Champ | 640 | 60 |
+| Whole amp | 1590 (tone knobs: 210) | 60 to 120 |
+| Bassman | 1640 to 3130 | 110 to 260 |
+| Valco | 3280 to 3710 | 95 to 180 |
+
+What limits it now is one core: a second of the Bassman takes it about 0.75 s to solve, so it has to start that far ahead.
 
 ### The WebAssembly kernel
 
