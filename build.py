@@ -6,6 +6,7 @@ tone.html opens up the tone knob, solving circuits/ts-tone/circuit.yaml in the b
 editor.html draws circuits from catalog parts (catalog.json), and opens any lesson's circuit.
 Its repair mode (editor.html?repair=<name>) breaks parts from circuits/<name>/repair.yaml, and its
 practice mode (editor.html?practice=<name>) sets meter tasks from circuits/<name>/meter.yaml.
+amps.html compares the voltages in your own amp with a working one's (amps/, from circuits/amps.yaml).
 quick.html is the original comparison page, rendered here with ngspice."""
 import hashlib
 import json
@@ -16,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import numpy as np
 from scipy.io import wavfile
-from engine import catalog, circuit, practice, repair
+from engine import amps, catalog, circuit, practice, repair
 from engine import lesson as lessons
 from engine.mix import finish
 from engine.render import INPUT_PEAK, RATE, dry, lesson, render
@@ -76,10 +77,11 @@ def guided(dist):
     for name in practice.names():
         (dist / "lessons" / f"practice-{name}.json").write_text(json.dumps(practice.for_browser(name), ensure_ascii=False))
     (dist / "lessons" / "course.json").write_text(json.dumps(lessons.course(), ensure_ascii=False))
+    amps.write(dist / "amps")
     (dist / "catalog.json").write_text(json.dumps(catalog.for_browser(), ensure_ascii=False))
     (dist / "config.json").write_text("{}\n")  # accounts off; the pipeline fills this in when it deploys
     stamp = (("{{COMMIT}}", version()), ("{{BUILT}}", datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")))
-    for page in ("index.html", "overdrive.html", "tone.html", "learn.html", "course.html", "editor.html"):
+    for page in ("index.html", "overdrive.html", "tone.html", "learn.html", "course.html", "editor.html", "amps.html"):
         text = (dist / page).read_text()
         for mark, value in stamp:
             assert mark in text

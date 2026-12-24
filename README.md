@@ -19,7 +19,7 @@ pre-rendered comparison page is still there at `/quick.html`.
 | `api/` | The API behind `/api`: one Lambda function (`handler.py`), the database's tables (`migrations/`) and the tool that applies them (`migrate.py`) |
 | `engine/` | Reads circuit files, runs ngspice, matches loudness |
 | `samples/` | Dry guitar recordings and their credits |
-| `site/` | The circuit solver (`circuit.js`), the multimeter (`meter.js`) and sound handling (`sound.js`) shared by every page. The front page is `index.html`, with a live tone knob (`splash.js`, solving `circuits/tone-knob`). Lessons run on `learn.html` (`learn.js`, with formulas in `lessonkit.js`); the map is `course.html`, and every lesson page, the repair benches included, has the course's lesson list in a sidebar you can hide (`coursenav.js`). The guided builder, `overdrive.html`: what it says (`lesson.js`), how its settings map onto the circuit file (`pedal.js`), and the interface (`app.js`, sound in `worker.js`). `tone.html` opens up the tone knob. The circuit editor is `editor.html` (`editor.js`, sound in `editor-worker.js`). Shared by lessons and the editor: drawing a schematic (`draw.js`), what a drawing connects (`schematic.js`), and the parts catalog and parts lists (`parts.js`). `quick.html` is the original page |
+| `site/` | The circuit solver (`circuit.js`), the multimeter (`meter.js`) and sound handling (`sound.js`) shared by every page. The front page is `index.html`, with a live tone knob (`splash.js`, solving `circuits/tone-knob`). Lessons run on `learn.html` (`learn.js`, with formulas in `lessonkit.js`); the map is `course.html`, and every lesson page, the repair benches included, has the course's lesson list in a sidebar you can hide (`coursenav.js`). The guided builder, `overdrive.html`: what it says (`lesson.js`), how its settings map onto the circuit file (`pedal.js`), and the interface (`app.js`, sound in `worker.js`). `tone.html` opens up the tone knob. The circuit editor is `editor.html` (`editor.js`, sound in `editor-worker.js`). Comparing a real amp with a working one is `amps.html` (`amps.js`, worked out by `diagnose.js` in `amps-worker.js`). Shared by lessons and the editor: drawing a schematic (`draw.js`), what a drawing connects (`schematic.js`), and the parts catalog and parts lists (`parts.js`). `quick.html` is the original page |
 | `site/style.css` | The look of every page. The palette is the list of variables at the top, and the drawings in the scripts use it too, so a color changes in one place. Blue is for what you press and for your own setting, black for what is chosen, and dashed red for what you compare with. `tests/test_palette.py` checks the contrast |
 | `kernel/` | The solver's per-step loop in C (`kernel.c`), compiled to WebAssembly by `build.sh` into `site/kernel-wasm.js`. See below |
 | `tests/` | The quality gate, and the reference sound it compares against |
@@ -51,7 +51,7 @@ with `stand_in:`, and are left off parts lists.
 
 ## The editor
 
-`editor.html` is lesson 11. You draw a schematic from catalog parts, and the drawing is the
+`editor.html` is where you draw your own circuits, linked from the course map and `amps.html`. You draw a schematic from catalog parts, and the drawing is the
 circuit: `site/schematic.js` works out what connects to what (wires join at their ends and at
 T's, crossing wires don't, labels with the same text are one point), and the same solver as the
 lessons plays it. It flags what a careful drafter would fix, places the junction dots itself, and
@@ -90,6 +90,31 @@ Every course circuit opens in it from its lesson ("Open in the editor"), drawn e
 A design is plain JSON in the same drawing format the lessons use; it saves to your account
 (`/api/designs`), to a file, or as a draft in the browser.
 
+## Compare with my amp
+
+`amps.html` lists the amps and pedals in `circuits/amps.yaml`. Open one and it shows the voltage every tube pin and filter
+capacitor should have; type in what your meter reads, and it names the parts that would explain the difference, and
+the next point to measure if several would. Readings stay in the browser.
+
+The catalog describes circuits without makers' names or model numbers: tubes, knobs, era. `engine/amps.py` exports each
+one with its explanations left out, and refuses a catalog entry that names a maker. The page does link to the lesson on
+the same circuit, which uses the real name. To add one, build its circuit and lesson, then describe it in `amps.yaml`.
+
+`site/diagnose.js` does the working out:
+
+- **Voltages.** Switching a wall-powered amp on from cold for each of a few hundred faults would take minutes. So the
+  supply (transformer, rectifier, reservoir) is simulated alone at eight loads, and everything after it is solved at
+  DC from that curve. It needs a tube rectifier. `tests/test_diagnose.py` holds it to the full simulation within 1%
+  for working amps and 3% for broken ones.
+- **Ranges.** The circuit is solved 80 more times with its parts, tubes and supply varied as real ones are. How the
+  points move together counts too, so an amp that's a little high everywhere isn't called broken.
+- **Faults.** Each part is broken in the ways parts fail (`site/faults.js`), and the results are scored against the
+  readings. Faults that come in degrees (drift, leakage, wear) are filled in between the ones tried.
+
+The test hides random faults in amps whose parts are all a little off, and checks the right part is listed and that
+healthy amps aren't accused. Those amps come from the same models that judge them, so it says nothing about
+how well the models match a real amp. That needs readings from real ones.
+
 ## Accounts
 
 People sign in on Cognito's own pages (the authorization code flow with PKCE, so the site
@@ -122,7 +147,7 @@ The site test uses Google Chrome and is skipped if you don't have it.
 
 To run the tests that don't need a browser side by side, which is much faster:
 
-    python3 -m pytest -q -n 4 --dist worksteal --ignore=tests/test_{site,editor,repair,pins,practice}.py
+    python3 -m pytest -q -n 4 --dist worksteal --ignore=tests/test_{site,editor,repair,pins,practice,amps}.py
 
 Run the browser tests one at a time (leave out `-n`). Each page uses every core, and several at once can time out.
 

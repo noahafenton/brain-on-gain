@@ -1,0 +1,91 @@
+# The amps and pedals on amps.html, where you compare your own readings with a working one's.
+#
+# Each is one of the course's circuits under a plain description: no maker's name or model number, only what
+# you can see for yourself (the covering, the tubes, the knobs). tests/test_amps.py scans everything the page loads for
+# makers' names. `skip` names points in the circuit that a meter can't read steadily, with `skipped` saying why.
+#
+#   id: what's in the page's address    circuit: the folder in circuits/    spot: how to recognise it
+
+amps:
+  - id: tweed-5
+    circuit: champ
+    name: Small tweed, 5 watts
+    era: Late 1950s American
+    tubes: [12AX7, 6V6, 5Y3]
+    knobs: Volume
+    spot: One small speaker, one volume knob and three tubes. The single 6V6 runs on its own, with a 470 ohm cathode resistor.
+
+  - id: tweed-15
+    circuit: tweed-deluxe
+    name: Medium tweed, 15 watts
+    era: Late 1950s American
+    tubes: [12AY7, 12AX7, 2 × 6V6, 5Y3]
+    knobs: Two volumes and one tone
+    spot: Two channels that share a tone knob. The pair of 6V6s share one cathode resistor, and there's no feedback from the speaker.
+
+  - id: tweed-45
+    circuit: bassman
+    name: Big tweed, 45 watts
+    era: Late 1950s American
+    tubes: [12AY7, 2 × 12AX7, 2 × 6L6, GZ34]
+    knobs: Presence, middle, bass, treble and two volumes
+    spot: Four ten-inch speakers, a choke, and a pair of 6L6s with a negative bias supply on their grids.
+
+  - id: blackface-22
+    circuit: whole-amp
+    name: Blackface with reverb, 22 watts
+    era: Mid 1960s American
+    tubes: [12AX7s, 12AT7, 2 × 6V6, GZ34]
+    knobs: Volume, treble and bass
+    spot: Black control panel, one twelve-inch speaker, reverb and tremolo, and a pair of 6V6s with a negative bias supply.
+    note: The chart covers one channel, the phase inverter, the power amp and the supply. The reverb and tremolo tubes aren't in it, only the current they draw.
+
+  - id: british-15
+    circuit: ac15
+    name: British chime, 15 watts
+    era: About 1960, British
+    tubes: [EF86, 12AX7, 2 × EL84, EZ81]
+    knobs: Volume, brilliance and top cut
+    spot: An EF86 pentode in the first socket and two small EL84s sharing one cathode resistor, with no feedback from the speaker.
+    note: The chart covers the EF86 channel, the phase inverter, the power amp and the supply. Check the wall voltage your power transformer is set for first.
+
+  - id: tremolo-15
+    circuit: valco-15
+    name: Tremolo combo, 15 watts
+    era: A design of our own, after early 1960s American combos
+    tubes: [3 × 12AX7, 2 × 6V6, 5Y3]
+    knobs: Volume, tone, speed and depth
+    spot: Not an amp you can buy. The preamp and tremolo follow an old mail-order combo, and the 6V6 power amp is ours.
+    note: Turn the tremolo's depth all the way down before you measure.
+    skip: [ao, ko, go]
+    skipped: The tremolo's oscillator never holds still, so its plate, cathode and grid aren't in the chart.
+
+pedals:
+  - id: clean-boost
+    circuit: clean-boost
+    name: One-transistor clean boost
+    era: Any
+    knobs: Level
+    spot: One silicon NPN transistor with a resistor from its base to each side of the battery.
+
+  - id: two-transistor-fuzz
+    circuit: fuzz
+    name: Two-transistor germanium fuzz
+    era: Late 1960s
+    knobs: Fuzz and volume
+    spot: Two transistors, the first one's collector joined straight to the second one's base.
+    note: The chart is for NPN transistors and negative ground. A PNP one reads the same with every sign swapped.
+
+  - id: mid-hump-overdrive
+    circuit: tube-screamer
+    name: Mid-hump overdrive
+    era: Late 1970s onwards
+    knobs: Drive, tone and level
+    spot: One dual op amp, with two small diodes in the first half's feedback loop.
+
+  - id: hard-clip-distortion
+    circuit: rat
+    name: Hard-clipping distortion
+    era: Late 1970s onwards
+    knobs: Distortion, filter and volume
+    spot: One single op amp, with two diodes from its output side to ground.

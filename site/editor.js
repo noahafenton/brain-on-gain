@@ -1098,8 +1098,6 @@ async function save() {
     cat = c; course = plan.lessons; // every stop on the map (the Open dialog lists the ones with circuits)
   } catch { status("The editor couldn't load. Check your connection and reload the page."); return; }
   const q = new URLSearchParams(location.search), draft = readDraft();
-  const me = course.find((l) => l.href === "editor.html");
-  if (me) courseLine(me, me.title);
   setTool("select"); drawPlayer();
   const resume = draft?.saveAfterSignIn && A.signedIn(); // back from signing in to save: finish saving
   if (q.get("repair")) return openRepair(q.get("repair"));

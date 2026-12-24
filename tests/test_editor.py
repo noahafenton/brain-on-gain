@@ -123,8 +123,9 @@ def build_low_pass(page):
     page.click("[data-tool=ground]"); page.mouse.move(*at(500, 360)); page.mouse.click(*at(500, 360))
 
 
-def test_the_editor_says_where_it_sits_in_the_course(editor):
-    assert editor.inner_text("#where").startswith("Module 1 · Lesson 11: Design your own pedal")
+def test_the_editor_stands_on_its_own_and_links_to_the_amps(editor):
+    assert editor.inner_text("#where").startswith("Draw your own circuit")
+    assert editor.locator('#where a[href="amps.html"]').count() == 1
 
 
 def test_a_new_design_says_what_it_still_needs(editor):
