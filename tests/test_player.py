@@ -110,12 +110,12 @@ def test_matching_through_an_impulse_response_agrees_with_the_filter_it_came_fro
     assert abs(got[0]) < .05 and got[1] < .01
 
 
-QUICK = """async ({ name, knob, to }) => {
+QUICK = """async ({ name, knob, to, place }) => {
   const doc = (await (await fetch(`lessons/${name}.json`)).json()).circuit, S = Sound, d = new DataView(await (await fetch("audio/lead.wav")).arrayBuffer());
   const x = new Float32Array((d.byteLength - 44) / 2); let top = 0;
   for (let i = 0; i < x.length; i++) top = Math.max(top, Math.abs(x[i] = d.getInt16(44 + 2 * i, true) / 32768));
   for (let i = 0; i < x.length; i++) x[i] *= 0.3 / top;
-  const pool = Pool.make(() => {}), got = new Float32Array(x.length).fill(NaN), place = 96000; let ids = 0, guess = null, adjusted = null, lines = 0;
+  const pool = Pool.make(() => {}), got = new Float32Array(x.length).fill(NaN); let ids = 0, guess = null, adjusted = null, lines = 0;
   pool.cabinet(S.speakerIR()); pool.doc(doc); pool.riff("lead", x);
   pool.lines().forEach((port) => { port.onmessage = ({ data: m }) => { if (m.gain !== undefined) guess = m; if (m.piece) got.set(m.piece, m.at); lines++; }; });
   const player = { nextId: () => ++ids, place: () => place, adjust: (track, id, gain) => { adjusted = gain; } }, ask = (v, was) => pool.render({ track: "t", riff: "lead", settings: { [knob]: v }, was, player });
@@ -130,13 +130,15 @@ QUICK = """async ({ name, knob, to }) => {
 }"""
 
 
-@pytest.mark.parametrize("name,knob,to", [("champ", "VOLUME", .8), ("champ", "VOLUME", .2), ("tube-screamer", "TONE", .9)])
-def test_a_knob_is_answered_from_where_the_riff_is_playing_and_the_answer_is_right(page, site, name, knob, to):
+@pytest.mark.parametrize("name,knob,to,place", [
+    ("champ", "VOLUME", .8, 96000), ("champ", "VOLUME", .2, 96000), ("champ", "VOLUME", .2, 200000), ("tube-screamer", "TONE", .9, 96000)])
+def test_a_knob_is_answered_from_where_the_riff_is_playing_and_the_answer_is_right(page, site, name, knob, to, place):
+    """(The riff is quiet at 200000, where there's little to judge the loudness by.)"""
     page.goto(site + "learn.html?lesson=" + name)
     page.wait_for_selector("#steps button")
-    got = page.evaluate(QUICK, {"name": name, "knob": knob, "to": to})
+    got = page.evaluate(QUICK, {"name": name, "knob": knob, "to": to, "place": place})
     assert got["superseded"] >= 1, "versions the knob has already moved past are dropped"
-    assert 96000 < got["from"] < 96000 + 24000
+    assert place < got["from"] < place + 24000
     assert got["start"][0] < .06 and got["rest"][0] < .02 and got["rest"][1] > 20000, got
-    assert abs(got["louder"]) < 2, "it comes in at about the right loudness"
+    assert abs(got["louder"]) < 3, "it comes in at about the right loudness"
     assert got["states"] > 100

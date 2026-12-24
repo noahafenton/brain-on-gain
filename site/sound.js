@@ -166,9 +166,9 @@
   }
   function evenly(parts, gain, target) {
     const sum = (k) => parts.reduce((s, p) => s + p[k], 0);
-    // A gap between notes says nothing about loudness, so each side gets a floor: an eighth of the usual level, in the old
+    // A gap between notes says nothing about loudness, so each side gets a floor: a sixtieth of the usual level, in the old
     // version's volts. In a gap that keeps the old gain, and next to real notes it hardly counts.
-    const floor = sum("n") * (Math.pow(10, target / 20) / 8 / gain) ** 2;
+    const floor = sum("n") * (Math.pow(10, target / 20) / 60 / gain) ** 2;
     return Math.min(gain * Math.sqrt((sum("then") + floor) / (sum("now") + floor)), 0.95 / Math.max(1e-9, ...parts.map((p) => p.top)));
   }
   /* The same as `matched` for a new version of which only a little has been worked out: near enough until the rest is. It should sound as loud

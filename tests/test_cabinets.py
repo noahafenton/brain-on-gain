@@ -96,9 +96,10 @@ def test_the_built_in_cabinets_are_credited_unbranded_and_about_as_loud_as_each_
 
 SOLVES = """(() => { window.solves = 0; const post = Worker.prototype.postMessage;
   Worker.prototype.postMessage = function (m, ...rest) { if (m && (m.slice || m.state)) window.solves++; return post.call(this, m, ...rest); }; })()"""
-SPECTRUM = """async () => { // how much brighter than its middle the sound is, averaged over a second
-  const a = new Float32Array(meter.frequencyBinCount), hz = meter.context.sampleRate / meter.fftSize; let hi = 0, mid = 0;
-  for (let k = 0; k < 20; k++) { meter.getFloatFrequencyData(a); a.forEach((v, i) => { const f = i * hz, p = 10 ** (v / 10); if (f > 6500 && f < 12000) hi += p; else if (f > 300 && f < 2000) mid += p; }); await new Promise((r) => setTimeout(r, 50)); }
+SPECTRUM = """async () => { // how much treble there is next to the middle, in dB, over one whole pass of the riff (it changes with the notes)
+  const a = new Float32Array(meter.frequencyBinCount), hz = meter.context.sampleRate / meter.fftSize, end = meter.context.currentTime + 7.1; let hi = 0, mid = 0;
+  meter.smoothingTimeConstant = 0;
+  while (meter.context.currentTime < end) { meter.getFloatFrequencyData(a); a.forEach((v, i) => { const f = i * hz, p = 10 ** (v / 10); if (f > 6500 && f < 12000) hi += p; else if (f > 300 && f < 2000) mid += p; }); await new Promise((r) => setTimeout(r, 80)); }
   return 10 * Math.log10(hi / mid); }"""
 
 
