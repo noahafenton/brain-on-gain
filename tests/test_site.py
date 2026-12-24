@@ -330,6 +330,21 @@ def test_front_page_tone_knob_plays_and_links_work(page, site):
     assert not errors, errors[:3]
 
 
+def test_the_front_page_lists_the_whole_course_and_every_tool(page, site):
+    from engine import lesson as lessons
+    page.goto(site, wait_until="domcontentloaded")
+    page.wait_for_selector("#modules h3")
+    plan = lessons.course()
+    assert page.locator("#modules h3").all_inner_texts() == [m["title"] for m in plan["modules"]]
+    assert page.locator("#modules li").count() == len(plan["lessons"])
+    linked = page.eval_on_selector_all("#modules li a", "as => as.map(a => a.getAttribute('href'))")
+    assert linked == [l["href"] for l in plan["lessons"] if l.get("href")]
+    for tool in ("editor.html", "amps.html", "overdrive.html", "course.html"):
+        assert page.locator(f'main a.button[href="{tool}"]').count(), tool
+    page.set_viewport_size({"width": 375, "height": 812})
+    assert page.evaluate("[...document.querySelectorAll('main .box, main a, main h1')].every((e) => e.getBoundingClientRect().right <= 375)")
+
+
 def test_signing_in_brings_your_progress_with_you(page, site):
     """The whole sign-in loop, with Cognito and the API played by the test: sign in with PKCE,
     pick up the account's progress, save the merged result back, and sign out."""
