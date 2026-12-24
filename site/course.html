@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The course · Your Brain on Gain</title>
-<meta name="claude:search" content="Your Brain on Gain course map, in four modules: how pedals work (gain, clipping, and designing your own), bench work (measuring, testing and troubleshooting), amplifiers, and classic amps taken apart one at a time. Plain words first, with the theory under Dig deeper, checked by a circuit simulator.">
+<meta name="claude:search" content="Your Brain on Gain course map, in four modules: how pedals work (gain and clipping), bench work (measuring, testing and troubleshooting), amplifiers, and classic amps taken apart one at a time. Plain words first, with the theory under Dig deeper, checked by a circuit simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@85..110,400..800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -18,7 +18,7 @@
     <div class="box intro">
       <h1>The course</h1>
       <p>Every lesson is a real circuit you can hear, explained in plain words. Want the formulas and the reasoning behind a part? Open <b>Dig deeper</b> on any step. Some ask you to work out a number yourself, and the simulator checks your answer.</p>
-      <p class="small">Want something to play with first? <a href="overdrive.html">Build an overdrive pedal</a> in ten minutes, no electronics knowledge needed.</p>
+      <p class="small">Want something to play with first? <a href="overdrive.html">Build an overdrive pedal</a> in ten minutes, no electronics knowledge needed. Got an amp or pedal on the bench? <a href="amps.html">Compare its voltages</a> with a working one, or <a href="editor.html">draw your own circuit</a>.</p>
     </div>
     <div id="path"></div>
   </section>
@@ -33,7 +33,7 @@
 <script>
 {
   const $ = (id) => document.getElementById(id), P = self.Progress, status = self.CourseNav.status;
-  const KIND = { circuit: "Circuit", analysis: "Concept", project: "Project", repair: "Repair bench", bench: "Bench skills" };
+  const KIND = { circuit: "Circuit", analysis: "Concept", repair: "Repair bench", bench: "Bench skills" };
   let plan;
   function stop(l, p) {
     const s = status(l, p);

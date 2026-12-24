@@ -10,7 +10,7 @@ modules:
   - title: How pedals work
     summary: >
       From the knobs on your guitar to fuzz, overdrive and distortion: what every part in a pedal
-      does, how gain and clipping shape the sound, and how to design your own.
+      does, and how gain and clipping shape the sound.
     lessons:
       - lesson: guitar-knobs
         kind: circuit
@@ -33,12 +33,6 @@ modules:
         kind: circuit
       - lesson: power
         kind: analysis
-      - title: Design your own pedal
-        summary: >
-          Draw a circuit from real parts, hear it, and download the parts list. Open any circuit
-          from the course to start from, and save your designs to your account.
-        kind: project
-        href: editor.html
 
   - title: On the bench
     summary: >

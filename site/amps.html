@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compare with my amp · Your Brain on Gain</title>
+<meta name="description" content="Pick your amp or pedal, see the voltage every point should read, type in what your meter says, and find out which part would explain the difference.">
+<meta name="claude:search" content="Your Brain on Gain, compare with my amp: a catalog of tube amps and pedals with the expected DC voltage at every tube pin and filter capacitor, a table to type your own meter readings into, and the likely faulty parts worked out by the circuit simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@85..110,400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="amps">
+<header>
+  <p class="brand"><a href="index.html">Your Brain on Gain</a><span id="account" class="account"></span></p>
+  <p class="sub" id="where"><b>Compare with my amp</b> · <a href="editor.html">Draw your own circuit</a> · <a href="course.html">Course map</a></p>
+</header>
+
+<main id="list" class="map" hidden>
+  <section>
+    <h1>What should my amp read?</h1>
+    <p class="lead">Pick the circuit nearest yours. You'll see the voltage every point should have. Type in what your meter says, and the simulator works out which part would explain the difference.</p>
+    <h2>Tube amps</h2>
+    <div id="amps" class="cards"></div>
+    <h2>Pedals</h2>
+    <div id="pedals" class="cards"></div>
+    <p class="small">Names here describe the circuit, not a maker. Match yours by its tubes and knobs, then check the values on the drawing against your own schematic.</p>
+  </section>
+</main>
+
+<main id="bench" class="compare" hidden>
+  <section aria-label="The circuit">
+    <h1 id="name"></h1>
+    <p id="spot"></p>
+    <p id="note" class="small"></p>
+    <div id="danger" class="box danger" hidden>
+      <p><b>These voltages can kill, and they stay in the capacitors after you switch off.</b> Only measure inside a live amp if you know how to do it safely: black lead clipped to the chassis before you switch on, one hand only, and a meter and leads rated for 600 V or more. <a href="learn.html?lesson=safety">Take the safety lesson first</a>. If you're unsure, take it to a tech.</p>
+    </div>
+    <figure class="sheet"><div class="pan"><svg id="circuit" role="img" aria-label="The schematic, with each measuring point numbered as in the table"></svg></div>
+      <figcaption>The numbers match the table. Tap one to go to its reading.</figcaption></figure>
+  </section>
+  <section id="panel" aria-label="Readings">
+    <div id="verdict" class="box" aria-live="polite"></div>
+    <div class="box">
+      <div class="readhead"><h2>Voltages</h2><span class="row"><button id="print">Print the chart</button><button id="clear">Clear my readings</button></span></div>
+      <p class="small">DC volts, black lead on <span id="ground">ground</span>, nothing playing. Measure as many or as few as you like.</p>
+      <div class="field wall"><label for="wall" id="walllabel"></label><input id="wall" inputmode="decimal" autocomplete="off"></div>
+      <div id="chart"><p>Working out the voltages…</p></div>
+      <p id="skipped" class="small"></p>
+    </div>
+    <details class="box about">
+      <summary>How the ranges and faults are worked out</summary>
+      <p>The whole circuit is solved from its parts by the same simulator the lessons use, which is tested against ngspice. "Should read" includes the small pull of a 10 MΩ digital meter.</p>
+      <p>The range comes from solving it 80 more times with parts, tubes and transformer a little out, as real ones are. Then each part is broken in turn, the ways parts really fail, and the results are compared with your readings.</p>
+      <p>It assumes one fault at a time, and a stock circuit with a modern transformer. Yours may have been changed, and an old schematic's printed voltages were taken with other meters and other wall voltages. Treat the answer as what to check first, not as proof.</p>
+    </details>
+  </section>
+</main>
+<footer>
+  <p>Your readings stay in this browser.</p>
+  <p id="version">Version <b>{{COMMIT}}</b>, built <time datetime="{{BUILT}}">{{BUILT}}</time></p>
+</footer>
+<script src="kernel-wasm.js"></script>
+<script src="circuit.js"></script>
+<script src="schematic.js"></script>
+<script src="pins.js"></script>
+<script src="draw.js"></script>
+<script src="parts.js"></script>
+<script src="faults.js"></script>
+<script src="meter.js"></script>
+<script src="diagnose.js"></script>
+<script src="auth.js"></script>
+<script src="progress.js"></script>
+<script src="coursenav.js"></script>
+<script src="amps.js"></script>
+<script>CourseNav.mount(document.querySelector(".brand"), { shut: true }); Account.mount(document.getElementById("account"));</script>
+</body>
+</html>
