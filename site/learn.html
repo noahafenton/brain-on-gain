@@ -23,6 +23,7 @@
       <span id="riffs" class="group" role="group" aria-label="Riff"></span>
       <span id="ab" class="group" role="group" aria-label="Compare"></span>
       <label class="check" id="realwrap"><input type="checkbox" id="real"> Real volume</label>
+      <span id="cabinet"></span>
       <span id="msg" role="status"></span>
     </div>
     <figure>
@@ -38,7 +39,8 @@
 </main>
 <footer>
   <p id="version">Version <b>{{COMMIT}}</b>, built <time datetime="{{BUILT}}">{{BUILT}}</time></p>
-  <p>Everything on this page comes from one description of the circuit, solved live in your browser, and every number the lesson states is checked by an automated test. The solver itself is tested against ngspice, a standard circuit simulator. Parts are generic models, and you're hearing a simple speaker-style filter with no amp, so a real guitar into a real amp will differ.</p>
+  <p>Everything on this page comes from one description of the circuit, solved live in your browser, and every number the lesson states is checked by an automated test. The solver itself is tested against ngspice, a standard circuit simulator. Parts are generic models, and a pedal is heard with no amp after it, only the speaker you pick, so a real guitar into a real amp will differ.</p>
+  <p>The closed-back 4x12 is a recording by Jester Dyne Productions, from the <a href="https://www.jester-dyne-productions.com/emerald-ir-pack/">Emerald Pack</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. The open-back 1x12 is worked out, not recorded. A speaker here changes the tone only: the amps drive a plain resistor, not a real speaker's rising and falling impedance. Your own files stay in this browser.</p>
   <p>Dry guitar by Mike Oliphant, from <a href="https://github.com/mikeoliphant/DryGuitarSamples">DryGuitarSamples</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adjusted in level and processed through the circuit.</p>
 </footer>
 <script src="sound.js"></script>
@@ -46,6 +48,7 @@
 <script src="circuit.js"></script>
 <script src="pool.js"></script>
 <script src="player.js"></script>
+<script src="cabinets.js"></script>
 <script src="lessonkit.js"></script>
 <script src="deeper.js"></script>
 <script src="pins.js"></script>

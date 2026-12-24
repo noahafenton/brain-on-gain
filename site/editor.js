@@ -807,7 +807,7 @@ const player = self.Player.make({ pool, onHeld: () => {
 let bypass = false, riff = "lead", playing = null, now = null, timer = null; // playing: the key of the version asked for; now: the last one that came
 const loads = {};
 player.level("main", 1);
-player.cabinet(S.speakerIR()); pool.cabinet(S.speakerIR());
+const cabinet = self.Cabinets.mount({ el: $("cabinet"), kind: null, pool, player, versions: () => (now ? [["main", now]] : []), say });
 function say(t) { $("msg").textContent = t; }
 async function loadRiff(name, as) { // stored in the workers as `as`: the riff at this pickup level
   const f = await fetch(`audio/${name}.wav`);
@@ -877,6 +877,7 @@ async function play() {
 }
 function newRiff() { player.drop(); pool.cancel("main"); now = playing = null; } // another recording, or hotter pickups
 function drawPlayer() {
+  if (design) cabinet.kind(self.Cabinets.kindOf(design.parts)); // an amp starts on another speaker cabinet than a pedal does
   $("play").textContent = player.on ? "Stop" : "Play";
   const r = listenAt !== null ? model.readings?.[listenAt] : null;
   $("listening").innerHTML = r ? `Listening at probe <b>${r.letter}</b>, not Out. <button class="link" data-listen="out">Back to Out</button>` : "";

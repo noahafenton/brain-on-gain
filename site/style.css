@@ -35,6 +35,7 @@ svg{display:block;width:100%}
 .group{display:inline-flex;max-width:100%}
 .group button{border-radius:0;margin-left:-2px}.group button:first-child{border-radius:6px 0 0 6px;margin-left:0}.group button:last-child{border-radius:0 6px 6px 0}
 .check{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+#cabinet{max-width:100%;min-width:0}#cabinet .check{max-width:100%}#cabinet select{width:250px;min-width:0;flex:0 1 auto}
 .check input{width:20px;height:20px;accent-color:var(--action)}
 .screens{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 .screens figure{margin:0}

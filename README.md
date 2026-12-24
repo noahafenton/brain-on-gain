@@ -19,7 +19,7 @@ pre-rendered comparison page is still there at `/quick.html`.
 | `api/` | The API behind `/api`: one Lambda function (`handler.py`), the database's tables (`migrations/`) and the tool that applies them (`migrate.py`) |
 | `engine/` | Reads circuit files, runs ngspice, matches loudness |
 | `samples/` | Dry guitar recordings and their credits |
-| `site/` | The circuit solver (`circuit.js`), the multimeter (`meter.js`) and sound handling (`sound.js`) shared by every page. The front page is `index.html`, with a live tone knob (`splash.js`, solving `circuits/tone-knob`) and every module and lesson, filled in from the course plan (`splash-course.js`). Lessons run on `learn.html` (`learn.js`, with formulas in `lessonkit.js`); the map is `course.html`, and every lesson page, the repair benches included, has the course's lesson list in a sidebar you can hide (`coursenav.js`). The guided builder, `overdrive.html`: what it says (`lesson.js`), how its settings map onto the circuit file (`pedal.js`), and the interface (`app.js`, sound in `worker.js`). `tone.html` opens up the tone knob. The circuit editor is `editor.html` (`editor.js`; an amp's voltages in `editor-worker.js`, with `editor-solve.js`). Lessons and the editor render sound on several cores (`pool.js`, whose workers are `learn-worker.js`), and play it with `player.js` and `player-worklet.js`. Comparing a real amp with a working one is `amps.html` (`amps.js`, worked out by `diagnose.js` in `amps-worker.js`). Shared by lessons and the editor: drawing a schematic (`draw.js`), what a drawing connects (`schematic.js`), and the parts catalog and parts lists (`parts.js`). `quick.html` is the original page |
+| `site/` | The circuit solver (`circuit.js`), the multimeter (`meter.js`) and sound handling (`sound.js`) shared by every page. The front page is `index.html`, with a live tone knob (`splash.js`, solving `circuits/tone-knob`) and every module and lesson, filled in from the course plan (`splash-course.js`). Lessons run on `learn.html` (`learn.js`, with formulas in `lessonkit.js`); the map is `course.html`, and every lesson page, the repair benches included, has the course's lesson list in a sidebar you can hide (`coursenav.js`). The guided builder, `overdrive.html`: what it says (`lesson.js`), how its settings map onto the circuit file (`pedal.js`), and the interface (`app.js`, sound in `worker.js`). `tone.html` opens up the tone knob. The circuit editor is `editor.html` (`editor.js`; an amp's voltages in `editor-worker.js`, with `editor-solve.js`). Lessons and the editor render sound on several cores (`pool.js`, whose workers are `learn-worker.js`), and play it with `player.js` and `player-worklet.js` through a speaker cabinet (`cabinets.js`). Comparing a real amp with a working one is `amps.html` (`amps.js`, worked out by `diagnose.js` in `amps-worker.js`). Shared by lessons and the editor: drawing a schematic (`draw.js`), what a drawing connects (`schematic.js`), and the parts catalog and parts lists (`parts.js`). `quick.html` is the original page |
 | `site/style.css` | The look of every page. The palette is the list of variables at the top, and the drawings in the scripts use it too, so a color changes in one place. Blue is for what you press and for your own setting, black for what is chosen, and dashed red for what you compare with. `tests/test_palette.py` checks the contrast |
 | `kernel/` | The solver's per-step loop in C (`kernel.c`), compiled to WebAssembly by `build.sh` into `site/kernel-wasm.js`. See below |
 | `tests/` | The quality gate, and the reference sound it compares against |
@@ -436,6 +436,24 @@ From turning a knob to hearing it, in Chrome on an M3 Pro with 11 cores, in ms:
 | Valco | 3280 to 3710 | 95 to 180 |
 
 What limits it now is one core: a second of the Bassman takes it about 0.75 s to solve, so it has to start that far ahead.
+
+### The speaker cabinet
+
+What comes out of a circuit is heard through a speaker cabinet, picked next to Play in the lessons and the editor
+(`site/cabinets.js`). A cabinet is an impulse response, played through the browser's `ConvolverNode` after everything else, so
+changing it solves nothing: a worker only works out the loudness again. It doesn't touch the frequency curves, which
+are the circuit's own.
+
+- **Closed-back 4x12** is a recording of a real one, with a dynamic microphone up close. Amps start on it. Its source and licence
+  (CC0) are in `site/cabinets/CREDITS.md`. A new recording needs the same: a licence that allows redistribution in a paid
+  product, read at its source. Cabinets are named by what they are, not who makes them.
+- **Open-back 1x12 (synthetic)** is worked out from a speaker's resonance, its presence peak, and the sound off its back.
+- **Simple speaker filter** is what everything played through before. Pedals start on it, since no amp is modeled after them.
+- **No cabinet**, and **your own WAV file**: 8 to 32-bit PCM or floating point, any usual sample rate, converted to 48 kHz. Stereo files
+  use the left channel, and anything past a second is dropped. The file is kept in the browser's own storage and never sent anywhere.
+
+The front page's tone knob and the overdrive builder still use the simple filter. A cabinet here is only a tone: the amps
+drive a plain resistor, so they don't feel a real speaker's impedance rising at its resonance and in the treble.
 
 ### The WebAssembly kernel
 

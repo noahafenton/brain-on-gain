@@ -45,7 +45,7 @@ const player = self.Player.make({ pool, onHeld: () => {
   drawPlayer();
   say("Your browser is holding the sound back. Check that this tab isn't muted, then press Play again.");
 } });
-player.cabinet(S.speakerIR()); pool.cabinet(S.speakerIR());
+const sides = () => Object.entries(result).filter(([, v]) => v);
 function say(t) { $("msg").textContent = t; }
 async function loadRiff(r) {
   if (r.startsWith("tone:")) { // a steady tone, two seconds of it, a whole number of cycles so it loops cleanly
@@ -394,6 +394,7 @@ fetch(`lessons/${encodeURIComponent(id)}.json`).then((r) => { if (!r.ok) throw E
   $("lessontitle").innerHTML = `${lesson.module ? `Module ${lesson.module} · ` : ""}Lesson ${lesson.number}: <b>${lesson.title}</b> · <a href="course.html">Course map</a>` +
     (silent() ? "" : ` · <a href="editor.html?open=${encodeURIComponent(id)}">Open in the editor</a>`); // a power supply on its own has nothing to hear, or to draw a curve of
   pool.doc(doc);
+  if (!silent()) self.Cabinets.mount({ el: $("cabinet"), kind: self.Cabinets.kindOf(doc.parts), pool, player, versions: sides, say, changed: mix });
   if (lesson.tone != null) riff = "tone:" + [].concat(lesson.tone).join(","); // tone lessons start on the tone
   steps = lesson.steps;
   go(0);
