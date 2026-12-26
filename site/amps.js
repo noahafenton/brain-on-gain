@@ -1,4 +1,4 @@
-/* Compare with my amp. The list comes from amps/index.json (circuits/amps.yaml). amps.html?amp=<id> shows
+/* Amp Bench. The list comes from amps/index.json (circuits/amps.yaml). amps.html?amp=<id> shows
    one: its drawing with every measuring point numbered, what each should read, and boxes for what yours
    does read. site/diagnose.js does the working out, in a worker; this only shows it.
    Readings are kept in this browser, by amp: { wall, volts: { point: what was typed } }. */
@@ -177,8 +177,8 @@ document.addEventListener("click", (e) => {
     $("list").hidden = false; $("amps").innerHTML = "<p>The list couldn't load. Check your connection and reload the page.</p>";
     return;
   }
-  document.title = `${amp.name} · Compare with my amp`;
-  $("where").innerHTML = `<a href="amps.html">All amps and pedals</a> · <a href="learn.html?lesson=${encodeURIComponent(amp.lesson)}">The lesson on this circuit</a> · <a href="editor.html">Draw your own circuit</a>`;
+  document.title = `${amp.name} · Amp Bench`;
+  $("where").innerHTML = `<a href="amps.html">All amps and pedals</a> · <a href="learn.html?lesson=${encodeURIComponent(amp.lesson)}">The lesson on this circuit</a>`;
   $("name").textContent = amp.name; $("spot").textContent = amp.spot;
   $("note").textContent = amp.note || ""; $("skipped").textContent = amp.skipped || "";
   $("danger").hidden = !mains(); $("ground").textContent = mains() ? "the chassis" : "ground";

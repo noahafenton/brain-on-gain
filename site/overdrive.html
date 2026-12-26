@@ -9,11 +9,11 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <p class="brand"><a href="index.html">Your Brain on Gain</a></p>
+<!--BAR:learn-->
+<div class="pagehead">
   <p class="sub">Build an overdrive pedal from nothing. No electronics knowledge needed. <a href="course.html">Then take the course, from the beginning</a></p>
   <nav id="steps" aria-label="Lesson steps"></nav>
-</header>
+</div>
 <main>
   <section id="bench" aria-label="Your circuit">
     <div id="player">
@@ -44,6 +44,9 @@
 <script src="circuit.js"></script>
 <script src="pedal.js"></script>
 <script src="lesson.js"></script>
+<script src="steps.js"></script>
 <script src="app.js"></script>
+<script src="auth.js"></script>
+<script>Account.mount(document.getElementById("account"));</script>
 </body>
 </html>

@@ -9,13 +9,13 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <p class="brand"><a href="course.html">Your Brain on Gain</a><span id="account" class="account"></span></p>
+<!--BAR:learn-->
+<div class="pagehead">
   <div class="lessonbar">
     <p class="sub" id="lessontitle">Loading the lesson…</p>
   </div>
   <nav id="steps" aria-label="Lesson steps"></nav>
-</header>
+</div>
 <main>
   <section id="bench" aria-label="The circuit">
     <div id="player">
@@ -56,7 +56,8 @@
 <script src="auth.js"></script>
 <script src="progress.js"></script>
 <script src="coursenav.js"></script>
+<script src="steps.js"></script>
 <script src="learn.js"></script>
-<script>CourseNav.mount(document.querySelector(".brand")); Account.mount(document.getElementById("account")); Progress.sync().catch(() => {});</script>
+<script>CourseNav.mount(document.querySelector(".lessonbar")); Account.mount(document.getElementById("account")); Progress.sync().catch(() => {});</script>
 </body>
 </html>

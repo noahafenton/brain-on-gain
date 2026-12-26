@@ -416,8 +416,8 @@ function benchPanel() {
   el.innerHTML = h;
 }
 const fixedBefore = (name) => new Set(Object.keys(self.Progress.read().lessons["repair:" + name]?.answered || {}));
-function courseLine(item, title) { // the lesson line under the brand: where this page sits in the course
-  $("where").innerHTML = `${item ? `Module ${item.module} · Lesson ${item.number}: ` : ""}<b>${esc(title)}</b> · <a href="course.html">Course map</a>`;
+function courseLine(item, title) { // the lesson line under the site bar: where this page sits in the course
+  $("where").innerHTML = `${item ? `Module ${item.module} · Lesson ${item.number}: ` : ""}<b>${esc(title)}</b>`;
 }
 function replace(pid) {
   const f = bench.data.faults[bench.index], id = "repair:" + bench.name;

@@ -1,7 +1,7 @@
 /* The lesson list: a sidebar with every module and lesson in the course (lessons/course.json), the one you're on
    marked, and how far you've got with each. On a wide screen it sits beside the page and stays open or shut as you
    left it; on a narrow one it slides over the page and shuts again when you pick a lesson.
-   CourseNav.mount(el, opts) puts its button at the start of el (the page's brand line). CourseNav.status(stop, progress)
+   CourseNav.mount(el, opts) puts its button at the start of el (the page's lesson line). CourseNav.status(stop, progress)
    is also the course map's. CourseNav.after() is the next lesson that's ready, once the course has loaded. */
 (function (root) {
   const KEY = "brainongain.nav", WIDE = "(min-width: 1280px)";

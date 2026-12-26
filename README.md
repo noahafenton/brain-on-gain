@@ -19,7 +19,7 @@ pre-rendered comparison page is still there at `/quick.html`.
 | `api/` | The API behind `/api`: one Lambda function (`handler.py`), the database's tables (`migrations/`) and the tool that applies them (`migrate.py`) |
 | `engine/` | Reads circuit files, runs ngspice, matches loudness |
 | `samples/` | Dry guitar recordings and their credits |
-| `site/` | The circuit solver (`circuit.js`), the multimeter (`meter.js`) and sound handling (`sound.js`) shared by every page. The front page is `index.html`, with a live tone knob (`splash.js`, solving `circuits/tone-knob`) and every module and lesson, filled in from the course plan (`splash-course.js`). Lessons run on `learn.html` (`learn.js`, with formulas in `lessonkit.js`); the map is `course.html`, and every lesson page, the repair benches included, has the course's lesson list in a sidebar you can hide (`coursenav.js`). The guided builder, `overdrive.html`: what it says (`lesson.js`), how its settings map onto the circuit file (`pedal.js`), and the interface (`app.js`, sound in `worker.js`). `tone.html` opens up the tone knob. The circuit editor is `editor.html` (`editor.js`; an amp's voltages in `editor-worker.js`, with `editor-solve.js`). Lessons and the editor render sound on several cores (`pool.js`, whose workers are `learn-worker.js`), and play it with `player.js` and `player-worklet.js` through a speaker cabinet (`cabinets.js`). Comparing a real amp with a working one is `amps.html` (`amps.js`, worked out by `diagnose.js` in `amps-worker.js`). Shared by lessons and the editor: drawing a schematic (`draw.js`), what a drawing connects (`schematic.js`), and the parts catalog and parts lists (`parts.js`). `quick.html` is the original page |
+| `site/` | The circuit solver (`circuit.js`), the multimeter (`meter.js`) and sound handling (`sound.js`) shared by every page. The front page is `index.html`, with a live tone knob (`splash.js`, solving `circuits/tone-knob`) and every module and lesson, filled in from the course plan (`splash-course.js`). Lessons run on `learn.html` (`learn.js`, with formulas in `lessonkit.js`); the map is `course.html`, and every lesson page, the repair benches included, has the course's lesson list in a sidebar you can hide (`coursenav.js`). The guided builder, `overdrive.html`: what it says (`lesson.js`), how its settings map onto the circuit file (`pedal.js`), and the interface (`app.js`, sound in `worker.js`). `tone.html` opens up the tone knob. The circuit editor is `editor.html` (`editor.js`; an amp's voltages in `editor-worker.js`, with `editor-solve.js`). Lessons and the editor render sound on several cores (`pool.js`, whose workers are `learn-worker.js`), and play it with `player.js` and `player-worklet.js` through a speaker cabinet (`cabinets.js`). Comparing a real amp with a working one is `amps.html` (`amps.js`, worked out by `diagnose.js` in `amps-worker.js`). Shared by lessons and the editor: drawing a schematic (`draw.js`), what a drawing connects (`schematic.js`), and the parts catalog and parts lists (`parts.js`). `quick.html` is the original page. Every page starts with the same bar (Learn, Design, Amp Bench), which `build.py` writes in place of `<!--BAR:area-->` |
 | `site/style.css` | The look of every page. The palette is the list of variables at the top, and the drawings in the scripts use it too, so a color changes in one place. Blue is for what you press and for your own setting, black for what is chosen, and dashed red for what you compare with. `tests/test_palette.py` checks the contrast |
 | `kernel/` | The solver's per-step loop in C (`kernel.c`), compiled to WebAssembly by `build.sh` into `site/kernel-wasm.js`. See below |
 | `tests/` | The quality gate, and the reference sound it compares against |
@@ -51,7 +51,7 @@ with `stand_in:`, and are left off parts lists.
 
 ## The editor
 
-`editor.html` is where you draw your own circuits, linked from the course map and `amps.html`. You draw a schematic from catalog parts, and the drawing is the
+`editor.html` is where you draw your own circuits, under Design in the bar at the top of every page. You draw a schematic from catalog parts, and the drawing is the
 circuit: `site/schematic.js` works out what connects to what (wires join at their ends and at
 T's, crossing wires don't, labels with the same text are one point), and the same solver as the
 lessons plays it. It flags what a careful drafter would fix, places the junction dots itself, and
@@ -110,7 +110,7 @@ Every course circuit opens in it from its lesson ("Open in the editor"), drawn e
 A design is plain JSON in the same drawing format the lessons use; it saves to your account
 (`/api/designs`), to a file, or as a draft in the browser.
 
-## Compare with my amp
+## Amp Bench
 
 `amps.html` lists the amps and pedals in `circuits/amps.yaml`. Open one and it shows the voltage every tube pin and filter
 capacitor should have; type in what your meter reads, and it names the parts that would explain the difference, and
