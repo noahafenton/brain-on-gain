@@ -13,8 +13,15 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
-header,main,footer{max-width:1240px;margin:auto;padding:0 20px}
-.brand{margin:20px 0 0;font-size:24px;font-weight:800;color:var(--ink);line-height:1.2}
+.pagehead,main,footer{max-width:1240px;margin:auto;padding:0 20px}
+/* The bar on every page (build.py writes it in): the name goes home, then the site's three areas */
+.sitebar{display:flex;flex-wrap:wrap;align-items:center;gap:0 28px;padding:0 20px;margin-bottom:16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{font-size:21px;font-weight:800;color:var(--ink);line-height:1.2;padding:12px 0;text-decoration:none}
+.sitebar nav{display:flex;gap:4px}
+.sitebar nav a{display:flex;align-items:center;min-height:52px;padding:3px 12px 0;color:var(--ink);text-decoration:none;border-bottom:3px solid transparent}
+.sitebar nav a:hover{border-color:var(--edge)}.sitebar nav a[aria-current]{border-color:var(--ink);font-weight:700}
+.sitebar .account{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:15px}
+@media(max-width:700px){.sitebar nav{order:1;width:100%;margin:0 -12px}.sitebar nav a{min-height:44px}.sitebar .account .who{display:none}}
 .sub{margin:0 0 14px;color:var(--soft)}
 button,select{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:1px solid var(--edge);background:var(--surface);border-radius:6px;padding:6px 14px}
 button:hover{border-color:var(--ink)}
@@ -64,17 +71,16 @@ summary::before{content:"+";width:22px;color:var(--link)}details[open] summary::
 .next{display:flex;gap:10px;margin:18px 0 28px;flex-wrap:wrap}
 .recipe{display:block;width:100%;text-align:left;margin-top:8px}.recipe span{display:block;font-weight:400;font-size:15px}
 .free .ctl{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.free .ctl:first-child{border:0;margin:0;padding:0}
-header a{color:var(--link)}
+.pagehead a{color:var(--link)}
 footer{font-size:14px;color:var(--soft);padding-top:18px;padding-bottom:40px}footer p{max-width:90ch}footer a{color:var(--link)}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:8px}#player{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;margin:0}#scope,#curve{height:150px}#steps button{padding:6px 10px}}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:8px}#player{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;margin:0}#scope,#curve{height:150px}#steps button{padding:6px 10px;flex:none}#steps{position:relative;flex-wrap:nowrap;overflow-x:auto;margin:0 -20px 6px;padding:5px 20px}}
 @media(prefers-reduced-motion:no-preference){.fresh{animation:drop .5s ease-out}@keyframes drop{from{opacity:0;transform:translateY(-14px)}}}
 @media(min-width:861px) and (min-height:720px){#bench:not(.tall){position:sticky;top:12px}}
 /* lessons and the course map */
-.brand a{color:inherit;text-decoration:none}
 a.button{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;background:var(--surface);border:1px solid var(--edge);border-radius:6px;color:inherit;text-decoration:none}
 a.button.go{background:var(--action);border-color:var(--action);color:var(--on-action);font-weight:700}
-.lessonbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:14px}
-.lessonbar .sub{margin:0}
+.lessonbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:14px}
+.lessonbar .sub{margin:0;flex:1 1 200px}
 .predict{border:2px solid var(--action);border-radius:8px;padding:12px 14px;margin:14px 0}
 .predict p:last-child{margin-bottom:0!important}
 .hasq{font-size:13px;font-weight:500;color:var(--soft);border:1px solid var(--line);border-radius:20px;padding:1px 9px;white-space:nowrap}
@@ -105,8 +111,6 @@ a.button.go{background:var(--action);border-color:var(--action);color:var(--on-a
 /* the front page */
 .splash main{display:block;max-width:1100px}
 .splash footer{max-width:1100px}
-.splash .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 20px;max-width:1100px}
-.splash .top nav{display:flex;gap:18px}.splash .top nav a{color:var(--soft)}
 .hero{padding:clamp(28px,7vw,72px) 0 clamp(18px,4vw,36px);max-width:760px}
 .hero h1{font-size:clamp(38px,7vw,72px);line-height:1;margin:0 0 18px;font-weight:800;font-stretch:88%;color:var(--ink)}
 .hero .lead{font-size:clamp(18px,2vw,21px);color:var(--soft);margin:0 0 22px}
@@ -130,13 +134,11 @@ a.button.go{background:var(--action);border-color:var(--action);color:var(--on-a
 .two .tag{margin:0}.two p{margin:0 0 10px}
 @media(max-width:860px){.demo{grid-template-columns:minmax(0,1fr)}.demo #player{position:static;background:none;padding:0}}
 /* accounts */
-.brand .account{float:right;font-size:15px;font-weight:500;margin-top:6px}
 .account .who{color:var(--soft);max-width:22ch;display:inline-block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 button.link{background:none;border:0;padding:0;color:var(--link);text-decoration:underline;font:inherit;cursor:pointer}
-.splash .top nav .account{color:var(--soft)}
 main.single{display:block;max-width:640px;margin:40px auto}
 /* the editor */
-.editing header,.editing main,.editing footer{max-width:1600px}
+.editing .pagehead,.editing main,.editing footer{max-width:1600px}
 .editing main.editor{grid-template-columns:minmax(0,2.1fr) minmax(300px,1fr)}
 .files{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .name{font:inherit;font-weight:700;min-height:44px;padding:6px 10px;border-radius:6px;border:1px solid var(--edge);background:var(--surface);color:inherit;width:24ch}
@@ -195,7 +197,7 @@ dialog h2{margin:0 0 6px}dialog h3{margin:18px 0 4px;font-size:17px}dialog p{mar
 .pinlist{margin:6px 0 10px;padding-left:20px;font-size:15px;line-height:1.45}.pinlist li{margin:4px 0}.pinlist li.dim{color:var(--soft)}
 figcaption .pins{color:var(--ink);font-size:15px}
 /* The lesson list (coursenav.js): beside the page on a wide screen, over it on a narrow one */
-.brand .navtoggle{font-size:15px;font-weight:600;color:var(--ink);min-height:40px;padding:4px 12px;margin-right:12px;vertical-align:middle}
+.navtoggle{font-size:15px;font-weight:600;color:var(--ink);min-height:40px;padding:4px 12px}
 .coursenav{position:fixed;top:0;left:0;bottom:0;width:300px;z-index:20;background:var(--surface);overflow-y:auto;overscroll-behavior:contain;transform:translateX(-100%);visibility:hidden;border-right:1px solid var(--line)}
 .navopen .coursenav{transform:none;visibility:visible}
 .navshade{position:fixed;inset:0;z-index:19;background:var(--shade)}
@@ -219,8 +221,8 @@ figcaption .pins{color:var(--ink);font-size:15px}
 .coursenav .mark{text-align:center;color:var(--soft)}.coursenav .mark.done{color:var(--good);font-weight:700}
 .coursenav [aria-current] .mark{color:inherit}
 .coursenav li.later{color:var(--soft)}.coursenav li.later .mark small{font-size:11px}
-/* compare with my amp (amps.html) */
-.amps header,.amps main,.amps footer{max-width:1600px}
+/* Amp Bench (amps.html) */
+.amps .pagehead,.amps main,.amps footer{max-width:1600px}
 .amps .map>section{max-width:1100px}.amps .map h2{margin:24px 0 10px;font-size:22px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
 .map a.card{display:flex;flex-direction:column;gap:8px;margin:0;color:inherit;text-decoration:none}.map a.card b{font-size:19px;line-height:1.2;color:var(--link)}.map a.card:hover{border-color:var(--ink)}
@@ -242,5 +244,5 @@ figcaption .pins{color:var(--ink);font-size:15px}
 @media(max-width:1000px){.amps main.compare{grid-template-columns:minmax(0,1fr)}}
 #bench.compare{position:static}
 @media(min-width:1001px) and (min-height:720px){.compare>section:first-child{align-self:stretch}.compare .sheet{position:sticky;top:12px}}
-@media print{.amps header,.amps footer,.amps .row,.amps .about,.coursenav,.navshade,#verdict{display:none!important}.amps main.compare{display:block}.sheet .pan{overflow:visible}#circuit{min-width:0!important;max-height:none}.volts tr{break-inside:avoid}body.navopen{padding:0}}
+@media print{.sitebar,.amps .pagehead,.amps footer,.amps .row,.amps .about,.coursenav,.navshade,#verdict{display:none!important}.amps main.compare{display:block}.sheet .pan{overflow:visible}#circuit{min-width:0!important;max-height:none}.volts tr{break-inside:avoid}body.navopen{padding:0}}
 .amps #circuit{max-height:none}

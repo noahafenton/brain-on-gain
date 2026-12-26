@@ -2,17 +2,25 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Circuit editor · Your Brain on Gain</title>
+<title>Design a circuit · Your Brain on Gain</title>
 <meta name="claude:search" content="Your Brain on Gain circuit editor: draw a guitar pedal or tube amp circuit from real parts, power supply included, hear it played through the circuit, open any circuit from the course to change it, save it to your account, and download a parts list.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@85..110,400..800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="editing">
-<header>
-  <p class="brand"><a href="course.html">Your Brain on Gain</a><span id="account" class="account"></span></p>
+<!--BAR:design-->
+<script>
+  // Repair benches and meter practice run in the editor, but they're lessons
+  const BENCH = ["repair", "practice"].some((k) => new URLSearchParams(location.search).get(k));
+  if (BENCH) {
+    document.querySelector('.sitebar [data-area="design"]').removeAttribute("aria-current");
+    document.querySelector('.sitebar [data-area="learn"]').setAttribute("aria-current", "true");
+  }
+</script>
+<div class="pagehead">
   <div class="lessonbar">
-    <p class="sub" id="where"><b>Draw your own circuit</b> · <a href="amps.html">Compare with my amp</a> · <a href="course.html">Course map</a></p>
+    <p class="sub" id="where"><b>Design a circuit</b></p>
     <div class="files editonly">
       <label class="visually-hidden" for="name">Design name</label>
       <input id="name" class="name" maxlength="100" autocomplete="off" spellcheck="false">
@@ -23,7 +31,7 @@
     </div>
   </div>
   <p id="status" class="status" role="status"></p>
-</header>
+</div>
 <main class="editor">
   <section id="bench" aria-label="The drawing">
     <div id="tools" class="tools" role="toolbar" aria-label="Tools">
@@ -144,6 +152,6 @@
 <script src="progress.js"></script>
 <script src="coursenav.js"></script>
 <script src="editor.js"></script>
-<script>CourseNav.mount(document.querySelector(".brand"), { shut: true }); Account.mount(document.getElementById("account"));</script>
+<script>if (BENCH) CourseNav.mount(document.querySelector(".lessonbar"), { shut: true }); Account.mount(document.getElementById("account"));</script>
 </body>
 </html>

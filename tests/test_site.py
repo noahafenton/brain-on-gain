@@ -468,3 +468,34 @@ def test_the_editor_keeps_its_room_until_you_open_the_lessons(page, site):
     page.click(".navtoggle")
     page.wait_for_selector("#coursenav [aria-current=page]")
     assert "Fix the fuzz" in page.inner_text("#coursenav [aria-current=page]")
+
+
+@pytest.mark.parametrize("path, area", [
+    ("index.html", None), ("course.html", "Learn"), ("learn.html?lesson=fuzz", "Learn"), ("overdrive.html", "Learn"),
+    ("tone.html", "Learn"), ("signed-in.html", None), ("editor.html", "Design"), ("editor.html?open=fuzz", "Design"),
+    ("editor.html?repair=fuzz", "Learn"), ("editor.html?practice=clean-boost", "Learn"),
+    ("amps.html", "Amp Bench"), ("amps.html?amp=tweed-5", "Amp Bench")])
+def test_every_page_has_the_same_bar(page, site, path, area):
+    page.goto(site + path, wait_until="domcontentloaded")
+    assert page.locator(".sitebar nav a").all_inner_texts() == ["Learn", "Design", "Amp Bench"]
+    assert page.locator(".sitebar nav [aria-current]").all_inner_texts() == ([area] if area else [])
+    assert page.get_attribute(".sitebar .brand", "href") == "index.html"
+    assert page.locator(".navtoggle").count() == ("lesson=" in path or "repair=" in path or "practice=" in path)
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.reload(wait_until="domcontentloaded")
+    tops = page.eval_on_selector_all(".sitebar nav a", "as => as.map(a => a.getBoundingClientRect()).map(r => [r.top, r.right <= 375])")
+    assert len({t for t, _ in tops}) == 1 and all(fits for _, fits in tops)
+
+
+@pytest.mark.parametrize("path", ["learn.html?lesson=fuzz", "overdrive.html", "tone.html"])
+def test_on_a_phone_the_steps_are_one_row_that_follows_you(page, site, path):
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(site + path, wait_until="domcontentloaded")
+    page.wait_for_selector("#steps button")
+    assert page.evaluate("new Set([...document.querySelectorAll('#steps button')].map((b) => b.offsetTop)).size") == 1
+    for i in range(page.locator("#steps button").count()):
+        page.locator("#steps button").nth(i).dispatch_event("click")  # a real click would scroll the row itself
+        page.wait_for_selector(f"#steps button[data-step='{i}'][aria-current]")
+        box = page.locator("#steps [aria-current]").bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= 375
+    assert page.evaluate("document.querySelector('#steps').scrollLeft") > 0

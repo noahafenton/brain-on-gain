@@ -391,7 +391,7 @@ fetch(`lessons/${encodeURIComponent(id)}.json`).then((r) => { if (!r.ok) throw E
   lesson = data; doc = data.circuit;
   stock = stockSettings(); values = { ...stock };
   document.title = `${lesson.title} · Your Brain on Gain`;
-  $("lessontitle").innerHTML = `${lesson.module ? `Module ${lesson.module} · ` : ""}Lesson ${lesson.number}: <b>${lesson.title}</b> · <a href="course.html">Course map</a>` +
+  $("lessontitle").innerHTML = `${lesson.module ? `Module ${lesson.module} · ` : ""}Lesson ${lesson.number}: <b>${lesson.title}</b>` +
     (silent() ? "" : ` · <a href="editor.html?open=${encodeURIComponent(id)}">Open in the editor</a>`); // a power supply on its own has nothing to hear, or to draw a curve of
   pool.doc(doc);
   if (!silent()) self.Cabinets.mount({ el: $("cabinet"), kind: self.Cabinets.kindOf(doc.parts), pool, player, versions: sides, say, changed: mix });

@@ -148,9 +148,9 @@ def build_low_pass(page):
     page.click("[data-tool=ground]"); page.mouse.move(*at(500, 360)); page.mouse.click(*at(500, 360))
 
 
-def test_the_editor_stands_on_its_own_and_links_to_the_amps(editor):
-    assert editor.inner_text("#where").startswith("Draw your own circuit")
-    assert editor.locator('#where a[href="amps.html"]').count() == 1
+def test_the_editor_stands_on_its_own(editor):
+    assert editor.inner_text("#where").startswith("Design a circuit")
+    assert editor.locator(".navtoggle").count() == 0  # the lesson list belongs to Learn
 
 
 def test_a_new_design_says_what_it_still_needs(editor):

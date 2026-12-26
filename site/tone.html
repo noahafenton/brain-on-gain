@@ -9,11 +9,11 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <p class="brand">Your Brain on Gain</p>
-  <p class="sub">Inside the tone knob. What's actually in the box, and why turning it changes the sound. This goes deeper on the last step of <a href="overdrive.html">the overdrive lesson</a>. <a href="course.html">Course map</a></p>
+<!--BAR:learn-->
+<div class="pagehead">
+  <p class="sub">Inside the tone knob. What's actually in the box, and why turning it changes the sound. This goes deeper on the last step of <a href="overdrive.html">the overdrive lesson</a>.</p>
   <nav id="steps" aria-label="Lesson steps"></nav>
-</header>
+</div>
 <main>
   <section id="bench" aria-label="The tone section">
     <div id="player">
@@ -42,6 +42,9 @@
 <script src="sound.js"></script>
 <script src="kernel-wasm.js"></script>
 <script src="circuit.js"></script>
+<script src="steps.js"></script>
 <script src="tone.js"></script>
+<script src="auth.js"></script>
+<script>Account.mount(document.getElementById("account"));</script>
 </body>
 </html>

@@ -6,11 +6,13 @@ tone.html opens up the tone knob, solving circuits/ts-tone/circuit.yaml in the b
 editor.html draws circuits from catalog parts (catalog.json), and opens any lesson's circuit.
 Its repair mode (editor.html?repair=<name>) breaks parts from circuits/<name>/repair.yaml, and its
 practice mode (editor.html?practice=<name>) sets meter tasks from circuits/<name>/meter.yaml.
-amps.html compares the voltages in your own amp with a working one's (amps/, from circuits/amps.yaml).
-quick.html is the original comparison page, rendered here with ngspice."""
+amps.html (Amp Bench) compares the voltages in your own amp with a working one's (amps/, from circuits/amps.yaml).
+quick.html is the original comparison page, rendered here with ngspice.
+Every page starts with the same bar: <!--BAR:area--> in site/ becomes bar(area) here."""
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
@@ -56,6 +58,19 @@ def clipped(riff):
     return np.load(saved)
 
 
+AREAS = {"learn": ("course.html", "Learn"), "design": ("editor.html", "Design"), "amps": ("amps.html", "Amp Bench")}
+
+
+def bar(area):
+    """The bar at the top of every page, with the area the page belongs to marked (home and none mark no area)."""
+    assert area in {*AREAS, "home", "none"}, area
+    links = "".join(f'<a href="{href}" data-area="{key}"{" aria-current=\"true\"" if key == area else ""}>{name}</a>'
+                    for key, (href, name) in AREAS.items())
+    home = ' aria-current="page"' if area == "home" else ""
+    return (f'<header class="sitebar"><a class="brand" href="index.html"{home}>Your Brain on Gain</a>'
+            f'<nav aria-label="Site">{links}</nav><span id="account" class="account"></span></header>')
+
+
 def guided(dist):
     """The browser-solved pages: static files, riffs, circuits, and a version stamp."""
     shutil.copytree(ROOT / "site", dist)
@@ -80,6 +95,10 @@ def guided(dist):
     amps.write(dist / "amps")
     (dist / "catalog.json").write_text(json.dumps(catalog.for_browser(), ensure_ascii=False))
     (dist / "config.json").write_text("{}\n")  # accounts off; the pipeline fills this in when it deploys
+    for page in dist.glob("*.html"):
+        text, found = re.subn(r"<!--BAR:(\w+)-->", lambda m: bar(m[1]), page.read_text())
+        assert found == 1, f"{page.name} needs one <!--BAR:area-->"
+        page.write_text(text)
     stamp = (("{{COMMIT}}", version()), ("{{BUILT}}", datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")))
     for page in ("index.html", "overdrive.html", "tone.html", "learn.html", "course.html", "editor.html", "amps.html"):
         text = (dist / page).read_text()
@@ -105,7 +124,7 @@ def main():
         mp3(finish(out.copy()), DIST / "audio" / f"{riff}_{swap['id']}.mp3")
         if riff == SCOPE["riff"]:
             waves[swap["id"]] = [round(float(v), 3) for v in clip[start:stop:2]]
-    page = (ROOT / "site" / "quick.html").read_text()
+    page = (DIST / "quick.html").read_text()
     parts = [[s["id"], s["button"], s["title"], s["text"]] for s in info["swaps"]]
     for mark, value in (("/*WAVES*/", waves), ("/*PARTS*/", parts)):
         assert mark in page
