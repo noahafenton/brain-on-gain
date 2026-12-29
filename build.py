@@ -8,7 +8,8 @@ Its repair mode (editor.html?repair=<name>) breaks parts from circuits/<name>/re
 practice mode (editor.html?practice=<name>) sets meter tasks from circuits/<name>/meter.yaml.
 amps.html (Amp Bench) compares the voltages in your own amp with a working one's (amps/, from circuits/amps.yaml).
 quick.html is the original comparison page, rendered here with ngspice.
-Every page starts with the same bar: <!--BAR:area--> in site/ becomes bar(area) here."""
+Every page starts with the same bar: <!--BAR:area--> in site/ becomes bar(area) here,
+and ends with the same copyright line, in place of <!--COPYRIGHT-->."""
 import hashlib
 import json
 import os
@@ -61,6 +62,9 @@ def clipped(riff):
 AREAS = {"learn": ("course.html", "Learn"), "design": ("editor.html", "Design"), "amps": ("amps.html", "Amp Bench")}
 
 
+COPYRIGHT = "<p>© 2026 Noah Fenton. All rights reserved, except for recordings and other work credited to other people.</p>"
+
+
 def bar(area):
     """The bar at the top of every page, with the area the page belongs to marked (home and none mark no area)."""
     assert area in {*AREAS, "home", "none"}, area
@@ -98,7 +102,8 @@ def guided(dist):
     for page in dist.glob("*.html"):
         text, found = re.subn(r"<!--BAR:(\w+)-->", lambda m: bar(m[1]), page.read_text())
         assert found == 1, f"{page.name} needs one <!--BAR:area-->"
-        page.write_text(text)
+        assert text.count("<!--COPYRIGHT-->") == 1, f"{page.name} needs one <!--COPYRIGHT-->"
+        page.write_text(text.replace("<!--COPYRIGHT-->", COPYRIGHT))
     stamp = (("{{COMMIT}}", version()), ("{{BUILT}}", datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")))
     for page in ("index.html", "overdrive.html", "tone.html", "learn.html", "course.html", "editor.html", "amps.html"):
         text = (dist / page).read_text()
